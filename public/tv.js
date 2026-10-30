@@ -94,6 +94,22 @@ function toggleFullscreen(e) {
   p?.catch?.(() => {}); // refused (e.g. embedded views) → just stay windowed
 }
 $('fullscreen').addEventListener('click', toggleFullscreen);
+
+// sound toggle on this TV (remembered per browser); the admin's "Ton aus (TV)" mutes on top of it
+let tvMuted = false;
+try { tvMuted = localStorage.getItem('santa.tv.muted') === '1'; } catch {}
+function applyMute() {
+  setMuted(tvMuted || !!settings?.muted);
+  $('mute').classList.toggle('muted', tvMuted);
+  $('mute').title = $('mute').ariaLabel = tvMuted ? 'Sound on' : 'Sound off';
+}
+$('mute').addEventListener('click', (e) => {
+  e.currentTarget.blur(); // keep Enter/Space for the ?dev keyboard
+  tvMuted = !tvMuted;
+  try { localStorage.setItem('santa.tv.muted', tvMuted ? '1' : '0'); } catch {}
+  applyMute();
+});
+applyMute();
 // the bubble goes fullscreen (never back out); the click itself also unlocks the sound (see video.js)
 $('fsHint').addEventListener('click', (e) => { if (!isFullscreen()) toggleFullscreen(e); else e.currentTarget.blur(); });
 
@@ -132,7 +148,7 @@ function handle(m) {
       break;
     case 'settings':
       settings = m.settings;
-      setMuted(!!settings.muted);
+      applyMute();
       if (!g) { g = newGame(gameSettings()); scene = createScene($('scene'), settings, layout); }
       else scene.setLighting(settings); // light applies live for tuning; the rest from the next game
       break;
