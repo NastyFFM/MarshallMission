@@ -10,6 +10,7 @@ const FIELDS = [
   ['noiseThreshold', 'Rausch-Schwelle'], ['noiseRise', 'Rausch-Anstieg (/s)'], ['noiseFall', 'Rausch-Abbau (/s)'],
   ['deadzone', 'Deadzone (0–0,9)'], ['walkSpeed', 'Gehtempo (m/s)'], ['turnSpeed', 'Drehtempo (°/s)'],
   ['aimRangeDeg', 'Zielbereich (°)'], ['edgeZone', 'Bildrand-Zone (0,3–0,99)'],
+  ['lookPitchDeg', 'Blick hoch/runter mit der Lampe (± °)'],
   ['invertPitch', 'Neigung invertieren'], // number of gifts = gift spots in the scene editor
   ['voucherCode', 'Gutscheincode'], ['friendVoucherCode', 'Gutscheincode für Freunde (Geschenk-Link)'], ['foldRatio', 'Fold-Verhältnis (0,3–1)'], ['foldSimulator', 'Fold-Simulator'],
   ['ambientLight', 'Raumlicht (0–1)'], ['lampIntensity', 'Taschenlampe Helligkeit (0–500)'],

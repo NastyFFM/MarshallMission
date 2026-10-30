@@ -80,3 +80,9 @@ test('beacon lights at the targets: radius and brightness with defaults and limi
   assert.equal(s.beaconRadius, 10);
   assert.equal(s.beaconIntensity, 0);
 });
+
+test('look up/down follows the flashlight: ±10° by default, limited', () => {
+  assert.equal(DEFAULTS.lookPitchDeg, 10);
+  assert.equal(sanitize({ lookPitchDeg: 80 }).lookPitchDeg, 45);
+  assert.equal(sanitize({ lookPitchDeg: -5 }).lookPitchDeg, 0);
+});

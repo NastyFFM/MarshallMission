@@ -18,6 +18,7 @@ export const DEFAULTS = {
   turnSpeed: 90,
   aimRangeDeg: 25,
   edgeZone: 0.8,
+  lookPitchDeg: 10, // the view tilts up/down with the flashlight by up to this much
   invertPitch: false,
   giftCount: 3,
   voucherCode: 'XMAS-DEMO',
@@ -43,7 +44,7 @@ const RANGES = {
   rescueSeconds: [1, 10], endSeconds: [1, 15],
   idleTimeoutSeconds: [10, 600], noiseThreshold: [0.1, 10], noiseRise: [0, 10],
   noiseFall: [0, 10], deadzone: [0, 0.9], walkSpeed: [0.1, 10], turnSpeed: [1, 360],
-  aimRangeDeg: [5, 90], edgeZone: [0.3, 0.99], giftCount: [3, 4], foldRatio: [0.3, 1],
+  aimRangeDeg: [5, 90], edgeZone: [0.3, 0.99], lookPitchDeg: [0, 45], giftCount: [3, 4], foldRatio: [0.3, 1],
   ambientLight: [0, 1], lampIntensity: [0, 500], lampAngleDeg: [5, 60], beaconRadius: [0.5, 10], beaconIntensity: [0, 50],
   idleCrossfadeSeconds: [0, 5], introVideoFadeSeconds: [0, 5], introSceneFadeSeconds: [0, 5],
   callAfterSeconds: [0, 600], endMessageAtSeconds: [0, 60],

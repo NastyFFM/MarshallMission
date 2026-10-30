@@ -72,7 +72,9 @@ export function createScene(canvas, settings, layout) {
   scene.add(family);
 
   let ambientLevel = s.ambientLight, lampLevel = s.lampIntensity, beaconLevel = s.beaconIntensity ?? 3;
+  let pitchRange = rad(s.lookPitchDeg ?? 10); // view tilts up/down with the flashlight height
   function setLighting(next) {
+    pitchRange = rad(next.lookPitchDeg ?? 10);
     ambientLevel = next.ambientLight;
     lampLevel = next.lampIntensity;
     beaconLevel = next.beaconIntensity ?? 3;
@@ -122,12 +124,15 @@ export function createScene(canvas, settings, layout) {
   return {
     setSettings(next) { s = next; },
     setLighting,
-    setAim(x, y) { aim.set(x, y); },
+    setAim(x, y) {
+      aim.set(x, y);
+      camera.rotation.x = TILT + y * pitchRange; // light high → look a bit at the ceiling, low → at the floor
+    },
     setLight(on) { spot.intensity = on ? lampLevel : 0; }, // intensity, not visible: avoids a shader recompile hitch
     setGlow(next) { glow = next; },
     move(dt, joyX, joyY, turnDegPerS) {
       yaw -= rad(turnDegPerS) * dt;
-      camera.rotation.set(TILT, yaw, 0);
+      camera.rotation.y = yaw; // pitch comes from setAim
       const len = Math.max(1, Math.hypot(joyX, joyY));
       const f = forward(), r = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
       const step = s.walkSpeed * dt / len;
