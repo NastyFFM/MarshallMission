@@ -28,6 +28,7 @@ export const DEFAULTS = {
   idleCrossfadeSeconds: 2,
   introVideoFadeSeconds: 1,
   introSceneFadeSeconds: 1,
+  muted: false,
 };
 
 const RANGES = {

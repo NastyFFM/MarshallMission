@@ -36,6 +36,12 @@ test('video fade settings clamp, introSeconds is gone', () => {
   assert.ok(!('introSeconds' in DEFAULTS));
 });
 
+test('muted defaults to false and only accepts booleans', () => {
+  assert.equal(DEFAULTS.muted, false);
+  assert.equal(sanitize({ muted: true }).muted, true);
+  assert.equal(sanitize({ muted: 'yes' }).muted, false);
+});
+
 test('voucherCode empty -> default, long -> 32', () => {
   assert.equal(sanitize({ voucherCode: '' }).voucherCode, 'XMAS-DEMO');
   assert.equal(sanitize({ voucherCode: 'x'.repeat(40) }).voucherCode.length, 32);

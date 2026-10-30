@@ -1,7 +1,7 @@
 import { newGame, start, introDone, calibrated, toggleLight, newGameRequested, step, click } from './game.js';
 import { aimToScreen, turnRate } from './aim.js';
 import { createScene } from './scene.js';
-import { play, soundBlocked, createIdleLoop } from './video.js';
+import { play, soundBlocked, setMuted, createIdleLoop } from './video.js';
 
 const $ = (id) => document.getElementById(id);
 const ACTIVE = new Set(['play', 'warning', 'rescued']);
@@ -65,6 +65,7 @@ function handle(m) {
       break;
     case 'settings':
       settings = m.settings;
+      setMuted(!!settings.muted);
       if (!g) { g = newGame(settings); scene = createScene($('scene'), settings); }
       else scene.setLighting(settings); // light applies live for tuning; the rest from the next game
       break;

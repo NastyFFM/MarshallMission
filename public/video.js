@@ -1,24 +1,29 @@
 // Video helpers for the TV. Browsers block autoplay with sound until the page got one click/key,
 // so we fall back to muted playback and unmute everything on the first interaction.
-let blocked = false;
+let blocked = false, forced = false; // forced = "Ton aus" from the admin page
 const videos = new Set();
+
+export function setMuted(on) {
+  forced = on;
+  videos.forEach((el) => { el.muted = forced || blocked; });
+}
 
 export function play(el) {
   videos.add(el);
-  el.muted = blocked;
+  el.muted = forced || blocked;
   el.play().catch((e) => {
-    if (e.name !== 'NotAllowedError' || el.muted) return;
+    if (e.name !== 'NotAllowedError' || el.muted) return; // a muted play is never blocked
     blocked = true;
     el.muted = true;
     el.play().catch(() => {});
   });
 }
-export const soundBlocked = () => blocked;
+export const soundBlocked = () => blocked && !forced;
 
 const unlock = () => {
   if (!blocked) return;
   blocked = false;
-  videos.forEach((el) => { el.muted = false; });
+  videos.forEach((el) => { el.muted = forced; });
 };
 addEventListener('pointerdown', unlock);
 addEventListener('keydown', unlock);
