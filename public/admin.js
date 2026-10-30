@@ -1,5 +1,6 @@
 const MODES = [['joystick', 'Joystick dreht'], ['edge', 'Bildrand dreht'], ['both', 'Beides']];
 const DEVICE_MODES = [['own', 'Eigenes Handy der Spieler (QR immer sichtbar)'], ['provided', 'Gestelltes Handy (Fold am Stand)']];
+const AUDIO_OUTPUTS = [['tv', 'TV / Laptop'], ['phone', 'Handy des Spielers (Tonspur <Film>.m4a)']];
 const FIELDS = [
   ['deviceMode', 'Handy-Modus', DEVICE_MODES],
   ['controlMode', 'Steuerung', MODES],
@@ -17,7 +18,7 @@ const FIELDS = [
   ['lampAngleDeg', 'Taschenlampe Größe (°, 5–60)'],
   ['beaconRadius', 'Leuchtpunkte Radius (m)'], ['beaconIntensity', 'Leuchtpunkte Helligkeit (0–50)'],
   ['idleCrossfadeSeconds', 'Idle-Loop Überblendung (s)'], ['introVideoFadeSeconds', 'Intro-Film Blende auf Schwarz (s)'],
-  ['introSceneFadeSeconds', 'Blende Schwarz → 3D (s)'], ['muted', 'Ton aus (TV)'],
+  ['introSceneFadeSeconds', 'Blende Schwarz → 3D (s)'], ['muted', 'Ton aus (TV)'], ['audioOutput', 'Ton-Ausgabe der Filme', AUDIO_OUTPUTS],
   ['callAfterSeconds', 'Santa ruft an: s nach dem letzten Geschenk (0 = aus)'], ['tutorial', 'Tutorial am Anfang (Drehen, Laufen, Blinken)'],
   ['endMessageAtSeconds', 'End-Film: Nachricht aufs Handy bei (s)'],
 ];

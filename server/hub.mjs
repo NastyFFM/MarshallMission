@@ -41,7 +41,7 @@ export function createHub({ getSettings, newId = () => randomBytes(6).toString('
         message(raw) {
           const m = parse(raw);
           if (!m || s.tv !== me) return;
-          if (m.t === 'state') s.phone?.send(m);
+          if (m.t === 'state' || m.t === 'av') s.phone?.send(m); // av: film + position for phone audio
           else if (m.t === 'won') {
             s.won = true;
             s.mails = 0;

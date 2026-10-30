@@ -103,11 +103,23 @@ $('fullscreen').addEventListener('click', toggleFullscreen);
 // sound toggle on this TV (remembered per browser); the admin's "Ton aus (TV)" mutes on top of it
 let tvMuted = false;
 try { tvMuted = localStorage.getItem('santa.tv.muted') === '1'; } catch {}
+// where the films' sound plays: the admin setting, unless this TV's toggle chose otherwise (remembered per browser)
+let audioOut = null;
+try { audioOut = localStorage.getItem('santa.tv.audioOut'); } catch {}
+const phoneAudio = () => (audioOut ?? settings?.audioOutput) === 'phone';
 function applyMute() {
-  setMuted(tvMuted || !!settings?.muted);
+  setMuted(tvMuted || !!settings?.muted || phoneAudio()); // phone audio: the films' sound plays on the phone instead
+  $('audioOut').classList.toggle('on', phoneAudio());
+  $('audioOut').title = $('audioOut').ariaLabel = phoneAudio() ? 'Sound on the TV' : 'Sound on the phone';
   $('mute').classList.toggle('muted', tvMuted);
   $('mute').title = $('mute').ariaLabel = tvMuted ? 'Sound on' : 'Sound off';
 }
+$('audioOut').addEventListener('click', (e) => {
+  e.currentTarget.blur();
+  audioOut = phoneAudio() ? 'tv' : 'phone';
+  try { localStorage.setItem('santa.tv.audioOut', audioOut); } catch {}
+  applyMute();
+});
 $('mute').addEventListener('click', (e) => {
   e.currentTarget.blur(); // keep Enter/Space for the ?dev keyboard
   tvMuted = !tvMuted;
@@ -267,6 +279,18 @@ function sync() {
   if (key !== sentState && send({ t: 'state', phase: g.phase, light: g.light, gifts: g.gifts, hint: g.hint, hot: !!hot })) sentState = key;
 }
 
+// Phone audio mode: tell the phone which film runs and where, so it plays the matching <Film>.m4a in sync.
+// Sent on every change and once a second while a film plays (also catches a phone that joins mid-film).
+let avKey = '', avSentAt = 0;
+function syncPhoneAudio(now) {
+  const el = !phoneAudio() ? null : !introVid.hidden ? introVid : !endVid.hidden ? endVid : idleLoop.current();
+  const playing = !!el && !el.paused && !el.ended;
+  const file = playing ? el.dataset.file.replace(/\.\w+$/, '') : null;
+  const key = `${file}`;
+  if (key === avKey && (!playing || now - avSentAt < 1000)) return;
+  if (send({ t: 'av', file, time: playing ? el.currentTime : 0 })) { avKey = key; avSentAt = now; }
+}
+
 // Idle loop crossfade; intro: picture fades to black in its last seconds (sound keeps playing), then black → 3D.
 function videos(now) {
   const s = settings; // live values, so the fades can be tuned from the admin page without a new game
@@ -297,6 +321,7 @@ function videos(now) {
     black = t < END_FADE ? t / END_FADE : Math.max(0, 1 - (t - END_FADE) / END_FADE);
     if (t >= 2 * END_FADE) endFadeFrom = 0;
   }
+  syncPhoneAudio(now);
   const v = String(Math.max(0, Math.min(1, black)));
   if ($('black').style.opacity !== v) $('black').style.opacity = v;
 }

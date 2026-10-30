@@ -53,6 +53,8 @@ export function createIdleLoop(a, b) {
       cur.currentTime = 0;
       play(cur);
     },
+    // the copy whose sound leads: the new one as soon as it fades in (phone audio follows this one)
+    current() { return on ? (fading ? nxt : cur) : null; },
     stop() {
       on = fading = false;
       for (const el of [a, b]) { el.pause(); el.hidden = true; }

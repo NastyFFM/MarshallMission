@@ -98,6 +98,7 @@ body.tutorial #msg { top: 11%; font-size: 3vw; color: #ffd84a; } /* keep the mid
 #mute .off, #mute.muted .on { display: none; }
 #mute.muted .off { display: block; }
 #mute.muted { opacity: .8; background: rgba(223, 0, 0, .6); } /* sound off stays noticeable */
+#audioOut.on { opacity: .8; background: rgba(20, 40, 160, .8); } /* sound plays on the phone */
 #fullscreen.attention { width: 4.4vw; height: 4.4vw; padding: .7vw; opacity: 1; background: #df0000; animation: fsPulse 1s ease-in-out infinite; }
 @keyframes fsPulse { 50% { box-shadow: 0 0 0 .6vw rgba(223, 0, 0, .35); } }
 #fullscreen .exit, :fullscreen #fullscreen .enter { display: none; }

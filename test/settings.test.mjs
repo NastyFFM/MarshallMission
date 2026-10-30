@@ -86,3 +86,9 @@ test('look up/down follows the flashlight: ±10° by default, limited', () => {
   assert.equal(sanitize({ lookPitchDeg: 80 }).lookPitchDeg, 45);
   assert.equal(sanitize({ lookPitchDeg: -5 }).lookPitchDeg, 0);
 });
+
+test('audioOutput is tv by default and only tv or phone', () => {
+  assert.equal(DEFAULTS.audioOutput, 'tv');
+  assert.equal(sanitize({ audioOutput: 'phone' }).audioOutput, 'phone');
+  assert.equal(sanitize({ audioOutput: 'speaker' }).audioOutput, 'tv');
+});

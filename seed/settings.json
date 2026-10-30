@@ -28,6 +28,7 @@
   "introVideoFadeSeconds": 1,
   "introSceneFadeSeconds": 1,
   "muted": false,
+  "audioOutput": "tv",
   "callAfterSeconds": 3,
   "endMessageAtSeconds": 8
 }

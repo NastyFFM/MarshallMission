@@ -34,6 +34,7 @@ export const DEFAULTS = {
   introVideoFadeSeconds: 1,
   introSceneFadeSeconds: 1,
   muted: false,
+  audioOutput: 'tv', // 'tv' = the films play their sound on the TV/laptop, 'phone' = on the player's phone (<Film>.m4a)
   callAfterSeconds: 3, // Santa calls this long after the last gift is placed (0 = no call)
   tutorial: true, // short turn / walk / glow tutorial after switching on the light
   endMessageAtSeconds: 8,
@@ -49,7 +50,7 @@ const RANGES = {
   idleCrossfadeSeconds: [0, 5], introVideoFadeSeconds: [0, 5], introSceneFadeSeconds: [0, 5],
   callAfterSeconds: [0, 600], endMessageAtSeconds: [0, 60],
 };
-const ENUMS = { controlMode: ['joystick', 'edge', 'both'], deviceMode: ['own', 'provided'] };
+const ENUMS = { controlMode: ['joystick', 'edge', 'both'], deviceMode: ['own', 'provided'], audioOutput: ['tv', 'phone'] };
 
 // settings without the voucher code: what TVs, phones and anyone without the admin key may see
 export function publicSettings(s) {

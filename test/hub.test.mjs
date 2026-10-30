@@ -220,3 +220,12 @@ test('a fresh scan mid-game (no win yet) just reconnects', () => {
   hub.join('phone', 's1', a2.send, a2.close, 'player-a', true);
   assert.deepEqual(t.msgs.at(-1), { t: 'phone', connected: true });
 });
+
+test('the TV\'s film position goes to the phone (phone audio mode)', () => {
+  const { hub, sock } = setup();
+  const t = sock(), a = sock();
+  const tvH = hub.join('tv', null, t.send, t.close);
+  hub.join('phone', 's1', a.send, a.close, 'player-a');
+  tvH.message('{"t":"av","file":"GameIntro","time":3.2}');
+  assert.deepEqual(a.msgs.at(-1), { t: 'av', file: 'GameIntro', time: 3.2 });
+});
