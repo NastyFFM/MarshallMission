@@ -95,7 +95,9 @@ body.tutorial #msg { top: 11%; font-size: 3vw; color: #ffd84a; } /* keep the mid
 #fullscreen .exit, :fullscreen #fullscreen .enter { display: none; }
 :fullscreen #fullscreen .exit { display: block; }
 #status { position: fixed; top: 3%; right: 5vw; padding: .4em .8em; background: #a22; border-radius: .4em; }
-#qr { position: fixed; right: 3%; bottom: 5%; padding: 1vw; background: #fff; color: #000; border-radius: 1vw; text-align: center; font-size: 1vw; }
-#qrCode svg { display: block; width: 18vw; height: 18vw; }
+/* small QR just right of the bottom hint ("Scan the QR code …"), low enough to keep the video's title free */
+#qr { position: fixed; left: 50%; bottom: 3vh; padding: .6vw; background: #fff; border-radius: .6vw; }
+#qrCode svg { display: block; width: 10vw; height: 10vw; }
+body.qrRow #sub { right: 50%; padding-right: 1.5vw; text-align: right; bottom: calc(3vh + 4.2vw); } /* centred on the QR */
 body.warning::after { content: ''; position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 8vw #c00; animation: pulse .5s alternate infinite; }
 @keyframes pulse { to { box-shadow: inset 0 0 2vw #c00; } }
