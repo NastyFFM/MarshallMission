@@ -1,6 +1,6 @@
 # Santa Mission – Design (Proof of Concept)
 
-Stand: 2026-10-30 · Status: Entwurf, wartet auf Freigabe
+Stand: 2026-10-30 · Status: freigegeben (2026-10-30)
 
 ## Worum es geht
 
