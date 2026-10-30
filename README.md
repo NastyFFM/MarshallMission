@@ -25,7 +25,7 @@ Fold-Simulator: Schalter „zu / auf“ oben rechts am Handy (Admin-Einstellung 
 
 ## URLs
 
-- `/` TV (Debug: `santa.send({...})` in der Konsole; Tasten WASD Joystick, Pfeile Zielen, Space Klick, L Licht, Enter Start)
+- `/` TV (Debug: `santa.send({...})` in der Konsole; mit `/?dev` Tasten WASD Joystick, Pfeile Zielen, Space Klick, L Licht, Enter Start)
 - `/control?s=<id>` Handy (kommt per QR)
 - `/admin` Einstellungen; Änderungen gelten ab dem nächsten Spiel. Ohne `ADMIN_PASSWORD` lehnt der Server Speichern mit 503 ab. Werte werden in `data/settings.json` abgelegt.
 

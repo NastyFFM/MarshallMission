@@ -6,7 +6,8 @@ const $ = (id) => document.getElementById(id);
 const ACTIVE = new Set(['play', 'warning', 'rescued']);
 const DARK = new Set(['idle', 'intro', 'calibrate']);
 const KEY = 'santa.tv.session';
-const SMOOTH = 0.5;
+const SMOOTH = 0.5; // per 60 fps frame
+const DEV = new URLSearchParams(location.search).has('dev');
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 
 let ws, replaced = false, phone = false, settings = null, g = null, scene = null;
@@ -25,7 +26,7 @@ function connect() {
     try { m = JSON.parse(e.data); } catch { return; }
     handle(m);
   };
-  ws.onclose = () => { phone = false; if (!replaced) setTimeout(connect, 1000); };
+  ws.onclose = () => { phone = false; input.jx = input.jy = 0; if (!replaced) setTimeout(connect, 1000); };
 }
 const send = (m) => ws?.readyState === WebSocket.OPEN && (ws.send(JSON.stringify(m)), true);
 
@@ -52,7 +53,11 @@ function handle(m) {
       settings = m.settings;
       if (!g) { g = newGame(settings); scene = createScene($('scene'), settings); }
       break;
-    case 'phone': phone = !!m.connected; sentState = ''; break;
+    case 'phone':
+      phone = !!m.connected;
+      if (!phone) input.jx = input.jy = 0;
+      sentState = '';
+      break;
     case 'replaced': replaced = true; break;
     case 'input':
       if ([m.yaw, m.pitch, m.jx, m.jy].every(Number.isFinite)) input = { yaw: m.yaw, pitch: m.pitch, jx: clamp1(m.jx), jy: clamp1(m.jy) };
@@ -66,7 +71,6 @@ function button(name) {
     g = start(newGame(settings));
     scene.setSettings(settings);
     scene.resetPlayer();
-    wonPending = false;
   } else if (name === 'light') {
     if (g.phase === 'calibrate') { recalibrate(); g = calibrated(g); } else g = toggleLight(g);
   } else if (name === 'click') g = click(g, scene.pick());
@@ -86,9 +90,9 @@ function frame(now) {
   if (g) {
     if (keys.size) keyboardInput(dt);
     const s = g.settings, live = ACTIVE.has(g.phase) && phone;
-    const raw = aimToScreen(input, calib, s);
-    aim.x += (raw.x - aim.x) * SMOOTH;
-    aim.y += (raw.y - aim.y) * SMOOTH;
+    const raw = aimToScreen(input, calib, s), a = 1 - Math.pow(1 - SMOOTH, dt * 60);
+    aim.x += (raw.x - aim.x) * a;
+    aim.y += (raw.y - aim.y) * a;
     let { jx, jy } = input;
     if (Math.hypot(jx, jy) < s.deadzone) jx = jy = 0;
     if (live) scene.move(dt, s.controlMode === 'edge' ? jx : 0, jy, turnRate(s.controlMode, aim.x, jx, s));
@@ -105,7 +109,7 @@ function sync() {
   if (g.phase !== lastPhase) {
     if (g.phase === 'idle') scene.resetPlayer();
     if (g.phase === 'calibrate') scene.introProgress(1);
-    if (g.phase === 'won') wonPending = true;
+    wonPending = g.phase === 'won';
     scene.showFamily(g.phase === 'rescued');
     lastPhase = g.phase;
   }
@@ -147,7 +151,7 @@ function overlays(now) {
   if (ACTIVE.has(phase)) {
     const level = Math.min(1, g.noise / g.settings.noiseThreshold);
     const label = level < 0.4 ? 'LOW' : level < 0.75 ? 'MID' : 'HIGH';
-    text('time', `${Math.ceil(g.timeLeft)} s`);
+    text('time', `${Math.max(0, Math.ceil(g.timeLeft))} s`);
     text('noiseLabel', label);
     $('noise').className = label;
     $('noiseFill').style.width = `${level * 100}%`;
@@ -158,19 +162,19 @@ function overlays(now) {
   show('qr', !replaced && !!sessionId && ((phase === 'idle' && !phone) || now < qrUntil));
 }
 
-// ponytail: dev aid. Fakes the phone from the console (santa.send({t:'btn',name:'start'})) or the keyboard:
+// ponytail: dev aid. Fakes the phone from the console (santa.send({t:'btn',name:'start'})), or with /?dev the keyboard:
 // WASD = joystick, arrows = aim, Space = KLICK, L = light, Enter = start, N = newGame, R = recalibrate, Q = showQr.
 window.santa = { send: handle, get game() { return g; }, get scene() { return scene; } };
 const keys = new Set(), BTN = { ' ': 'click', l: 'light', Enter: 'start', n: 'newGame', r: 'recalibrate', q: 'showQr' };
 const keyName = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
-addEventListener('keydown', (e) => {
+if (DEV) addEventListener('keydown', (e) => {
   if (!phone) handle({ t: 'phone', connected: true });
   const k = keyName(e);
   if (!e.repeat && BTN[k]) handle({ t: 'btn', name: BTN[k] });
   keys.add(k);
 });
-addEventListener('keyup', (e) => { keys.delete(keyName(e)); keyboardInput(0); });
-addEventListener('blur', () => { if (keys.size) { keys.clear(); keyboardInput(0); } });
+if (DEV) addEventListener('keyup', (e) => { keys.delete(keyName(e)); keyboardInput(0); });
+if (DEV) addEventListener('blur', () => { if (keys.size) { keys.clear(); keyboardInput(0); } });
 function keyboardInput(dt) {
   const k = (name) => (keys.has(name) ? 1 : 0);
   handle({ t: 'input', yaw: input.yaw + (k('ArrowLeft') - k('ArrowRight')) * 40 * dt,

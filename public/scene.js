@@ -3,7 +3,8 @@ import * as THREE from 'three';
 const W = 8, D = 6, H = 2.6, MARGIN = 0.3, REACH = 3;
 const TILT = -0.2; // ponytail: fixed downward tilt so floor markers fall inside the 3 m reach on screen
 const START = new THREE.Vector3(0, 1.5, 1.9);
-const ROOF = new THREE.Vector3(0, 4.2, 2.7), HEARTH = new THREE.Vector3(0, 0.9, 2.7);
+// intro slides down just in front of the fireplace (box spans z 2.4..3, y 0..1.2), below the ceiling
+const ROOF = new THREE.Vector3(0, 2.4, 2.2), HEARTH = new THREE.Vector3(0, 0.9, 2.2);
 const TREE = new THREE.Vector3(3, 0, -2);
 
 const mat = (color, emissive = 0) => new THREE.MeshLambertMaterial({ color, emissive });
@@ -22,7 +23,8 @@ export function createScene(canvas, settings) {
   scene.background = new THREE.Color(0x000000);
   const camera = new THREE.PerspectiveCamera(70, 16 / 9, 0.05, 50);
   camera.rotation.order = 'YXZ';
-  scene.add(camera, new THREE.AmbientLight(0xffffff, 0.03));
+  const ambient = new THREE.AmbientLight(0xffffff, 0.03);
+  scene.add(camera, ambient);
 
   const spot = new THREE.SpotLight(0xfff1d6, 0, 14, 0.33, 0.45, 2);
   spot.position.set(0, 0, 0); // SpotLight defaults to (0,1,0)
@@ -141,6 +143,7 @@ export function createScene(canvas, settings) {
       camera.rotation.set(TILT, 0, 0);
       gifts.forEach((g) => { g.visible = false; });
       family.visible = false;
+      ambient.intensity = 0.03;
     },
     showFamily(on) {
       if (on && !family.visible) family.position.copy(clampRoom(camera.position.clone().addScaledVector(forward(), 1.8))).setY(0);
@@ -148,6 +151,7 @@ export function createScene(canvas, settings) {
     },
     introProgress(t) {
       t = THREE.MathUtils.clamp(t, 0, 1);
+      ambient.intensity = t < 1 ? 0.6 : 0.03; // dim room light so the intro is readable
       if (t < 0.6) camera.position.lerpVectors(ROOF, HEARTH, t / 0.6);
       else camera.position.lerpVectors(HEARTH, START, (t - 0.6) / 0.4);
       yaw = 0;
