@@ -349,9 +349,7 @@ function overlays(now) {
   show('status', !!status);
   // own phones: the QR is always up on idle (and on the end screen) so the next player can scan right away
   const qrFree = phase === 'idle' || (phase === 'won' && endDone);
-  const qrOn = !replaced && !!sessionId && ((qrFree && (ownPhones() || !phone)) || now < qrUntil);
-  show('qr', qrOn);
-  document.body.classList.toggle('qrRow', qrOn); // hint text moves left so it sits next to the QR
+  show('qr', !replaced && !!sessionId && ((qrFree && (ownPhones() || !phone)) || now < qrUntil));
   // setup hint for whoever starts the TV: until fullscreen is on and the sound is unlocked
   const setupNeeded = !replaced && ((canFullscreen && !isFullscreen()) || soundBlocked());
   show('fsHint', setupNeeded);
