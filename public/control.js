@@ -78,7 +78,7 @@ function connect() {
   ws.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (m.t === 'state') state = m;
-    else if (m.t === 'voucher') { if (!voucher && !voucherSeen) buzz([200, 100, 200]); voucher = m.code; } // "new message"
+    else if (m.t === 'voucher') voucher = m.code; // the message screen then rings and vibrates (syncChime)
     else if (m.t === 'giftLink') giftLink = new URL(m.url, location.origin).href; // server sends a path
     else if (m.t === 'version') { if (!version) version = m.v; else if (m.v !== version) reloadPending = true; }
     else if (m.t === 'replaced') dead = 'Another phone has taken over';
@@ -105,9 +105,20 @@ const ring = new Audio(), voice = new Audio(), chime = new Audio(); // sources s
 const SOUNDS = [[ring, '/assets/PhoneRinging.m4a'], [voice, '/assets/PhoneCallSanta.m4a'], [chime, '/assets/PhoneRinging.m4a']]; // gift message rings like the call
 ring.loop = chime.loop = true;
 // gift message: the chime loops while "your gift is here" is on screen and stops once it is opened, like the ringing
+let chiming = false, chimeBuzz = null;
 function syncChime(on) {
-  if (on && chime.paused) { chime.currentTime = 0; chime.play().catch(() => {}); }
-  else if (!on && !chime.paused) chime.pause();
+  if (on === chiming) return;
+  chiming = on;
+  clearInterval(chimeBuzz);
+  if (on) {
+    chime.currentTime = 0;
+    chime.play().catch(() => {});
+    buzz([800, 400]); // vibrates in step with the ringing until opened, like the call
+    chimeBuzz = setInterval(() => buzz([800, 400]), 1200);
+  } else {
+    chime.pause();
+    buzz(0);
+  }
 }
 let call = null, callStart = 0, vibrate = null, ticker = null;
 const buzz = (p) => { if (navigator.userActivation?.hasBeenActive ?? true) navigator.vibrate?.(p); }; // Chrome blocks it before a real tap
