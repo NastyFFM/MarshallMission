@@ -1,0 +1,42 @@
+# Santa Mission (PoC)
+
+Das Handy steuert ein three.js-Spiel auf dem TV (Browser). Server: Node + `ws`, Handy und TV sprechen nur über WebSocket. Weihnachts-Gimmick, alle Texte Platzhalter.
+
+Spec: [docs/superpowers/specs/2026-10-30-santa-mission-design.md](docs/superpowers/specs/2026-10-30-santa-mission-design.md) · Plan: [docs/superpowers/plans/2026-10-30-santa-mission-poc.md](docs/superpowers/plans/2026-10-30-santa-mission-poc.md)
+
+## Lokal starten
+
+```
+npm install
+ADMIN_PASSWORD=geheim npm run dev
+```
+
+`npm run dev` startet mit `HTTPS=1` (selbstsigniertes Zertifikat in `certs/`) auf Port 8443. Ändert sich die LAN-IP: `rm -r certs` und neu starten. `npm start` startet ohne HTTPS.
+
+Env: `PORT` (Default 8443), `HTTPS=1`, `PUBLIC_URL` (Basis-URL für den QR-Code), `ADMIN_PASSWORD`.
+
+## Handy-Test (Galaxy S24, Android Chrome)
+
+1. TV-Seite (`https://<LAN-IP>:8443/`) im Browser am Rechner/TV öffnen, QR-Code mit dem Handy scannen.
+2. Zertifikatswarnung einmal akzeptieren.
+3. Funktionieren die Bewegungssensoren trotzdem nicht: `chrome://flags` → „Insecure origins treated as secure“ → `http://<LAN-IP>:<PORT>` eintragen, Chrome neu starten, Server ohne `HTTPS=1` starten (`npm start`) und die Seite über diese http-Adresse nutzen.
+
+Fold-Simulator: Schalter „zu / auf“ oben rechts am Handy (Admin-Einstellung `foldSimulator`).
+
+## URLs
+
+- `/` TV (Debug: `santa.send({...})` in der Konsole; Tasten WASD Joystick, Pfeile Zielen, Space Klick, L Licht, Enter Start)
+- `/control?s=<id>` Handy (kommt per QR)
+- `/admin` Einstellungen; Änderungen gelten ab dem nächsten Spiel. Ohne `ADMIN_PASSWORD` lehnt der Server Speichern mit 503 ab. Werte werden in `data/settings.json` abgelegt.
+
+## Railway
+
+- `PORT` kommt von Railway, `HTTPS` nicht setzen.
+- `PUBLIC_URL` auf die Railway-Domain setzen, `ADMIN_PASSWORD` setzen.
+- Ohne Volume gehen die Settings bei jedem Redeploy verloren.
+
+## Tests
+
+```
+npm test
+```
