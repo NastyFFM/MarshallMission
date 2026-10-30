@@ -6,6 +6,11 @@ canvas { display: block; position: fixed; inset: 0; }
 video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
 /* after the end video the idle loop runs blurred and dark behind "Check your phone" */
 #idle.dim { filter: blur(6px) brightness(.55); }
+#loader { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vw; background: #000; }
+#loader .title { font-size: 4vw; }
+#loader .bar { width: 40vw; height: .8vw; border-radius: 1vw; background: #333; overflow: hidden; }
+#loaderBar { display: block; height: 100%; width: 0; background: #df0000; transition: width .2s; }
+#loaderPct { font-size: 1.6vw; opacity: .8; }
 #black { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 #soundHint { position: fixed; top: 3%; left: 50%; transform: translateX(-50%); padding: .3em .8em; background: rgba(0, 0, 0, .6);
   border-radius: .4em; font-size: 1.2vw; }

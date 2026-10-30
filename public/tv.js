@@ -2,6 +2,8 @@ import { newGame, start, introDone, calibrated, toggleLight, newGameRequested, s
 import { aimToScreen, turnRate } from './aim.js';
 import { createScene } from './scene.js';
 import { play, soundBlocked, setMuted, createIdleLoop } from './video.js';
+import { useAssetUrls, assetPath } from './world.js';
+import { preload } from './preload.js';
 
 const $ = (id) => document.getElementById(id);
 const ACTIVE = new Set(['play', 'warning', 'rescued']);
@@ -26,6 +28,17 @@ while (!layout) {
   if (!layout) await new Promise((r) => setTimeout(r, 2000));
 }
 const gameSettings = () => ({ ...settings, giftCount: layout.gifts.length });
+
+// Preload every video and model before anything starts, so playback never waits on the network
+const videoEls = [...document.querySelectorAll('video[data-file]')];
+const files = [...new Set([...videoEls.map((v) => v.dataset.file), ...Object.keys(layout.models)])].map(assetPath);
+const assetUrl = await preload(files, (f) => {
+  $('loaderBar').style.width = `${Math.round(f * 100)}%`;
+  $('loaderPct').textContent = `Loading … ${Math.round(f * 100)}%`;
+});
+for (const v of videoEls) v.src = assetUrl(assetPath(v.dataset.file));
+useAssetUrls(assetUrl);
+$('loader').hidden = true;
 let hot = null; // clickable thing under the cursor and within reach
 
 const idleLoop = createIdleLoop($('idleA'), $('idleB'));

@@ -5,8 +5,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const loader = new GLTFLoader();
 export const rad = THREE.MathUtils.degToRad;
 
+export const assetPath = (file) => '/assets/' + encodeURIComponent(file);
+let resolveAsset = (path) => path;
+export const useAssetUrls = (fn) => { resolveAsset = fn; }; // the TV hands in its preloaded blob URLs
+
 // GLB from assets/; resolves to null if the file can't be loaded so the rest of the scene still works
-export const loadModel = (file) => loader.loadAsync('/assets/' + encodeURIComponent(file)).then((g) => g.scene, () => null);
+export const loadModel = (file) => loader.loadAsync(resolveAsset(assetPath(file))).then((g) => g.scene, () => null);
 
 export function placeModel(obj, m) {
   obj.position.fromArray(m.pos);

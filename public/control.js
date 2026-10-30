@@ -1,4 +1,5 @@
 import { isOpen } from './fold.js';
+import { preload } from './preload.js';
 
 const $ = (id) => document.getElementById(id);
 const sid = new URLSearchParams(location.search).get('s');
@@ -100,7 +101,8 @@ function updateFold() {
 
 // Santa's call: the TV switches to phase 'call'; the phone rings, the player answers (Santa's voice plays) and hangs up.
 // call: null | 'ringing' | 'talking' | 'ended' ('ended' until the TV has left the call, so it doesn't ring again)
-const ring = new Audio('/assets/PhoneRinging.m4a'), voice = new Audio('/assets/PhoneCallSanta.m4a');
+const ring = new Audio(), voice = new Audio(); // sources are set after preloading (bottom of the file)
+const SOUNDS = [[ring, '/assets/PhoneRinging.m4a'], [voice, '/assets/PhoneCallSanta.m4a']];
 ring.loop = true;
 let call = null, callStart = 0, vibrate = null, ticker = null;
 const buzz = (p) => { if (navigator.userActivation?.hasBeenActive ?? true) navigator.vibrate?.(p); }; // Chrome blocks it before a real tap
@@ -265,6 +267,9 @@ $('shareLink').addEventListener('click', async () => {
 addEventListener('resize', updateFold);
 
 try { settings = { ...settings, ...(await (await fetch('/api/settings', { signal: AbortSignal.timeout(3000) })).json()) }; } catch {}
+const assetUrl = await preload(SOUNDS.map(([, p]) => p), (f) => { $('loaderBar').style.width = `${Math.round(f * 100)}%`; });
+for (const [audio, p] of SOUNDS) audio.src = assetUrl(p);
+$('loader').hidden = true;
 giftOpened = voucherSeen; // own phone reloaded after opening: keep showing the voucher
 open = unfolded();
 render();

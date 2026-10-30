@@ -11,13 +11,15 @@
   <script type="module" src="tv.js"></script>
 </head>
 <body>
+  <!-- shown from the very first paint until tv.js has preloaded all videos and models -->
+  <div id="loader"><p class="title">🎅 Santa Mission</p><div class="bar"><i id="loaderBar"></i></div><p id="loaderPct">Loading …</p></div>
   <canvas id="scene"></canvas>
   <div id="idle">
-    <video id="idleA" src="/assets/IdleLoop.mp4" playsinline preload="auto" hidden></video>
-    <video id="idleB" src="/assets/IdleLoop.mp4" playsinline preload="auto" hidden></video>
+    <video id="idleA" data-file="IdleLoop.mp4" playsinline preload="auto" hidden></video>
+    <video id="idleB" data-file="IdleLoop.mp4" playsinline preload="auto" hidden></video>
   </div>
-  <video id="introVid" src="/assets/GameIntro.mp4" playsinline preload="auto" hidden></video>
-  <video id="endVid" src="/assets/End.mp4" playsinline preload="auto" hidden></video>
+  <video id="introVid" data-file="GameIntro.mp4" playsinline preload="auto" hidden></video>
+  <video id="endVid" data-file="End.mp4" playsinline preload="auto" hidden></video>
   <div id="black"></div>
   <div id="hud" hidden>
     <div id="time"></div>
