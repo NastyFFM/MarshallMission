@@ -4,7 +4,7 @@ export const validEmail = (e) => typeof e === 'string' && e.length <= 254 && /^[
 
 export function createMailer({ apiKey, from, fetch = globalThis.fetch }) {
   return async (to, { code, redeemUrl }) => {
-    const text = `Ho ho ho – mission complete! 🎅\n\nYour personal voucher code: ${code}\n\nRedeem it here: ${redeemUrl}\n`;
+    const text = `Ho ho ho – mission complete! 🎅\n\nYour personal voucher code: ${code}\n\nRedeem it directly on samsung.de for 5% off: ${redeemUrl}\n`;
     if (!apiKey) { console.log(`[mail] test mode (no RESEND_API_KEY), not sent to ${to}:\n${text}`); return { ok: true, dry: true }; }
     try {
       const r = await fetch('https://api.resend.com/emails', {

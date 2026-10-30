@@ -3,6 +3,7 @@ import { loadModel, placeModel, makeMarker, makeGift, makeFireplaceZone, placeFi
 
 const REACH = 3; // how close (m) the player must be to click something
 const TILT = -0.2; // ponytail: fixed downward tilt so floor markers fall inside the reach on screen
+const FLY_GAP = 1 / 3, FLY_SECONDS = 1.4, FLY_HEIGHT = 3.5; // all gifts delivered: the lights fly up one after another
 const mat = (color, emissive = 0) => new THREE.MeshLambertMaterial({ color, emissive });
 
 // The room comes from the editor's layout: GLB models, spawn, gift spots, fireplace click zone, walkable area.
@@ -58,6 +59,16 @@ export function createScene(canvas, settings, layout) {
     return l;
   };
   const spotBeacons = markers.map((m) => beacon(0xffc040, m.position.x, m.position.y + 0.6, m.position.z));
+  // the visible light ball that flies away; transparent (not hidden) all the time, so showing it needs no new shader
+  const orbs = spotBeacons.map((l) => {
+    const o = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12),
+      new THREE.MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    o.position.copy(l.position);
+    scene.add(o);
+    return o;
+  });
+  const beaconY = spotBeacons.map((l) => l.position.y);
+  let flyFrom = null; // performance.now() when the lights took off
   const [fx, fy, fz] = layout.fireplace.pos;
   const fireBeacon = beacon(0xff7a1a, fx, fy, fz);
 
@@ -105,7 +116,8 @@ export function createScene(canvas, settings, layout) {
 
   // what is blinking: the open gift spots, and the fireplace once all gifts are down. They pulse all the
   // time so they can be found in the dark; stronger when near, solid when under the cursor.
-  let glow = { spots: [], fireplace: false, hot: null };
+  // delivered: spots that already got their gift keep a calm light until all are done
+  let glow = { spots: [], delivered: [], fireplace: false, hot: null };
   function updateGlow(now) {
     const pulse = 0.5 + 0.5 * Math.sin(now / 160);
     markers.forEach((m, i) => {
@@ -113,7 +125,19 @@ export function createScene(canvas, settings, layout) {
       const near = on && flatDist(m) < REACH;
       const hot = glow.hot?.type === 'marker' && glow.hot.index === i;
       m.material.emissiveIntensity = !on ? 0 : hot ? 1.8 : near ? 0.5 + 1.0 * pulse : 0.15 + 0.75 * pulse;
-      spotBeacons[i].intensity = !on ? 0 : beaconLevel * (hot ? 1.2 : 0.35 + 0.65 * pulse);
+      const l = spotBeacons[i], orb = orbs[i];
+      const t = flyFrom === null ? -1 : ((now - flyFrom) / 1000 - i * FLY_GAP) / FLY_SECONDS;
+      if (t >= 0) { // taking off: speeds up, fades out near the top
+        const k = Math.min(1, t);
+        l.position.y = orb.position.y = beaconY[i] + FLY_HEIGHT * k * k;
+        l.intensity = beaconLevel * 0.8 * (1 - k);
+        orb.material.opacity = 1 - k;
+        return;
+      }
+      l.position.y = orb.position.y = beaconY[i];
+      const resting = flyFrom !== null || glow.delivered[i];
+      l.intensity = on ? beaconLevel * (hot ? 1.2 : 0.35 + 0.65 * pulse) : resting ? beaconLevel * 0.8 : 0;
+      orb.material.opacity = !on && resting ? 0.9 : 0;
     });
     const near = glow.fireplace && flatDist(fireplace) < REACH + 1;
     const fireHot = glow.hot?.type === 'fireplace';
@@ -130,6 +154,7 @@ export function createScene(canvas, settings, layout) {
     },
     setLight(on) { spot.intensity = on ? lampLevel : 0; }, // intensity, not visible: avoids a shader recompile hitch
     setGlow(next) { glow = next; },
+    flyAway() { flyFrom ??= performance.now(); },
     move(dt, joyX, joyY, turnDegPerS) {
       yaw -= rad(turnDegPerS) * dt;
       camera.rotation.y = yaw; // pitch comes from setAim
@@ -153,6 +178,7 @@ export function createScene(canvas, settings, layout) {
       camera.rotation.set(TILT, yaw, 0);
       gifts.forEach((g) => { g.visible = false; });
       family.visible = false;
+      flyFrom = null;
       ambient.intensity = ambientLevel;
     },
     showFamily(on) {

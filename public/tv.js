@@ -7,6 +7,8 @@ import { preload } from './preload.js';
 
 const $ = (id) => document.getElementById(id);
 const ACTIVE = new Set(['tutorial', 'play', 'warning', 'rescued']);
+let deliveredAt = 0; // when the last gift was placed (0 = not yet)
+const CONGRATS_MS = 3500;
 const PLAYING = new Set(['play', 'warning', 'rescued']);
 const DARK = new Set(['idle', 'intro', 'calibrate']);
 const KEY = 'santa.tv.session';
@@ -250,7 +252,11 @@ function sync() {
   const spotsOn = playing || (g.phase === 'tutorial' && g.tut.step === 3); // glow starts while step 3 explains it
   hot = g.phase === 'play' && g.light ? scene.pick() : null;
   if (hot && (hot.type === 'marker' ? g.gifts[hot.index] : !allPlaced)) hot = null; // only things that do something
-  scene.setGlow({ spots: g.gifts.map((placed) => spotsOn && !placed), fireplace: playing && allPlaced, hot });
+  scene.setGlow({ spots: g.gifts.map((placed) => spotsOn && !placed), delivered: g.gifts.map((placed) => spotsOn && placed),
+    fireplace: playing && allPlaced, hot });
+  // last gift down: big congratulations, the lights fly up one after another
+  if (!allPlaced) deliveredAt = 0;
+  else if (playing && !deliveredAt) { deliveredAt = performance.now(); scene.flyAway(); }
   const key = JSON.stringify([g.phase, g.light, g.gifts, g.hint, !!hot]);
   if (key !== sentState && send({ t: 'state', phase: g.phase, light: g.light, gifts: g.gifts, hint: g.hint, hot: !!hot })) sentState = key;
 }
@@ -319,6 +325,7 @@ function overlays(now) {
   }[phase];
   text('msg', msg);
   text('sub', sub);
+  show('congrats', phase === 'play' && deliveredAt > 0 && now - deliveredAt < CONGRATS_MS);
   document.body.classList.toggle('warning', phase === 'warning');
   document.body.classList.toggle('tutorial', phase === 'tutorial');
   // tutorial pictures on the right: the phone for turning and walking, a glowing spot for step 3

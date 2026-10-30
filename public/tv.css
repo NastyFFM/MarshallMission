@@ -19,6 +19,12 @@ video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover;
 #fsHint::before { content: ''; position: absolute; right: 1.6vw; top: -1.4vw; border: .8vw solid transparent; border-bottom: .8vw solid #df0000; border-top: 0; }
 @keyframes bob { 50% { transform: translateY(-.8vw); } }
 #msg { position: fixed; left: 10%; right: 10%; top: 38%; text-align: center; font-size: 3.6vw; text-shadow: 0 0 12px #000; pointer-events: none; }
+/* last gift placed: big congratulations in the middle */
+#congrats { position: fixed; left: 5%; right: 5%; top: 50%; transform: translateY(-50%); text-align: center; pointer-events: none;
+  color: #ffd84a; font-size: 3vw; text-shadow: 0 0 1.5vw #000, 0 0 3vw rgba(255, 170, 40, .6); animation: congrats 3.5s ease-out both; }
+#congrats .big { font-size: 7vw; line-height: 1.1; font-weight: 800; color: #fff; }
+@keyframes congrats { 0% { opacity: 0; transform: translateY(-50%) scale(.6); } 12% { opacity: 1; transform: translateY(-50%) scale(1.06); }
+  20% { transform: translateY(-50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
 /* tutorial phone: same look as the controller (Light | slider | CLICK); data-step animates the relevant part */
 #tutPhone { position: fixed; right: 3%; top: 50%; transform: translateY(-50%); display: flex; /* right edge: keeps the light's area free */ align-items: center; gap: 1.5vw; pointer-events: none; }
 #tutPhone .phone { width: 10vw; height: 18vw; padding: .6vw; border: .35vw solid #ddd; border-radius: 1.6vw; background: #111;
