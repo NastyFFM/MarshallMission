@@ -16,7 +16,7 @@ const FIELDS = [
   ['lampAngleDeg', 'Taschenlampe Größe (°, 5–60)'],
   ['idleCrossfadeSeconds', 'Idle-Loop Überblendung (s)'], ['introVideoFadeSeconds', 'Intro-Film Blende auf Schwarz (s)'],
   ['introSceneFadeSeconds', 'Blende Schwarz → 3D (s)'], ['muted', 'Ton aus (TV)'],
-  ['callAfterSeconds', 'Santa ruft an nach (s Spielzeit, 0 = aus)'],
+  ['callAfterSeconds', 'Santa ruft an nach (s Spielzeit, 0 = aus)'], ['tutorial', 'Tutorial am Anfang (Drehen, Laufen, Blinken)'],
   ['endMessageAtSeconds', 'End-Film: Nachricht aufs Handy bei (s)'],
 ];
 const $ = (id) => document.getElementById(id);

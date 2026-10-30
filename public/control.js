@@ -3,7 +3,7 @@ import { preload } from './preload.js';
 
 const $ = (id) => document.getElementById(id);
 const sid = new URLSearchParams(location.search).get('s');
-const LIVE = new Set(['calibrate', 'play', 'warning', 'rescued']);
+const LIVE = new Set(['calibrate', 'tutorial', 'play', 'warning', 'rescued']);
 const TEXT = {
   intro: 'Get ready – look at the TV! 📺', caught: 'Caught!', timeout: 'Time’s up!',
   won: 'You did it! Look at the TV 📺', // until Santa's message (= voucher) arrives

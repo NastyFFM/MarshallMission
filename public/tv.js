@@ -6,7 +6,8 @@ import { useAssetUrls, assetPath } from './world.js';
 import { preload } from './preload.js';
 
 const $ = (id) => document.getElementById(id);
-const ACTIVE = new Set(['play', 'warning', 'rescued']);
+const ACTIVE = new Set(['tutorial', 'play', 'warning', 'rescued']);
+const PLAYING = new Set(['play', 'warning', 'rescued']);
 const DARK = new Set(['idle', 'intro', 'calibrate']);
 const KEY = 'santa.tv.session';
 const SMOOTH = 0.5; // per 60 fps frame
@@ -189,8 +190,9 @@ function frame(now) {
     if (performance.now() - lastInputAt > 300) input.jx = input.jy = 0;
     let { jx, jy } = input;
     if (Math.hypot(jx, jy) < s.deadzone) jx = jy = 0;
-    if (live) scene.move(dt, s.controlMode === 'edge' ? jx : 0, jy, turnRate(s.controlMode, aim.x, jx, s));
-    g = step(g, dt, { speed: live ? Math.min(1, Math.hypot(jx, jy)) : 0, paused: ACTIVE.has(g.phase) && !phone });
+    const turn = turnRate(s.controlMode, aim.x, jx, s);
+    if (live) scene.move(dt, s.controlMode === 'edge' ? jx : 0, jy, turn);
+    g = step(g, dt, { speed: live ? Math.min(1, Math.hypot(jx, jy)) : 0, turn: live ? turn : 0, paused: ACTIVE.has(g.phase) && !phone });
     sync();
     videos(now);
     const covered = g.phase === 'idle' || g.phase === 'intro' || g.phase === 'won';
@@ -222,10 +224,12 @@ function sync() {
   const messageDue = endDone || endVid.currentTime >= settings.endMessageAtSeconds;
   if (g.phase === 'won' && !wonSent && messageDue && send({ t: 'won' })) wonSent = true;
   // highlight what can be clicked: open gift spots, then the fireplace; `hot` = under the cursor and close enough
-  const allPlaced = g.gifts.every(Boolean), active = ACTIVE.has(g.phase);
+  // gift spots blink from the tutorial's last step on, the fireplace once all gifts are down
+  const allPlaced = g.gifts.every(Boolean), playing = PLAYING.has(g.phase);
+  const spotsOn = playing || (g.phase === 'tutorial' && g.tut.step === 3);
   hot = g.phase === 'play' && g.light ? scene.pick() : null;
   if (hot && (hot.type === 'marker' ? g.gifts[hot.index] : !allPlaced)) hot = null; // only things that do something
-  scene.setGlow({ spots: g.gifts.map((placed) => active && !placed), fireplace: active && allPlaced, hot });
+  scene.setGlow({ spots: g.gifts.map((placed) => spotsOn && !placed), fireplace: playing && allPlaced, hot });
   const key = JSON.stringify([g.phase, g.light, g.gifts, g.hint, !!hot]);
   if (key !== sentState && send({ t: 'state', phase: g.phase, light: g.light, gifts: g.gifts, hint: g.hint, hot: !!hot })) sentState = key;
 }
@@ -269,6 +273,11 @@ function overlays(now) {
       : ownPhones() ? 'Scan the QR code – or press START on your phone.' : 'Press START on the phone.'],
     intro: preIntroFrom && now - preIntroFrom >= PRE_FADE * 1000 ? ['Get ready, Santa!', 'Your mission starts now 🎅'] : ['', ''],
     calibrate: ['', 'Point your phone at the cross and switch on the flashlight'],
+    tutorial: [
+      ['1/3 · Look around', 'Point your flashlight at the left or right edge of the screen to turn.'],
+      ['2/3 · Walk', 'Push the slider on your phone up to walk forward – gently!'],
+      ['3/3 · Watch for the blinking', 'Everything you can use blinks: first the golden gift spots by the tree, then the fireplace.'],
+    ][(g?.tut?.step ?? 1) - 1],
     play: ['', hot ? (hot.type === 'fireplace' ? '🔥 Press CLICK – up the chimney!' : '🎁 Press CLICK – drop the gift!')
       : g?.hint === 'gifts' ? 'Place all the gifts first!'
       : allPlaced ? 'All gifts delivered! Back to the glowing fireplace: shine your light on it and press CLICK.'
@@ -284,6 +293,7 @@ function overlays(now) {
   text('msg', msg);
   text('sub', sub);
   document.body.classList.toggle('warning', phase === 'warning');
+  document.body.classList.toggle('tutorial', phase === 'tutorial');
   show('cross', phase === 'calibrate');
   // aim cursor: always on while playing; big and red with "KLICK!" when something clickable is under it
   const aimOn = ACTIVE.has(phase);

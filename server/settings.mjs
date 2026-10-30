@@ -32,6 +32,7 @@ export const DEFAULTS = {
   introSceneFadeSeconds: 1,
   muted: false,
   callAfterSeconds: 10,
+  tutorial: true, // short turn / walk / glow tutorial after switching on the light
   endMessageAtSeconds: 8,
 };
 

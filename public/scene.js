@@ -87,18 +87,19 @@ export function createScene(canvas, settings, layout) {
   };
   const flatDist = (o) => Math.hypot(o.position.x - camera.position.x, o.position.z - camera.position.z);
 
-  // what is glowing: open gift spots, and the fireplace once all gifts are down. Near ones pulse.
+  // what is blinking: the open gift spots, and the fireplace once all gifts are down. They pulse all the
+  // time so they can be found in the dark; stronger when near, solid when under the cursor.
   let glow = { spots: [], fireplace: false, hot: null };
   function updateGlow(now) {
-    const pulse = 0.55 + 0.45 * Math.sin(now / 180);
+    const pulse = 0.5 + 0.5 * Math.sin(now / 160);
     markers.forEach((m, i) => {
       const on = glow.spots[i];
       const near = on && flatDist(m) < REACH;
       const hot = glow.hot?.type === 'marker' && glow.hot.index === i;
-      m.material.emissiveIntensity = !on ? 0 : hot ? 1.6 : near ? 0.4 + 0.8 * pulse : 0.15;
+      m.material.emissiveIntensity = !on ? 0 : hot ? 1.8 : near ? 0.5 + 1.0 * pulse : 0.15 + 0.75 * pulse;
     });
     const near = glow.fireplace && flatDist(fireplace) < REACH + 1;
-    fireplace.material.opacity = !glow.fireplace ? 0 : glow.hot?.type === 'fireplace' ? 0.45 : near ? 0.12 + 0.2 * pulse : 0.08;
+    fireplace.material.opacity = !glow.fireplace ? 0 : glow.hot?.type === 'fireplace' ? 0.5 : near ? 0.12 + 0.3 * pulse : 0.05 + 0.25 * pulse;
   }
 
   return {

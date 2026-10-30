@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULTS } from '../server/settings.mjs';
-import { newGame, start, calibrated, toggleLight, step, click, newGameRequested, introDone, hangUp } from '../public/game.js';
+import { newGame, start, calibrated, toggleLight, step, click, newGameRequested, introDone, hangUp, tutorialDone } from '../public/game.js';
 
-const S = { ...DEFAULTS, callAfterSeconds: 0 }; // most tests run longer than the call trigger; the call has its own tests
+const S = { ...DEFAULTS, callAfterSeconds: 0, tutorial: false }; // the call and the tutorial have their own tests
 
 const run = (g, secs, inp, dt = 0.1) => { for (let t = 0; t < secs - 1e-9; t += dt) g = step(g, dt, inp); return g; };
 const playing = () => calibrated({ ...start(newGame(S)), phase: 'calibrate' });
@@ -117,7 +117,7 @@ test('functions do not mutate input; newGameRequested -> idle', () => {
   assert.equal(newGameRequested(g).phase, 'idle');
 });
 
-const calling = (after = 10) => calibrated({ ...start(newGame({ ...DEFAULTS, callAfterSeconds: after })), phase: 'calibrate' });
+const calling = (after = 10) => calibrated({ ...start(newGame({ ...DEFAULTS, callAfterSeconds: after, tutorial: false })), phase: 'calibrate' });
 
 test('santa calls after callAfterSeconds of play and the game freezes', () => {
   let g = run(calling(10), 9.5, still);
@@ -151,4 +151,53 @@ test('callAfterSeconds 0 disables the call; a new game calls again', () => {
   assert.equal(run(calling(0), 30, still).phase, 'play');
   const after = hangUp(run(calling(10), 10.5, still));
   assert.equal(start(after).called, false);
+});
+
+const calibrating = (s) => ({ ...start(newGame({ ...DEFAULTS, ...s })), phase: 'calibrate' });
+
+test('with the tutorial on, switching on the light starts the tutorial; nothing counts until it is done', () => {
+  let g = calibrated(calibrating({ tutorial: true, callAfterSeconds: 2 }));
+  assert.equal(g.phase, 'tutorial');
+  assert.equal(g.light, true);
+  const before = g.timeLeft;
+  g = run(g, 30, fast);
+  assert.equal(g.phase, 'tutorial', 'no warning, no call, no timeout');
+  assert.equal(g.timeLeft, before);
+  assert.equal(g.noise, 0);
+  assert.equal(click(g, { type: 'marker', index: 0 }).gifts[0], false, 'gifts only during play');
+  g = tutorialDone(g);
+  assert.equal(g.phase, 'play');
+  assert.equal(g.timeLeft, before);
+  assert.equal(tutorialDone(playing()).phase, 'play', 'no-op outside the tutorial');
+});
+
+test('with the tutorial off, the light goes straight to play', () => {
+  assert.equal(calibrated(calibrating({ tutorial: false })).phase, 'play');
+});
+
+test('tutorial steps wait for the player: turn, then walk, then a short explanation, then play', () => {
+  let g = calibrated(calibrating({ tutorial: true }));
+  const turning = { speed: 0, turn: 90 }, walking = { speed: 1, turn: 0 };
+  g = run(g, 5, walking);
+  assert.equal(g.tut.step, 1, 'walking does not count as turning');
+  g = run(g, 0.5, turning);
+  assert.equal(g.tut.step, 1, '45° is not enough');
+  g = run(g, 0.3, turning);
+  assert.equal(g.tut.step, 2);
+  g = run(g, 5, turning);
+  assert.equal(g.tut.step, 2, 'turning does not count as walking');
+  g = run(g, 1.2, { speed: 0.1, turn: 0 });
+  assert.equal(g.tut.step, 2, 'a slider inside the deadzone is not walking');
+  g = run(g, 1.1, walking);
+  assert.equal(g.tut.step, 3);
+  g = run(g, 3.5, still);
+  assert.equal(g.phase, 'tutorial');
+  g = run(g, 0.6, still);
+  assert.equal(g.phase, 'play');
+  assert.ok(g.timeLeft > g.settings.totalSeconds - 0.5, 'the clock only started with play (~16 s of tutorial cost nothing)');
+});
+
+test('the tutorial pauses while the phone is gone', () => {
+  const g = calibrated(calibrating({ tutorial: true }));
+  assert.equal(run(g, 5, { speed: 0, turn: 90, paused: true }).tut.step, 1);
 });

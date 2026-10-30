@@ -10,17 +10,31 @@ export const start = (g) => go(g, 'intro', { timeLeft: g.settings.totalSeconds, 
 // Santa's phone call: the game freezes in 'call' until the player hangs up on the phone
 export const hangUp = (g) => (g.phase === 'call' ? go(g, 'play') : g);
 export const introDone = (g) => (g.phase === 'intro' ? go(g, 'calibrate') : g); // the TV calls this when the intro video ends
-export const calibrated = (g) => (g.phase === 'calibrate' ? go(g, 'play', { light: true }) : { ...g, gifts: [...g.gifts] });
+// Light on: a short tutorial first; time, noise and the call wait for 'play'.
+// Step 1: turn (by aiming at the screen edge), step 2: walk, step 3: a few seconds of "watch for the blinking".
+export const TUTORIAL = { turnDeg: 60, walkM: 1.5, infoSeconds: 4 };
+export const calibrated = (g) => (g.phase !== 'calibrate' ? { ...g, gifts: [...g.gifts] }
+  : g.settings.tutorial ? go(g, 'tutorial', { light: true, tut: { step: 1, turned: 0, walked: 0, info: 0 } })
+  : go(g, 'play', { light: true }));
+export const tutorialDone = (g) => (g.phase === 'tutorial' ? go(g, 'play') : g); // skip
 export const toggleLight = (g) => ({ ...g, gifts: [...g.gifts], light: !g.light });
 export const newGameRequested = (g) => go(g, 'idle', { gifts: [...g.gifts] });
 
-export function step(g, dt, { speed = 0, paused = false } = {}) {
+// turn: how fast the view is turning (deg/s), only used by the tutorial
+export function step(g, dt, { speed = 0, paused = false, turn = 0 } = {}) {
   g = { ...g, gifts: [...g.gifts] };
   if (paused) return g;
   const s = g.settings;
   g.phaseTime += dt;
   const moving = speed > s.deadzone;
   switch (g.phase) {
+    case 'tutorial': {
+      const t = (g.tut = { ...g.tut });
+      if (t.step === 1 && (t.turned += Math.abs(turn) * dt) >= TUTORIAL.turnDeg) t.step = 2;
+      else if (t.step === 2 && (t.walked += (moving ? speed * s.walkSpeed : 0) * dt) >= TUTORIAL.walkM) t.step = 3;
+      else if (t.step === 3 && (t.info += dt) >= TUTORIAL.infoSeconds) return go(g, 'play');
+      return g;
+    }
     case 'play':
     case 'warning':
     case 'rescued': {
