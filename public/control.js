@@ -48,7 +48,7 @@ function onRealTap() {
   }
   if (!audioUnlocked) {
     audioUnlocked = true;
-    for (const a of [ring, voice]) {
+    for (const a of [ring, voice, chime]) {
       if (!a.paused) continue;
       a.muted = true;
       a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; audioUnlocked = false; });
@@ -101,9 +101,14 @@ function updateFold() {
 
 // Santa's call: the TV switches to phase 'call'; the phone rings, the player answers (Santa's voice plays) and hangs up.
 // call: null | 'ringing' | 'talking' | 'ended' ('ended' until the TV has left the call, so it doesn't ring again)
-const ring = new Audio(), voice = new Audio(); // sources are set after preloading (bottom of the file)
-const SOUNDS = [[ring, '/assets/PhoneRinging.m4a'], [voice, '/assets/PhoneCallSanta.m4a']];
-ring.loop = true;
+const ring = new Audio(), voice = new Audio(), chime = new Audio(); // sources set after preloading (bottom of the file)
+const SOUNDS = [[ring, '/assets/PhoneRinging.m4a'], [voice, '/assets/PhoneCallSanta.m4a'], [chime, '/assets/GiftMessage.m4a']];
+ring.loop = chime.loop = true;
+// gift message: the chime loops while "your gift is here" is on screen and stops once it is opened, like the ringing
+function syncChime(on) {
+  if (on && chime.paused) { chime.currentTime = 0; chime.play().catch(() => {}); }
+  else if (!on && !chime.paused) chime.pause();
+}
 let call = null, callStart = 0, vibrate = null, ticker = null;
 const buzz = (p) => { if (navigator.userActivation?.hasBeenActive ?? true) navigator.vibrate?.(p); }; // Chrome blocks it before a real tap
 function silence() {
@@ -175,6 +180,7 @@ function render() {
   $('msg').textContent = msg;
   if (reloadPending && view === 'idle' && !open) return location.reload();
   for (const v of ['idle', 'calib', 'play', 'newGame', 'call', 'message']) $(v).hidden = v !== view;
+  syncChime(view === 'message');
   if (open && voucher && !dead && !voucherSeen) setSeen(true);
   if (view !== 'play' && padId !== null) resetPad();
   $('lamp').classList.toggle('on', !!state.light);
