@@ -36,6 +36,11 @@ test('video fade settings clamp, introSeconds is gone', () => {
   assert.ok(!('introSeconds' in DEFAULTS));
 });
 
+test('endMessageAtSeconds defaults to 8 and clamps', () => {
+  assert.equal(DEFAULTS.endMessageAtSeconds, 8);
+  assert.equal(sanitize({ endMessageAtSeconds: 99 }).endMessageAtSeconds, 60);
+});
+
 test('muted defaults to false and only accepts booleans', () => {
   assert.equal(DEFAULTS.muted, false);
   assert.equal(sanitize({ muted: true }).muted, true);

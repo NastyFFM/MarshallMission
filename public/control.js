@@ -5,7 +5,7 @@ const sid = new URLSearchParams(location.search).get('s');
 const LIVE = new Set(['calibrate', 'play', 'warning', 'rescued']);
 const TEXT = {
   intro: 'Gleich geht’s los …', caught: 'Erwischt!', timeout: 'Zeit abgelaufen!',
-  won: 'Jetzt aufklappen ↔',
+  won: 'Geschafft! Schau auf den Fernseher 📺', // until Santa's message (= voucher) arrives
 };
 
 let settings = { foldRatio: 0.6, foldSimulator: true };
@@ -43,7 +43,7 @@ function connect() {
   ws.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (m.t === 'state') state = m;
-    else if (m.t === 'voucher') voucher = m.code;
+    else if (m.t === 'voucher') { if (!voucher && !voucherSeen) buzz([200, 100, 200]); voucher = m.code; } // "new message"
     else if (m.t === 'replaced') dead = 'Verbindung von anderem Handy übernommen';
     else if (m.t === 'error') dead = 'QR-Code neu scannen';
     render();
@@ -116,7 +116,7 @@ function render() {
   else if (p === 'call') msg = '…';
   else if (open) msg = voucher ? '' : 'Noch kein Geschenk! Zuklappen und Mission beenden.';
   else if (voucher && voucherSeen) view = 'newGame';
-  else if (voucher) msg = TEXT.won;
+  else if (voucher) view = 'message';
   else if (p === 'idle') view = 'idle';
   else if (p === 'calibrate') { view = 'calib'; msg = 'Zeig mit dem Handy aufs Kreuz'; }
   else if (LIVE.has(p)) view = 'play';
@@ -125,7 +125,7 @@ function render() {
   $('code').textContent = voucher ?? '';
   $('msg').hidden = !$('voucher').hidden;
   $('msg').textContent = msg;
-  for (const v of ['idle', 'calib', 'play', 'newGame', 'call']) $(v).hidden = v !== view;
+  for (const v of ['idle', 'calib', 'play', 'newGame', 'call', 'message']) $(v).hidden = v !== view;
   if (open && voucher && !dead && !voucherSeen) setSeen(true);
   if (view !== 'play' && padId !== null) resetPad();
   $('lamp').classList.toggle('on', !!state.light);

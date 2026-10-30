@@ -15,7 +15,7 @@ const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 let ws, replaced = false, phone = false, settings = null, g = null, scene = null;
 let lastInputAt = 0, input = { yaw: 0, pitch: 0, jx: 0, jy: 0 }, calib = { yaw: 0, pitch: 0 };
 const aim = { x: 0, y: 0 };
-let sessionId = '', publicUrl = location.origin, qrUntil = 0, sentState = '', lastPhase = null, wonPending = false;
+let sessionId = '', publicUrl = location.origin, qrUntil = 0, sentState = '', lastPhase = null, wonSent = false;
 try { sessionId = localStorage.getItem(KEY) || ''; } catch {}
 
 const idleLoop = createIdleLoop($('idleA'), $('idleB'));
@@ -30,6 +30,20 @@ function endIntro() {
 }
 introVid.addEventListener('ended', endIntro);
 introVid.addEventListener('error', endIntro); // missing/broken file: go straight to the living room
+
+// End: Santa waits on the roof and texts the player; the last frame stays, blurred, under "Check your phone".
+const endVid = $('endVid');
+let endDone = false;
+endVid.addEventListener('ended', () => { endDone = true; endVid.classList.add('done'); });
+endVid.addEventListener('error', () => { endDone = true; });
+function startEnd() {
+  endDone = false;
+  endVid.classList.remove('done');
+  endVid.currentTime = 0;
+  endVid.hidden = false;
+  if (endVid.error) endDone = true;
+  else play(endVid);
+}
 
 $('fullscreen').addEventListener('click', (e) => {
   e.currentTarget.blur(); // keep Enter/Space for the ?dev keyboard
@@ -136,7 +150,8 @@ function frame(now) {
     g = step(g, dt, { speed: live ? Math.min(1, Math.hypot(jx, jy)) : 0, paused: ACTIVE.has(g.phase) && !phone });
     sync();
     videos(now);
-    if (g.phase !== 'idle' && g.phase !== 'intro') scene.render(); // fullscreen video covers the scene otherwise
+    const covered = g.phase === 'idle' || g.phase === 'intro' || (g.phase === 'won' && !endVid.error);
+    if (!covered) scene.render(); // a fullscreen video covers the scene otherwise
   }
   overlays(now);
   requestAnimationFrame(frame);
@@ -146,7 +161,9 @@ function sync() {
   if (g.phase !== lastPhase) {
     if (g.phase === 'idle') { scene.resetPlayer(); idleLoop.start(); } else idleLoop.stop();
     if (g.phase !== 'intro' && !introVid.hidden) { introVid.pause(); introVid.hidden = true; }
-    wonPending = g.phase === 'won';
+    if (g.phase === 'won') startEnd();
+    else if (!endVid.hidden) { endVid.pause(); endVid.hidden = true; }
+    wonSent = false;
     if (g.phase === 'call') callAnswered = false;
     scene.showFamily(g.phase === 'rescued');
     lastPhase = g.phase;
@@ -154,7 +171,9 @@ function sync() {
   scene.setAim(aim.x, aim.y);
   scene.setLight(g.light && !DARK.has(g.phase));
   g.gifts.forEach((placed, i) => placed && scene.placeGift(i));
-  if (wonPending && send({ t: 'won' })) wonPending = false;
+  // the voucher goes to the phone when Santa sends his text in the end video (or when the video is over)
+  const messageDue = endDone || endVid.currentTime >= settings.endMessageAtSeconds;
+  if (g.phase === 'won' && !wonSent && messageDue && send({ t: 'won' })) wonSent = true;
   const key = JSON.stringify([g.phase, g.light, g.gifts, g.hint]);
   if (key !== sentState && send({ t: 'state', phase: g.phase, light: g.light, gifts: g.gifts, hint: g.hint })) sentState = key;
 }
@@ -191,7 +210,7 @@ function overlays(now) {
     rescued: ['Ist da jemand? … Hab mich wohl getäuscht.', ''],
     caught: ['Erwischt! Alle sind wach.', ''],
     timeout: ['Zeit abgelaufen!', ''],
-    won: ['Geschafft! Klapp dein Handy auf.', ''],
+    won: endDone ? ['Check your phone!', 'Santa has sent you a message.'] : ['', ''],
     call: callAnswered ? ['Santa ist dran …', 'Auflegen, um weiterzuspielen']
       : ['Santa ruft an!', 'Geh ran – und leg danach auf, um weiterzuspielen'],
   }[phase];
@@ -221,7 +240,7 @@ function overlays(now) {
 
 // ponytail: dev aid. Fakes the phone from the console (santa.send({t:'btn',name:'start'})), or with /?dev the keyboard:
 // WASD = joystick, arrows = aim, Space = KLICK, L = light, Enter = start, N = newGame, R = recalibrate, Q = showQr.
-window.santa = { send: handle, get game() { return g; }, get scene() { return scene; } };
+window.santa = { send: handle, get game() { return g; }, set game(v) { g = v; }, get scene() { return scene; } };
 const keys = new Set(), BTN = { ' ': 'click', l: 'light', Enter: 'start', n: 'newGame', r: 'recalibrate', q: 'showQr', a: 'answer', h: 'hangUp' };
 const keyName = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
 if (DEV) addEventListener('keydown', (e) => {

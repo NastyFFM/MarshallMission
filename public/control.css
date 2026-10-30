@@ -8,7 +8,7 @@ body {
 }
 [hidden] { display: none !important; }
 #status { font-size: 13px; color: #888; min-height: 1.3em; }
-#foldToggle { position: fixed; z-index: 1; top: 8px; right: 8px; padding: 6px 14px; font-size: 14px; min-height: 0; }
+#foldToggle { position: fixed; z-index: 3; /* above the fullscreen call/message screens */ top: 8px; right: 8px; padding: 6px 14px; font-size: 14px; min-height: 0; }
 #sensorHint { background: #df0000; padding: 16px; font-size: 22px; text-align: center; margin: 8px 0; }
 #msg { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 26px; padding: 0 8px; }
 #controls { flex: none; }
@@ -40,6 +40,17 @@ button:active, button.down { filter: brightness(1.4); }
 .red { background: #e5262a; }
 .red svg { transform: rotate(135deg); }
 @keyframes ring { 50% { transform: scale(1.08); } }
+#message { position: fixed; z-index: 2; inset: 0; align-items: center; justify-content: space-between; padding: 8vh 16px 9vh;
+  background: linear-gradient(#24365e, #0b0f1a); text-align: center; }
+.notif { width: 100%; padding: 14px 16px; border-radius: 22px; background: rgba(255, 255, 255, .92); color: #111; text-align: left;
+  animation: drop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.notif .app { display: flex; justify-content: space-between; font-size: 12px; font-weight: 500; color: #666; }
+.notif .who { margin-top: 6px; font-size: 17px; }
+.notif .text { margin-top: 2px; font-size: 17px; font-weight: 400; }
+#message .gift { font-size: 140px; line-height: 1; animation: wiggle 1.6s ease-in-out infinite; }
+#message .unfold { font-size: 22px; opacity: .85; animation: ring 1.2s ease-in-out infinite; }
+@keyframes drop { from { transform: translateY(-140%); } }
+@keyframes wiggle { 0%, 100% { transform: rotate(0) scale(1); } 20% { transform: rotate(-8deg) scale(1.06); } 40% { transform: rotate(8deg) scale(1.06); } 60% { transform: rotate(0) scale(1); } }
 #voucher { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; background: #fff; color: #000; padding: 16px; }
 #voucher .big { font-size: 34px; }
 #code { font: 800 min(11vw, 120px)/1 ui-monospace, monospace; letter-spacing: .04em; text-align: center; word-break: break-all; }

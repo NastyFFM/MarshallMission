@@ -30,6 +30,7 @@ export const DEFAULTS = {
   introSceneFadeSeconds: 1,
   muted: false,
   callAfterSeconds: 10,
+  endMessageAtSeconds: 8,
 };
 
 const RANGES = {
@@ -40,7 +41,7 @@ const RANGES = {
   aimRangeDeg: [5, 90], edgeZone: [0.3, 0.99], giftCount: [3, 4], foldRatio: [0.3, 1],
   ambientLight: [0, 1], lampIntensity: [0, 500], lampAngleDeg: [5, 60],
   idleCrossfadeSeconds: [0, 5], introVideoFadeSeconds: [0, 5], introSceneFadeSeconds: [0, 5],
-  callAfterSeconds: [0, 600],
+  callAfterSeconds: [0, 600], endMessageAtSeconds: [0, 60],
 };
 const MODES = ['joystick', 'edge', 'both'];
 

@@ -4,6 +4,9 @@ canvas { display: block; position: fixed; inset: 0; }
 /* isolation keeps the idle videos' z-index swap inside #idle, so overlays later in the DOM stay on top */
 #idle { position: fixed; inset: 0; isolation: isolate; pointer-events: none; }
 video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
+/* the end video stays on its last frame and softly blurs behind "Check your phone" */
+#endVid { transition: filter 1.2s ease-out; }
+#endVid.done { filter: blur(6px) brightness(.8); }
 #black { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 #soundHint { position: fixed; top: 3%; left: 50%; transform: translateX(-50%); padding: .3em .8em; background: rgba(0, 0, 0, .6);
   border-radius: .4em; font-size: 1.2vw; }
