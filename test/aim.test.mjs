@@ -26,8 +26,8 @@ test('turnRate joystick ignores aim', () => {
   assert.equal(turnRate('joystick', 1, 0.5, s), 0.5 * s.turnSpeed);
 });
 test('turnRate edge ignores joystick and is 0 inside edgeZone', () => {
-  assert.equal(turnRate('edge', 0.5, 1, s), 0);
-  assert.equal(turnRate('edge', -0.6, 1, s), 0);
+  assert.equal(turnRate('edge', 0.2, 1, s), 0);
+  assert.equal(turnRate('edge', -0.3, 1, s), 0);
 });
 test('turnRate edge at aimX 1 equals turnSpeed', () => {
   assert.equal(turnRate('edge', 1, 0, s), s.turnSpeed);

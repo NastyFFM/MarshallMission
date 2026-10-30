@@ -14,7 +14,7 @@
   "walkSpeed": 1.5,
   "turnSpeed": 90,
   "aimRangeDeg": 25,
-  "edgeZone": 0.6,
+  "edgeZone": 0.3,
   "invertPitch": false,
   "giftCount": 3,
   "voucherCode": "XMAS-DEMO",
