@@ -18,7 +18,13 @@ video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover;
 #cross { position: fixed; left: 50%; top: 50%; width: 6vw; height: 6vw; transform: translate(-50%, -50%);
   background: linear-gradient(#fff, #fff) center / 100% 3px no-repeat, linear-gradient(#fff, #fff) center / 3px 100% no-repeat; }
 #dot { position: fixed; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: rgba(255, 240, 200, .5); pointer-events: none; }
-#status { position: fixed; top: 3%; right: 3%; padding: .4em .8em; background: #a22; border-radius: .4em; }
+#fullscreen { position: fixed; top: 1vw; right: 1vw; width: 2.4vw; height: 2.4vw; min-width: 28px; min-height: 28px; padding: .3vw;
+  border: 0; border-radius: .4vw; background: rgba(0, 0, 0, .4); opacity: .4; cursor: pointer; }
+#fullscreen:hover, #fullscreen:focus-visible { opacity: 1; }
+#fullscreen svg { width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 2.5; }
+#fullscreen .exit, :fullscreen #fullscreen .enter { display: none; }
+:fullscreen #fullscreen .exit { display: block; }
+#status { position: fixed; top: 3%; right: 5vw; padding: .4em .8em; background: #a22; border-radius: .4em; }
 #qr { position: fixed; right: 3%; bottom: 5%; padding: 1vw; background: #fff; color: #000; border-radius: 1vw; text-align: center; font-size: 1vw; }
 #qrCode svg { display: block; width: 18vw; height: 18vw; }
 body.warning::after { content: ''; position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 8vw #c00; animation: pulse .5s alternate infinite; }

@@ -30,6 +30,15 @@ function endIntro() {
 introVid.addEventListener('ended', endIntro);
 introVid.addEventListener('error', endIntro); // missing/broken file: go straight to the living room
 
+$('fullscreen').addEventListener('click', (e) => {
+  e.currentTarget.blur(); // keep Enter/Space for the ?dev keyboard
+  const el = document.documentElement;
+  const p = document.fullscreenElement || document.webkitFullscreenElement
+    ? (document.exitFullscreen || document.webkitExitFullscreen).call(document)
+    : (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+  p?.catch?.(() => {}); // refused (e.g. embedded views) → just stay windowed
+});
+
 fetch('/api/info').then((r) => r.json()).then((i) => { publicUrl = i.publicUrl || publicUrl; drawQr(); }).catch(() => {});
 
 function connect() {
