@@ -223,6 +223,9 @@ function sync() {
   // the voucher goes to the phone when Santa sends his text in the end video (or when the video is over)
   const messageDue = endDone || endVid.currentTime >= settings.endMessageAtSeconds;
   if (g.phase === 'won' && !wonSent && messageDue && send({ t: 'won' })) wonSent = true;
+  // game over and the phone is gone (display off, page closed): straight back to idle for the next player.
+  // The server keeps the win, so that phone still gets its voucher when it comes back.
+  if (g.phase === 'won' && wonSent && !phone) g = newGameRequested(g);
   // highlight what can be clicked: open gift spots, then the fireplace; `hot` = under the cursor and close enough
   // gift spots blink from the tutorial's last step on, the fireplace once all gifts are down
   const allPlaced = g.gifts.every(Boolean), playing = PLAYING.has(g.phase);
