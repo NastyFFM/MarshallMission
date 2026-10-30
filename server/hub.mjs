@@ -19,7 +19,8 @@ export function createHub({ getSettings, newId = () => randomBytes(6).toString('
   };
 
   // pid: a random id each phone keeps in its storage, so a reconnect of the same phone can be told from a new player
-  function join(role, sessionId, send, close, pid = '') {
+  // fresh: the phone page was just opened from the QR code (not a reconnect or reload)
+  function join(role, sessionId, send, close, pid = '', fresh = false) {
     const me = { send, close };
     let s = sessions.get(sessionId);
 
@@ -55,7 +56,8 @@ export function createHub({ getSettings, newId = () => randomBytes(6).toString('
     }
     if (s.phone) { s.phone.send({ t: 'replaced' }); s.phone.close(); }
     s.phone = me;
-    const newPlayer = s.pid !== undefined && s.pid !== pid; // a different phone took over (own-phone mode)
+    // a different phone took over (own-phone mode), or the winner scanned the QR again to play another round
+    const newPlayer = (s.pid !== undefined && s.pid !== pid) || (fresh && s.won);
     s.pid = pid;
     if (newPlayer) { s.won = false; s.giftUrl = null; } // the voucher and gift link belong to the previous player
     s.tv?.send(newPlayer ? { t: 'phone', connected: true, newPlayer: true } : { t: 'phone', connected: true });

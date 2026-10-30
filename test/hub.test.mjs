@@ -197,3 +197,27 @@ test('only the winning phone can create a gift link, once per win', () => {
   bH.message('{"t":"gift","message":"mine?"}');
   assert.equal(made.length, 1, 'a new player has not won');
 });
+
+test('the same phone scanning the QR again after winning starts over instead of seeing the old gift', () => {
+  const { hub, sock } = setup();
+  const t = sock(), a = sock(), again = sock(), back = sock();
+  const tvH = hub.join('tv', null, t.send, t.close);
+  hub.join('phone', 's1', a.send, a.close, 'player-a');
+  tvH.message('{"t":"won"}');
+  // display off / on: a reconnect (not fresh) keeps the voucher
+  hub.join('phone', 's1', back.send, back.close, 'player-a', false);
+  assert.deepEqual(back.msgs.at(-1), { t: 'voucher', code: DEFAULTS.voucherCode });
+  // a fresh scan of the QR code: new round
+  hub.join('phone', 's1', again.send, again.close, 'player-a', true);
+  assert.ok(!again.types().includes('voucher'));
+  assert.deepEqual(t.msgs.at(-1), { t: 'phone', connected: true, newPlayer: true });
+});
+
+test('a fresh scan mid-game (no win yet) just reconnects', () => {
+  const { hub, sock } = setup();
+  const t = sock(), a = sock(), a2 = sock();
+  hub.join('tv', null, t.send, t.close);
+  hub.join('phone', 's1', a.send, a.close, 'player-a');
+  hub.join('phone', 's1', a2.send, a2.close, 'player-a', true);
+  assert.deepEqual(t.msgs.at(-1), { t: 'phone', connected: true });
+});

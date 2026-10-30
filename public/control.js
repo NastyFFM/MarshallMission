@@ -19,6 +19,8 @@ let giftLink = null; // one-time link the winner can send a friend (own-phone mo
 let pid = '';
 try { pid = localStorage.getItem('santa.pid') || ''; if (!pid) localStorage.setItem('santa.pid', pid = crypto.randomUUID()); } catch {}
 if (!pid) pid = Math.random().toString(36).slice(2);
+// opened by scanning the QR (not a reload, e.g. when a Fold unfolds): a winner scanning again plays a new round
+let fresh = performance.getEntriesByType?.('navigation')[0]?.type !== 'reload';
 let ws = null, orient = null, jx = 0, jy = 0, lastSent = 0;
 let version = '', reloadPending = false; // new front-end on the server → reload on the START screen
 // voucherSeen: customer has unfolded and seen the code; survives reload (sessionStorage, keyed by session)
@@ -69,7 +71,8 @@ function connect() {
   if (document.hidden || ws?.readyState <= WebSocket.OPEN) return;
   if (!sid) { dead = 'QR-Code neu scannen'; return render(); }
   $('status').textContent = 'Verbinde …';
-  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?role=phone&s=${encodeURIComponent(sid)}&p=${encodeURIComponent(pid)}`);
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?role=phone&s=${encodeURIComponent(sid)}&p=${encodeURIComponent(pid)}${fresh ? '&fresh=1' : ''}`);
+  fresh = false; // only the very first connect after opening the page counts as a new scan
   ws.onopen = () => { $('status').textContent = ''; send({ t: 'fold', open }); };
   ws.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
