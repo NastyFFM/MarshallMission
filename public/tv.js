@@ -11,7 +11,7 @@ const DEV = new URLSearchParams(location.search).has('dev');
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 
 let ws, replaced = false, phone = false, settings = null, g = null, scene = null;
-let input = { yaw: 0, pitch: 0, jx: 0, jy: 0 }, calib = { yaw: 0, pitch: 0 };
+let lastInputAt = 0, input = { yaw: 0, pitch: 0, jx: 0, jy: 0 }, calib = { yaw: 0, pitch: 0 };
 const aim = { x: 0, y: 0 };
 let sessionId = '', publicUrl = location.origin, qrUntil = 0, sentState = '', lastPhase = null, wonPending = false;
 try { sessionId = localStorage.getItem(KEY) || ''; } catch {}
@@ -60,6 +60,7 @@ function handle(m) {
       break;
     case 'replaced': replaced = true; break;
     case 'input':
+      lastInputAt = performance.now();
       if ([m.yaw, m.pitch, m.jx, m.jy].every(Number.isFinite)) input = { yaw: m.yaw, pitch: m.pitch, jx: clamp1(m.jx), jy: clamp1(m.jy) };
       break;
     case 'btn': if (g) button(m.name); break;
@@ -93,6 +94,7 @@ function frame(now) {
     const raw = aimToScreen(input, calib, s), a = 1 - Math.pow(1 - SMOOTH, dt * 60);
     aim.x += (raw.x - aim.x) * a;
     aim.y += (raw.y - aim.y) * a;
+    if (performance.now() - lastInputAt > 300) input.jx = input.jy = 0;
     let { jx, jy } = input;
     if (Math.hypot(jx, jy) < s.deadzone) jx = jy = 0;
     if (live) scene.move(dt, s.controlMode === 'edge' ? jx : 0, jy, turnRate(s.controlMode, aim.x, jx, s));

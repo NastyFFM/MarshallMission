@@ -21,11 +21,15 @@ function keyOk(given, expected) {
 
 export function handleApi({ method, path: p, headers, body }, ctx) {
   if (p === '/api/info' && method === 'GET') return { status: 200, json: { publicUrl: ctx.publicUrl } };
-  if (p === '/api/settings' && method === 'GET') return { status: 200, json: ctx.settings };
+  if (p === '/api/settings' && method === 'GET') {
+    if (ctx.adminPassword && keyOk(headers['x-admin-key'], ctx.adminPassword)) return { status: 200, json: ctx.settings };
+    const { voucherCode, ...pub } = ctx.settings;
+    return { status: 200, json: pub };
+  }
   if (p === '/api/settings' && method === 'PUT') {
     if (!ctx.adminPassword) return { status: 503, json: { error: 'admin-disabled' } };
     if (!keyOk(headers['x-admin-key'], ctx.adminPassword)) return { status: 401, json: { error: 'unauthorized' } };
-    const s = sanitize(body);
+    const s = sanitize({ ...ctx.settings, ...body });
     ctx.save(s);
     return { status: 200, json: s };
   }

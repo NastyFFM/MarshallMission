@@ -33,6 +33,7 @@ for (const [key, label, kind] of FIELDS) {
 function fill(s) {
   for (const [key, , kind] of FIELDS) {
     const v = s[key];
+    if (v === undefined) continue;
     types[key] = typeof v;
     const el = inputs[key];
     if (typeof v === 'boolean') { el.type = 'checkbox'; el.checked = v; }
@@ -43,6 +44,7 @@ function fill(s) {
 function collect() {
   const o = {};
   for (const key in inputs) {
+    if (types[key] === undefined) continue;
     const el = inputs[key];
     o[key] = types[key] === 'boolean' ? el.checked : types[key] === 'number' ? Number(el.value) : el.value;
   }
@@ -68,4 +70,4 @@ $('save').onclick = async () => {
   } catch { say('Server nicht erreichbar', false); }
 };
 
-fetch('/api/settings').then((r) => r.json()).then(fill).catch(() => say('Einstellungen nicht ladbar', false));
+fetch('/api/settings', { headers: { 'x-admin-key': $('pw').value } }).then((r) => r.json()).then(fill).catch(() => say('Einstellungen nicht ladbar', false));

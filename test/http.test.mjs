@@ -29,6 +29,22 @@ test('GET info and settings', () => {
   assert.equal(handleApi({ method: 'GET', path: '/api/nope', headers: {} }, ctx).status, 404);
 });
 
+test('GET settings hides voucherCode without admin key', () => {
+  const { ctx } = mk('pw');
+  const get = (headers) => handleApi({ method: 'GET', path: '/api/settings', headers }, ctx).json;
+  assert.equal('voucherCode' in get({}), false);
+  assert.equal('voucherCode' in get({ 'x-admin-key': 'bad' }), false);
+  assert.equal(get({ 'x-admin-key': 'pw' }).voucherCode, DEFAULTS.voucherCode);
+  assert.equal('voucherCode' in handleApi({ method: 'GET', path: '/api/settings', headers: {} }, mk('').ctx).json, false);
+});
+
+test('PUT partial body keeps other fields', () => {
+  const a = mk('pw');
+  const r = handleApi(put({ 'x-admin-key': 'pw' }, { totalSeconds: 30 }), a.ctx);
+  assert.equal(r.json.totalSeconds, 30);
+  assert.equal(r.json.voucherCode, DEFAULTS.voucherCode);
+});
+
 test('PUT auth and sanitize', () => {
   assert.equal(handleApi(put({}, {}), mk('').ctx).status, 503);
   const a = mk('pw');

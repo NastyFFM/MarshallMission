@@ -35,6 +35,7 @@ function btn(name) {
 }
 
 function connect() {
+  if (document.hidden || ws?.readyState <= WebSocket.OPEN) return;
   if (!sid) { dead = 'QR-Code neu scannen'; return render(); }
   $('status').textContent = 'Verbinde …';
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?role=phone&s=${encodeURIComponent(sid)}`);
@@ -143,7 +144,11 @@ async function wakeLock() {
   if (lock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
   try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch {}
 }
-document.addEventListener('visibilitychange', wakeLock);
+document.addEventListener('visibilitychange', () => {
+  wakeLock();
+  if (document.hidden) ws?.close();
+  else if (!dead) connect();
+});
 
 $('foldToggle').addEventListener('pointerdown', (e) => { e.preventDefault(); simOpen = !simOpen; updateFold(); });
 addEventListener('resize', updateFold);

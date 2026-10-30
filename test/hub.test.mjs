@@ -28,7 +28,9 @@ test('tv without id gets new session and settings', () => {
   const tv = sock();
   hub.join('tv', null, tv.send, tv.close);
   assert.deepEqual(tv.msgs[0], { t: 'session', id: 's1' });
-  assert.deepEqual(tv.msgs[1], { t: 'settings', settings: DEFAULTS });
+  const { voucherCode, ...pub } = DEFAULTS;
+  assert.deepEqual(tv.msgs[1], { t: 'settings', settings: pub });
+  assert.equal('voucherCode' in tv.msgs[1].settings, false);
   assert.deepEqual(tv.msgs[2], { t: 'phone', connected: false });
 });
 
@@ -146,4 +148,5 @@ test('broadcastSettings sends settings to all tvs', () => {
   hub.broadcastSettings();
   assert.equal(a.msgs.at(-1).t, 'settings');
   assert.equal(b.msgs.at(-1).t, 'settings');
+  assert.equal('voucherCode' in a.msgs.at(-1).settings, false);
 });

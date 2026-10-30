@@ -29,7 +29,7 @@ export function createHub({ getSettings, newId = () => randomBytes(6).toString('
       if (s.tv) { s.tv.send({ t: 'replaced' }); s.tv.close(); }
       s.tv = me;
       send({ t: 'session', id: sessionId });
-      send({ t: 'settings', settings: getSettings() });
+      send({ t: 'settings', settings: tvSettings() });
       send({ t: 'phone', connected: !!s.phone });
       return {
         message(raw) {
@@ -69,8 +69,13 @@ export function createHub({ getSettings, newId = () => randomBytes(6).toString('
     };
   }
 
+  function tvSettings() {
+    const { voucherCode, ...s } = getSettings();
+    return s;
+  }
+
   function broadcastSettings() {
-    const settings = getSettings();
+    const settings = tvSettings();
     for (const s of sessions.values()) s.tv?.send({ t: 'settings', settings });
   }
 
