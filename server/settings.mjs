@@ -1,0 +1,63 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+export const DEFAULTS = {
+  controlMode: 'edge',
+  totalSeconds: 60,
+  penaltySeconds: 10,
+  reactSeconds: 2,
+  rescueSeconds: 3,
+  introSeconds: 3,
+  endSeconds: 4,
+  idleTimeoutSeconds: 120,
+  noiseThreshold: 1,
+  noiseRise: 0.6,
+  noiseFall: 0.3,
+  deadzone: 0.15,
+  walkSpeed: 1.5,
+  turnSpeed: 90,
+  aimRangeDeg: 25,
+  edgeZone: 0.8,
+  invertPitch: false,
+  giftCount: 3,
+  voucherCode: 'XMAS-DEMO',
+  foldRatio: 0.6,
+  foldSimulator: true,
+};
+
+const RANGES = {
+  totalSeconds: [10, 600], penaltySeconds: [0, 120], reactSeconds: [0.5, 10],
+  rescueSeconds: [1, 10], introSeconds: [0, 15], endSeconds: [1, 15],
+  idleTimeoutSeconds: [10, 600], noiseThreshold: [0.1, 10], noiseRise: [0, 10],
+  noiseFall: [0, 10], deadzone: [0, 0.9], walkSpeed: [0.1, 10], turnSpeed: [1, 360],
+  aimRangeDeg: [5, 90], edgeZone: [0.3, 0.99], giftCount: [3, 4], foldRatio: [0.3, 1],
+};
+const MODES = ['joystick', 'edge', 'both'];
+
+export function sanitize(input) {
+  const src = input && typeof input === 'object' ? input : {};
+  const out = {};
+  for (const [k, def] of Object.entries(DEFAULTS)) {
+    const v = src[k];
+    if (k === 'controlMode') out[k] = MODES.includes(v) ? v : def;
+    else if (k === 'voucherCode') out[k] = (typeof v === 'string' && v.trim().slice(0, 32).trim()) || def;
+    else if (typeof def === 'boolean') out[k] = typeof v === 'boolean' ? v : def;
+    else if (typeof v !== 'number' || !Number.isFinite(v)) out[k] = def;
+    else {
+      const [min, max] = RANGES[k];
+      const n = Math.min(max, Math.max(min, v));
+      out[k] = k === 'giftCount' ? Math.round(n) : n;
+    }
+  }
+  return out;
+}
+
+export function loadSettings(file) {
+  try { return sanitize(JSON.parse(fs.readFileSync(file, 'utf8'))); }
+  catch { return { ...DEFAULTS }; }
+}
+
+export function saveSettings(file, s) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(s, null, 2));
+}

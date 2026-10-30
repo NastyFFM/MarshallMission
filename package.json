@@ -1,0 +1,16 @@
+{
+  "name": "santa-mission",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "dev": "HTTPS=1 node server/index.mjs",
+    "start": "node server/index.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.22.0"
+  }
+}
