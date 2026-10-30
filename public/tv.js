@@ -62,6 +62,9 @@ introVid.addEventListener('error', endIntro); // missing/broken file: go straigh
 // behind "Check your phone" until the game goes back to idle.
 const endVid = $('endVid');
 let endDone = false;
+// fireplace clicked: the 3D scene fades to black (1 s), then the end video fades in from black (1 s)
+const END_FADE = 1; // seconds
+let endFadeFrom = 0, endStarted = false;
 function finishEnd() {
   endDone = true;
   endVid.pause();
@@ -70,7 +73,7 @@ function finishEnd() {
   idleLoop.start();
 }
 endVid.addEventListener('ended', finishEnd);
-endVid.addEventListener('error', () => { if (g?.phase === 'won') finishEnd(); });
+endVid.addEventListener('error', () => { if (g?.phase === 'won' && endStarted) finishEnd(); });
 function startEnd() {
   endDone = false;
   endVid.currentTime = 0;
@@ -195,7 +198,7 @@ function frame(now) {
     g = step(g, dt, { speed: live ? Math.min(1, Math.hypot(jx, jy)) : 0, turn: live ? turn : 0, forward: live ? -jy : 0, paused: ACTIVE.has(g.phase) && !phone });
     sync();
     videos(now);
-    const covered = g.phase === 'idle' || g.phase === 'intro' || g.phase === 'won';
+    const covered = g.phase === 'idle' || g.phase === 'intro' || (g.phase === 'won' && endStarted);
     if (!covered) scene.render(); // a fullscreen video covers the scene otherwise
   }
   overlays(now);
@@ -210,7 +213,7 @@ function sync() {
     if (g.phase === 'idle') { scene.resetPlayer(); idleLoop.start(); }
     else if (!preIntroFrom) idleLoop.stop(); // during the pre-intro the idle loop keeps running while it fades out
     if (g.phase !== 'intro' && !introVid.hidden) { introVid.pause(); introVid.hidden = true; }
-    if (g.phase === 'won') startEnd();
+    if (g.phase === 'won') { endFadeFrom = performance.now(); endStarted = endDone = false; } // video starts in videos()
     else if (!endVid.hidden) { endVid.pause(); endVid.hidden = true; }
     wonSent = false;
     if (g.phase === 'call') callAnswered = false;
@@ -221,7 +224,7 @@ function sync() {
   scene.setLight(g.light && !DARK.has(g.phase));
   g.gifts.forEach((placed, i) => placed && scene.placeGift(i));
   // the voucher goes to the phone when Santa sends his text in the end video (or when the video is over)
-  const messageDue = endDone || endVid.currentTime >= settings.endMessageAtSeconds;
+  const messageDue = endStarted && (endDone || endVid.currentTime >= settings.endMessageAtSeconds);
   if (g.phase === 'won' && !wonSent && messageDue && send({ t: 'won' })) wonSent = true;
   // game over and the phone is gone (display off, page closed): straight back to idle for the next player.
   // The server keeps the win, so that phone still gets its voucher when it comes back.
@@ -261,6 +264,12 @@ function videos(now) {
     if (black <= 0) sceneFadeFrom = 0;
   }
   if (g.phase === 'call') black = Math.max(black, Math.min(CALL_DIM, g.phaseTime / 0.4 * CALL_DIM)); // quick dim in
+  if (g.phase === 'won' && endFadeFrom) {
+    const t = (now - endFadeFrom) / 1000;
+    if (t >= END_FADE && !endStarted) { endStarted = true; startEnd(); }
+    black = t < END_FADE ? t / END_FADE : Math.max(0, 1 - (t - END_FADE) / END_FADE);
+    if (t >= 2 * END_FADE) endFadeFrom = 0;
+  }
   const v = String(Math.max(0, Math.min(1, black)));
   if ($('black').style.opacity !== v) $('black').style.opacity = v;
 }
