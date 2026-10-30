@@ -36,8 +36,18 @@ function keyOk(given, expected) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+// Base URL for the QR code: PUBLIC_URL if set, else the address the TV page was opened with (behind a proxy
+// like Railway's from X-Forwarded-*), unless that is localhost — a phone can't reach that, so use the LAN address.
+export function publicOrigin(headers, ctx) {
+  if (ctx.publicUrl) return ctx.publicUrl;
+  const host = String(headers['x-forwarded-host'] || headers.host || '').split(',')[0].trim();
+  if (!host || /^(localhost|127\.|\[::1\])/.test(host)) return ctx.lanUrl;
+  const proto = String(headers['x-forwarded-proto'] || ctx.scheme).split(',')[0].trim();
+  return `${proto}://${host}`;
+}
+
 export function handleApi({ method, path: p, headers, body }, ctx) {
-  if (p === '/api/info' && method === 'GET') return { status: 200, json: { publicUrl: ctx.publicUrl } };
+  if (p === '/api/info' && method === 'GET') return { status: 200, json: { publicUrl: publicOrigin(headers, ctx) } };
   if (p === '/api/layout' && method === 'GET') return { status: 200, json: ctx.layout };
   // a friend's gift link: GET shows the personal message, POST …/redeem reveals the friend code exactly once
   const gift = /^\/api\/gift\/([\w-]{1,64})(\/redeem)?$/.exec(p);

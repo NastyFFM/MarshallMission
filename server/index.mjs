@@ -30,9 +30,12 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const MAX_BODY = 16 * 1024;
 
 let settings = loadSettings(SETTINGS_FILE);
-const publicUrl = process.env.PUBLIC_URL || `${useHttps ? 'https' : 'http'}://${lanIp()}:${PORT}`;
+const scheme = useHttps ? 'https' : 'http';
+const publicUrl = (process.env.PUBLIC_URL || '').replace(/\/+$/, ''); // optional; see publicOrigin()
+const lanUrl = `${scheme}://${lanIp()}:${PORT}`;
 const gifts = createGiftStore(path.join(ROOT, 'data', 'gifts.json'));
-const hub = createHub({ getSettings: () => settings, giftUrl: (message) => `${publicUrl}/gift?t=${gifts.create(message)}` });
+// relative: the phone prefixes it with the address it is using, so links work on any domain
+const hub = createHub({ getSettings: () => settings, giftUrl: (message) => `/gift?t=${gifts.create(message)}` });
 const ctx = {
   get settings() { return settings; },
   // read from disk each time: small file, rarely fetched; new GLBs in assets/ and saves from another
@@ -41,6 +44,8 @@ const ctx = {
   get glbFiles() { return glbFilesIn(ASSETS); },
   adminPassword: process.env.ADMIN_PASSWORD || '',
   publicUrl,
+  lanUrl,
+  scheme,
   gifts,
   save(s) { settings = s; saveSettings(SETTINGS_FILE, s); },
   saveLayout(l) { saveLayout(LAYOUT_FILE, l); },
@@ -146,4 +151,4 @@ fs.watch(PUBLIC, () => {
   }, 300); // editors write files in bursts
 });
 
-server.listen(PORT, () => console.log(`Santa Mission on ${publicUrl}`));
+server.listen(PORT, () => console.log(`Santa Mission on ${publicUrl || lanUrl}`));

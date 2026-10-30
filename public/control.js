@@ -78,7 +78,7 @@ function connect() {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (m.t === 'state') state = m;
     else if (m.t === 'voucher') { if (!voucher && !voucherSeen) buzz([200, 100, 200]); voucher = m.code; } // "new message"
-    else if (m.t === 'giftLink') giftLink = m.url;
+    else if (m.t === 'giftLink') giftLink = new URL(m.url, location.origin).href; // server sends a path
     else if (m.t === 'version') { if (!version) version = m.v; else if (m.v !== version) reloadPending = true; }
     else if (m.t === 'replaced') dead = 'Verbindung von anderem Handy übernommen';
     else if (m.t === 'error') dead = 'QR-Code neu scannen';

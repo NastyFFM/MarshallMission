@@ -37,7 +37,8 @@ Browser spielen Videos mit Ton erst nach einer Interaktion auf der Seite ab. Ohn
 ## Railway
 
 - Start: `npm start` (Railway erkennt Node automatisch). `PORT` kommt von Railway, `HTTPS` nicht setzen.
-- Variablen: `PUBLIC_URL` = Railway-Domain mit `https://` (für QR-Code und Geschenk-Links), `ADMIN_PASSWORD` = eigenes Passwort.
+- Variablen: `ADMIN_PASSWORD` = eigenes Passwort. `PUBLIC_URL` ist optional: ohne sie nimmt der QR-Code die Adresse,
+  unter der die TV-Seite geöffnet wurde (hinter Railway aus den Proxy-Headern). Setzen, wenn der TV über eine andere Adresse läuft als die Handys nutzen sollen.
 - `data/` (Einstellungen, Szenen-Layout, Geschenk-Links) ist nicht im Git. Ein neuer Server startet mit den Kopien aus `seed/`.
   Ohne Volume gehen Änderungen aus Admin/Editor und **alle Geschenk-Links** bei jedem Redeploy verloren → Volume auf `/app/data` mounten.
 - Nach Änderungen im Admin/Editor, die bleiben sollen: `data/layout.json` bzw. `data/settings.json` nach `seed/` kopieren und committen.

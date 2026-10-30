@@ -111,3 +111,15 @@ test('gift API: shows the message, reveals the friend code once, never leaks it 
   assert.equal(call('GET', '/api/gift/T1').json.redeemed, true);
   assert.equal('friendVoucherCode' in call('GET', '/api/settings').json, false);
 });
+
+test('QR base URL: PUBLIC_URL wins, else the address the TV used (proxy-aware), else the LAN address', () => {
+  const info = (ctx, headers) => handleApi({ method: 'GET', path: '/api/info', headers }, { settings: DEFAULTS, ...ctx }).json.publicUrl;
+  const lan = { publicUrl: '', lanUrl: 'https://192.168.0.5:8443', scheme: 'https' };
+  assert.equal(info({ ...lan, publicUrl: 'https://santa.example' }, { host: 'whatever' }), 'https://santa.example');
+  // behind Railway's proxy: internal plain http, public https domain
+  assert.equal(info({ ...lan, scheme: 'http' }, { host: 'santa.up.railway.app', 'x-forwarded-proto': 'https' }), 'https://santa.up.railway.app');
+  assert.equal(info(lan, { host: '192.168.0.5:8443' }), 'https://192.168.0.5:8443');
+  // TV opened on the Mac itself: a phone can't reach "localhost", use the LAN address
+  for (const host of ['localhost:8443', '127.0.0.1:8443', '[::1]:8443']) assert.equal(info(lan, { host }), 'https://192.168.0.5:8443', host);
+  assert.equal(info(lan, {}), 'https://192.168.0.5:8443');
+});
