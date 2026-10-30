@@ -17,7 +17,7 @@ export const DEFAULTS = {
   walkSpeed: 1.5,
   turnSpeed: 90,
   aimRangeDeg: 25,
-  edgeZone: 0.8,
+  edgeZone: 0.6, // turning starts at 60 % of the way from the centre to the screen edge
   lookPitchDeg: 10, // the view tilts up/down with the flashlight by up to this much
   invertPitch: false,
   giftCount: 3,
