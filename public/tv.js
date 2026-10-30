@@ -19,6 +19,15 @@ let sessionId = '', publicUrl = location.origin, qrUntil = 0, sentState = '', la
 let version = '', reloadPending = false;
 try { sessionId = localStorage.getItem(KEY) || ''; } catch {}
 
+// the room as arranged in the editor; the number of gift spots there is the number of gifts to place
+let layout = null;
+while (!layout) {
+  layout = await fetch('/api/layout').then((r) => r.json()).catch(() => null);
+  if (!layout) await new Promise((r) => setTimeout(r, 2000));
+}
+const gameSettings = () => ({ ...settings, giftCount: layout.gifts.length });
+let hot = null; // clickable thing under the cursor and within reach
+
 const idleLoop = createIdleLoop($('idleA'), $('idleB'));
 const introVid = $('introVid');
 let sceneFadeFrom = 0; // timestamp when the black → 3D fade started
@@ -99,7 +108,7 @@ function handle(m) {
     case 'settings':
       settings = m.settings;
       setMuted(!!settings.muted);
-      if (!g) { g = newGame(settings); scene = createScene($('scene'), settings); }
+      if (!g) { g = newGame(gameSettings()); scene = createScene($('scene'), settings, layout); }
       else scene.setLighting(settings); // light applies live for tuning; the rest from the next game
       break;
     case 'phone':
@@ -109,6 +118,7 @@ function handle(m) {
       sentState = '';
       break;
     case 'replaced': replaced = true; break;
+    case 'layout': reloadPending = true; break; // saved in the editor: pick up the new room once idle
     case 'version': // the front-end changed on the server: reload, but only when nobody is playing (see frame)
       if (!version) version = m.v;
       else if (m.v !== version) reloadPending = true;
@@ -128,7 +138,7 @@ function button(name) {
   if (name === 'answer') callAnswered = true;
   else if (name === 'hangUp') g = hangUp(g);
   else if (name === 'start') {
-    g = start(newGame(settings));
+    g = start(newGame(gameSettings()));
     scene.setSettings(settings);
     scene.resetPlayer();
     introVid.currentTime = 0;
@@ -190,8 +200,13 @@ function sync() {
   // the voucher goes to the phone when Santa sends his text in the end video (or when the video is over)
   const messageDue = endDone || endVid.currentTime >= settings.endMessageAtSeconds;
   if (g.phase === 'won' && !wonSent && messageDue && send({ t: 'won' })) wonSent = true;
-  const key = JSON.stringify([g.phase, g.light, g.gifts, g.hint]);
-  if (key !== sentState && send({ t: 'state', phase: g.phase, light: g.light, gifts: g.gifts, hint: g.hint })) sentState = key;
+  // highlight what can be clicked: open gift spots, then the fireplace; `hot` = under the cursor and close enough
+  const allPlaced = g.gifts.every(Boolean), active = ACTIVE.has(g.phase);
+  hot = g.phase === 'play' && g.light ? scene.pick() : null;
+  if (hot && (hot.type === 'marker' ? g.gifts[hot.index] : !allPlaced)) hot = null; // only things that do something
+  scene.setGlow({ spots: g.gifts.map((placed) => active && !placed), fireplace: active && allPlaced, hot });
+  const key = JSON.stringify([g.phase, g.light, g.gifts, g.hint, !!hot]);
+  if (key !== sentState && send({ t: 'state', phase: g.phase, light: g.light, gifts: g.gifts, hint: g.hint, hot: !!hot })) sentState = key;
 }
 
 // Idle loop crossfade; intro: picture fades to black in its last seconds (sound keeps playing), then black → 3D.
@@ -222,7 +237,10 @@ function overlays(now) {
       : ownPhones() ? 'Scanne den QR-Code – oder drück START auf deinem Handy.' : 'Drück START auf dem Handy.'],
     intro: ['', ''],
     calibrate: ['', 'Zeig mit dem Handy aufs Kreuz und schalte die Taschenlampe ein'],
-    play: ['', g?.hint === 'gifts' ? 'Erst alle Geschenke ablegen!' : allPlaced ? 'Zurück zum Kamin!' : 'Alle schlafen. Leise sein!'],
+    play: ['', hot ? (hot.type === 'fireplace' ? '🔥 Drück KLICK – ab durch den Kamin!' : '🎁 Drück KLICK – Geschenk ablegen!')
+      : g?.hint === 'gifts' ? 'Erst alle Geschenke ablegen!'
+      : allPlaced ? 'Alle Geschenke liegen! Zurück zum leuchtenden Kamin: anleuchten und KLICK drücken.'
+      : 'Psst, alle schlafen! Leuchte die goldenen Markierungen am Baum an und drück KLICK.'],
     warning: ['*knarz* …', ''],
     rescued: ['Ist da jemand? … Hab mich wohl getäuscht.', ''],
     caught: ['Erwischt! Alle sind wach.', ''],
@@ -235,9 +253,13 @@ function overlays(now) {
   text('sub', sub);
   document.body.classList.toggle('warning', phase === 'warning');
   show('cross', phase === 'calibrate');
-  const dotOn = ACTIVE.has(phase) && !g.light;
-  show('dot', dotOn);
-  if (dotOn) $('dot').style.transform = `translate(${(aim.x + 1) / 2 * innerWidth}px, ${(1 - aim.y) / 2 * innerHeight}px)`;
+  // aim cursor: always on while playing; big and red with "KLICK!" when something clickable is under it
+  const aimOn = ACTIVE.has(phase);
+  show('reticle', aimOn);
+  if (aimOn) {
+    $('reticle').style.transform = `translate(${(aim.x + 1) / 2 * innerWidth}px, ${(1 - aim.y) / 2 * innerHeight}px)`;
+    $('reticle').classList.toggle('hot', !!hot);
+  }
   const hud = ACTIVE.has(phase) || phase === 'call'; // frozen HUD stays visible during the call
   show('hud', hud);
   if (hud) {

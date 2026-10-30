@@ -80,3 +80,18 @@ test('PUT auth and sanitize', () => {
   assert.equal(r.json.giftCount, 4);
   assert.equal(a.saved.length, 1);
 });
+
+test('layout: GET is public, PUT needs the admin key and is sanitized', () => {
+  const saved = [];
+  const ctx = { settings: { ...DEFAULTS }, adminPassword: 'pw', layout: { gifts: [[1, 0, 1]] }, glbFiles: ['Tree.glb'],
+    saveLayout: (l) => saved.push(l) };
+  assert.deepEqual(handleApi({ method: 'GET', path: '/api/layout', headers: {} }, ctx), { status: 200, json: { gifts: [[1, 0, 1]] } });
+  const put = (headers, body) => handleApi({ method: 'PUT', path: '/api/layout', headers, body }, ctx);
+  assert.equal(put({}, {}).status, 401);
+  assert.equal(handleApi({ method: 'PUT', path: '/api/layout', headers: {}, body: {} }, { ...ctx, adminPassword: '' }).status, 503);
+  const r = put({ 'x-admin-key': 'pw' }, { models: { 'Tree.glb': { scale: [2, 2, 2] } }, spawn: { yaw: 90 } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json.models['Tree.glb'].scale, [2, 2, 2]);
+  assert.equal(r.json.spawn.yaw, 90);
+  assert.deepEqual(saved, [r.json]);
+});

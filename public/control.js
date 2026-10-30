@@ -167,6 +167,7 @@ function render() {
   if (open && voucher && !dead && !voucherSeen) setSeen(true);
   if (view !== 'play' && padId !== null) resetPad();
   $('lamp').classList.toggle('on', !!state.light);
+  $('klick').classList.toggle('hot', !!state.hot); // something clickable is under the TV cursor
   $('lampLabel').textContent = state.light ? 'Lampe aus' : 'Lampe an';
 }
 

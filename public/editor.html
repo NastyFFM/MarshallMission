@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santa Mission – Szenen-Editor</title>
+<link rel="stylesheet" href="editor.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module" src="editor.js"></script>
+</head>
+<body>
+<aside>
+  <h1>Szenen-Editor</h1>
+  <div class="row"><input id="pw" type="password" placeholder="Admin-Passwort" autocomplete="current-password"><button id="save" class="primary">Speichern</button></div>
+  <p id="status"></p>
+
+  <h2>Objekte</h2>
+  <div id="list"></div>
+  <div class="row"><button id="addGift">+ Geschenk-Platz</button><button id="removeGift">− entfernen</button></div>
+
+  <h2>Werkzeug</h2>
+  <div class="row" id="modes">
+    <button data-mode="translate">Verschieben (W)</button>
+    <button data-mode="rotate">Drehen (E)</button>
+    <button data-mode="scale">Skalieren (R)</button>
+  </div>
+  <div id="fields"></div>
+
+  <h2>Ansicht</h2>
+  <div class="row"><button id="playerView">Spieler-Sicht</button></div>
+  <p class="help">Maus: links ziehen = drehen, rechts ziehen = schieben, Rad = zoomen. Klick auf ein Objekt wählt es aus.
+    Der Kamin ist die orange Klickzone vor dem Kamin. Der gelbe Rahmen ist der begehbare Bereich.</p>
+</aside>
+<canvas id="view"></canvas>
+</body>
+</html>

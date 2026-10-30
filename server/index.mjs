@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { createHub } from './hub.mjs';
 import { loadSettings, saveSettings } from './settings.mjs';
+import { loadLayout, saveLayout, glbFilesIn } from './layout.mjs';
 import { resolveStatic, handleApi, parseRange, folderVersion } from './http.mjs';
 import { ensureCert, lanIp } from '../scripts/cert.mjs';
 
@@ -13,10 +14,11 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
 const ASSETS = path.join(ROOT, 'assets');
 const SETTINGS_FILE = path.join(ROOT, 'data', 'settings.json');
+const LAYOUT_FILE = path.join(ROOT, 'data', 'layout.json');
 const PORT = Number(process.env.PORT) || 8443;
 const useHttps = process.env.HTTPS === '1';
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp4': 'video/mp4', '.m4a': 'audio/mp4' };
+  '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp4': 'video/mp4', '.m4a': 'audio/mp4', '.glb': 'model/gltf-binary' };
 const MAX_BODY = 16 * 1024;
 
 let settings = loadSettings(SETTINGS_FILE);
@@ -24,9 +26,14 @@ const hub = createHub({ getSettings: () => settings });
 const publicUrl = process.env.PUBLIC_URL || `${useHttps ? 'https' : 'http'}://${lanIp()}:${PORT}`;
 const ctx = {
   get settings() { return settings; },
+  // read from disk each time: small file, rarely fetched; new GLBs in assets/ and saves from another
+  // server instance show up without a restart
+  get layout() { return loadLayout(LAYOUT_FILE, glbFilesIn(ASSETS)); },
+  get glbFiles() { return glbFilesIn(ASSETS); },
   adminPassword: process.env.ADMIN_PASSWORD || '',
   publicUrl,
   save(s) { settings = s; saveSettings(SETTINGS_FILE, s); },
+  saveLayout(l) { saveLayout(LAYOUT_FILE, l); },
 };
 
 const send = (res, status, body, type, extra = {}) => {
@@ -55,7 +62,10 @@ function onRequest(req, res) {
       let r;
       try { r = handleApi({ method: req.method, path: url.pathname, headers: req.headers, body }, ctx); }
       catch (e) { console.error(e); return sendJson(res, 500, { error: 'save-failed' }); }
-      if (req.method === 'PUT' && r.status === 200) hub.broadcastSettings();
+      if (req.method === 'PUT' && r.status === 200) {
+        if (url.pathname === '/api/layout') broadcast({ t: 'layout' }); // TVs reload with the new scene once idle
+        else hub.broadcastSettings();
+      }
       sendJson(res, r.status, r.json);
     };
     if (req.method !== 'PUT') return run();
@@ -109,6 +119,11 @@ server.on('upgrade', (req, socket, head) => {
   });
 });
 
+function broadcast(m) {
+  const msg = JSON.stringify(m);
+  for (const c of wss.clients) if (c.readyState === c.OPEN) c.send(msg);
+}
+
 // Update pages that are already open: tell every client when public/ changes; TV and phone reload once idle.
 let version = folderVersion(PUBLIC), versionTimer = null;
 fs.watch(PUBLIC, () => {
@@ -117,8 +132,7 @@ fs.watch(PUBLIC, () => {
     const v = folderVersion(PUBLIC);
     if (v === version) return;
     version = v;
-    const msg = JSON.stringify({ t: 'version', v });
-    for (const c of wss.clients) if (c.readyState === c.OPEN) c.send(msg);
+    broadcast({ t: 'version', v });
   }, 300); // editors write files in bursts
 });
 

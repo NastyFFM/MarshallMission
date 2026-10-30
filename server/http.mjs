@@ -2,8 +2,9 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { timingSafeEqual } from 'node:crypto';
 import { sanitize } from './settings.mjs';
+import { sanitizeLayout } from './layout.mjs';
 
-const PAGES = { '/': 'tv.html', '/control': 'control.html', '/admin': 'admin.html' };
+const PAGES = { '/': 'tv.html', '/control': 'control.html', '/admin': 'admin.html', '/editor': 'editor.html' };
 
 // Version of the front-end = newest file change in the (flat) public folder. Pages reload when it changes.
 export function folderVersion(dir) {
@@ -37,6 +38,14 @@ function keyOk(given, expected) {
 
 export function handleApi({ method, path: p, headers, body }, ctx) {
   if (p === '/api/info' && method === 'GET') return { status: 200, json: { publicUrl: ctx.publicUrl } };
+  if (p === '/api/layout' && method === 'GET') return { status: 200, json: ctx.layout };
+  if (p === '/api/layout' && method === 'PUT') {
+    if (!ctx.adminPassword) return { status: 503, json: { error: 'admin-disabled' } };
+    if (!keyOk(headers['x-admin-key'], ctx.adminPassword)) return { status: 401, json: { error: 'unauthorized' } };
+    const l = sanitizeLayout(body, ctx.glbFiles);
+    ctx.saveLayout(l);
+    return { status: 200, json: l };
+  }
   if (p === '/api/settings' && method === 'GET') {
     if (ctx.adminPassword && keyOk(headers['x-admin-key'], ctx.adminPassword)) return { status: 200, json: ctx.settings };
     const { voucherCode, ...pub } = ctx.settings;

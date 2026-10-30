@@ -19,7 +19,15 @@ video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover;
 #noise.HIGH #noiseFill { background: #e33; }
 #cross { position: fixed; left: 50%; top: 50%; width: 6vw; height: 6vw; transform: translate(-50%, -50%);
   background: linear-gradient(#fff, #fff) center / 100% 3px no-repeat, linear-gradient(#fff, #fff) center / 3px 100% no-repeat; }
-#dot { position: fixed; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: rgba(255, 240, 200, .5); pointer-events: none; }
+/* aim cursor: a ring with a centre dot; .hot = something clickable in reach */
+#reticle { position: fixed; left: 0; top: 0; width: 2.4vw; height: 2.4vw; margin: -1.2vw 0 0 -1.2vw; border: 2px solid rgba(255, 255, 255, .85);
+  border-radius: 50%; box-shadow: 0 0 6px #000; pointer-events: none; transition: width .15s, height .15s, margin .15s, border-color .15s; }
+#reticle::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #fff; }
+#reticle span { display: none; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: .4vw; padding: .1em .5em;
+  border-radius: .3em; background: #df0000; font-size: 1.3vw; white-space: nowrap; }
+#reticle.hot { width: 4.4vw; height: 4.4vw; margin: -2.2vw 0 0 -2.2vw; border: 3px solid #ff3b30; animation: hot .6s ease-in-out infinite alternate; }
+#reticle.hot span { display: block; }
+@keyframes hot { to { box-shadow: 0 0 18px #ff3b30; } }
 #fullscreen { position: fixed; top: 1vw; right: 1vw; width: 2.4vw; height: 2.4vw; min-width: 28px; min-height: 28px; padding: .3vw;
   border: 0; border-radius: .4vw; background: rgba(0, 0, 0, .4); opacity: .4; cursor: pointer; }
 #fullscreen:hover, #fullscreen:focus-visible { opacity: 1; }
