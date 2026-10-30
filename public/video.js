@@ -70,6 +70,7 @@ export function createIdleLoop(a, b) {
       [cur, nxt] = [nxt, cur];
       cur.style.zIndex = 0;
       nxt.style.zIndex = 1;
+      nxt.style.opacity = 0; // the stopped copy now sits on top; hide it until the next fade
       fading = false;
     },
   };
