@@ -102,7 +102,7 @@ function updateFold() {
 // Santa's call: the TV switches to phase 'call'; the phone rings, the player answers (Santa's voice plays) and hangs up.
 // call: null | 'ringing' | 'talking' | 'ended' ('ended' until the TV has left the call, so it doesn't ring again)
 const ring = new Audio(), voice = new Audio(), chime = new Audio(); // sources set after preloading (bottom of the file)
-const SOUNDS = [[ring, '/assets/PhoneRinging.m4a'], [voice, '/assets/PhoneCallSanta.m4a'], [chime, '/assets/GiftMessage.m4a']];
+const SOUNDS = [[ring, '/assets/PhoneRinging.m4a'], [voice, '/assets/PhoneCallSanta.m4a'], [chime, '/assets/PhoneRinging.m4a']]; // gift message rings like the call
 ring.loop = chime.loop = true;
 // gift message: the chime loops while "your gift is here" is on screen and stops once it is opened, like the ringing
 function syncChime(on) {
@@ -273,7 +273,7 @@ $('shareLink').addEventListener('click', async () => {
 addEventListener('resize', updateFold);
 
 try { settings = { ...settings, ...(await (await fetch('/api/settings', { signal: AbortSignal.timeout(3000) })).json()) }; } catch {}
-const assetUrl = await preload(SOUNDS.map(([, p]) => p), (f) => { $('loaderBar').style.width = `${Math.round(f * 100)}%`; });
+const assetUrl = await preload([...new Set(SOUNDS.map(([, p]) => p))], (f) => { $('loaderBar').style.width = `${Math.round(f * 100)}%`; });
 for (const [audio, p] of SOUNDS) audio.src = assetUrl(p);
 $('loader').hidden = true;
 giftOpened = voucherSeen; // own phone reloaded after opening: keep showing the voucher
