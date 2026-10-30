@@ -125,6 +125,7 @@ let filmUrl = (f) => `/assets/${f}.m4a`; // blob URLs once preloaded
 function syncFilm({ file, time }) {
   if (!file) return film.pause();
   const src = filmUrl(file);
+  if (!src.startsWith('blob:')) return film.pause(); // no <file>.m4a on the server (not preloaded): silent, keep the source
   if (film.dataset.file !== file) { film.dataset.file = file; film.src = src; }
   // the message took a moment to arrive; jump only when clearly off, small drift is not audible
   if (Math.abs(film.currentTime - (time + 0.05)) > 0.3) { try { film.currentTime = time + 0.05; } catch {} }
@@ -308,9 +309,9 @@ const filmPaths = FILMS.map(filmUrl); // small; loaded always, since each TV can
 const assetUrl = await preload([...new Set([...SOUNDS.map(([, p]) => p), ...filmPaths])], (f) => { $('loaderBar').style.width = `${Math.round(f * 100)}%`; });
 for (const [audio, p] of SOUNDS) audio.src = assetUrl(p);
 { const path = filmUrl; filmUrl = (f) => assetUrl(path(f)); }
-// iPhone only lets a sound play later if it was started once in a tap (START); that needs a source already
-film.dataset.file = 'GameIntro';
-film.src = filmUrl('GameIntro');
+// iPhone only lets a sound play later if it was started once in a tap (START); that needs a source that
+// surely exists – the ringtone; the first film message then swaps in the real track
+film.src = assetUrl('/assets/PhoneRinging.m4a');
 $('loader').hidden = true;
 giftOpened = voucherSeen; // own phone reloaded after opening: keep showing the voucher
 if (mailedTo) $('mailInfo').textContent = `Sent to ${mailedTo} ✓`;
