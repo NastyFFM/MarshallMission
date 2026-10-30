@@ -1,0 +1,181 @@
+import { newGame, start, calibrated, toggleLight, newGameRequested, step, click } from './game.js';
+import { aimToScreen, turnRate } from './aim.js';
+import { createScene } from './scene.js';
+
+const $ = (id) => document.getElementById(id);
+const ACTIVE = new Set(['play', 'warning', 'rescued']);
+const DARK = new Set(['idle', 'intro', 'calibrate']);
+const KEY = 'santa.tv.session';
+const SMOOTH = 0.5;
+const clamp1 = (v) => Math.max(-1, Math.min(1, v));
+
+let ws, replaced = false, phone = false, settings = null, g = null, scene = null;
+let input = { yaw: 0, pitch: 0, jx: 0, jy: 0 }, calib = { yaw: 0, pitch: 0 };
+const aim = { x: 0, y: 0 };
+let sessionId = '', publicUrl = location.origin, qrUntil = 0, sentState = '', lastPhase = null, wonPending = false;
+try { sessionId = localStorage.getItem(KEY) || ''; } catch {}
+
+fetch('/api/info').then((r) => r.json()).then((i) => { publicUrl = i.publicUrl || publicUrl; drawQr(); }).catch(() => {});
+
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws?role=tv&s=${encodeURIComponent(sessionId)}`);
+  ws.onmessage = (e) => {
+    let m;
+    try { m = JSON.parse(e.data); } catch { return; }
+    handle(m);
+  };
+  ws.onclose = () => { phone = false; if (!replaced) setTimeout(connect, 1000); };
+}
+const send = (m) => ws?.readyState === WebSocket.OPEN && (ws.send(JSON.stringify(m)), true);
+
+function drawQr() {
+  if (!sessionId || typeof qrcode === 'undefined') return;
+  const url = `${publicUrl}/control?s=${encodeURIComponent(sessionId)}`;
+  const qr = qrcode(0, 'M');
+  qr.addData(url);
+  qr.make();
+  $('qrCode').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2 });
+  $('qrUrl').textContent = url;
+}
+
+function handle(m) {
+  if (!m || typeof m !== 'object') return;
+  switch (m.t) {
+    case 'session':
+      sessionId = m.id;
+      try { localStorage.setItem(KEY, m.id); } catch {}
+      sentState = '';
+      drawQr();
+      break;
+    case 'settings':
+      settings = m.settings;
+      if (!g) { g = newGame(settings); scene = createScene($('scene'), settings); }
+      break;
+    case 'phone': phone = !!m.connected; sentState = ''; break;
+    case 'replaced': replaced = true; break;
+    case 'input':
+      if ([m.yaw, m.pitch, m.jx, m.jy].every(Number.isFinite)) input = { yaw: m.yaw, pitch: m.pitch, jx: clamp1(m.jx), jy: clamp1(m.jy) };
+      break;
+    case 'btn': if (g) button(m.name); break;
+  }
+}
+
+function button(name) {
+  if (name === 'start') {
+    g = start(newGame(settings));
+    scene.setSettings(settings);
+    scene.resetPlayer();
+    wonPending = false;
+  } else if (name === 'light') {
+    if (g.phase === 'calibrate') { recalibrate(); g = calibrated(g); } else g = toggleLight(g);
+  } else if (name === 'click') g = click(g, scene.pick());
+  else if (name === 'recalibrate') recalibrate();
+  else if (name === 'newGame') g = newGameRequested(g);
+  else if (name === 'showQr') qrUntil = performance.now() + 120_000;
+}
+function recalibrate() {
+  calib = { yaw: input.yaw, pitch: input.pitch };
+  aim.x = aim.y = 0;
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  if (g) {
+    if (keys.size) keyboardInput(dt);
+    const s = g.settings, live = ACTIVE.has(g.phase) && phone;
+    const raw = aimToScreen(input, calib, s);
+    aim.x += (raw.x - aim.x) * SMOOTH;
+    aim.y += (raw.y - aim.y) * SMOOTH;
+    let { jx, jy } = input;
+    if (Math.hypot(jx, jy) < s.deadzone) jx = jy = 0;
+    if (live) scene.move(dt, s.controlMode === 'edge' ? jx : 0, jy, turnRate(s.controlMode, aim.x, jx, s));
+    g = step(g, dt, { speed: live ? Math.min(1, Math.hypot(jx, jy)) : 0, paused: ACTIVE.has(g.phase) && !phone });
+    sync();
+    scene.render();
+  }
+  overlays(now);
+  requestAnimationFrame(frame);
+}
+
+function sync() {
+  const s = g.settings;
+  if (g.phase !== lastPhase) {
+    if (g.phase === 'idle') scene.resetPlayer();
+    if (g.phase === 'calibrate') scene.introProgress(1);
+    if (g.phase === 'won') wonPending = true;
+    scene.showFamily(g.phase === 'rescued');
+    lastPhase = g.phase;
+  }
+  if (g.phase === 'intro') scene.introProgress(s.introSeconds ? g.phaseTime / s.introSeconds : 1);
+  scene.setAim(aim.x, aim.y);
+  scene.setLight(g.light && !DARK.has(g.phase));
+  g.gifts.forEach((placed, i) => placed && scene.placeGift(i));
+  if (wonPending && send({ t: 'won' })) wonPending = false;
+  const key = JSON.stringify([g.phase, g.light, g.gifts, g.hint]);
+  if (key !== sentState && send({ t: 'state', phase: g.phase, light: g.light, gifts: g.gifts, hint: g.hint })) sentState = key;
+}
+
+const text = (id, v) => { const el = $(id); if (el.textContent !== v) el.textContent = v; };
+const show = (id, on) => { const el = $(id); if (el.hidden === on) el.hidden = !on; };
+
+function overlays(now) {
+  const phase = g?.phase ?? 'idle';
+  const allPlaced = g?.gifts.every(Boolean);
+  const [msg, sub] = {
+    idle: ['Werde Santa! Bring den Menschen Geschenke – dann gibt\'s auch eins für dich.',
+      phone ? 'Drück START auf dem Handy.' : 'Scanne den QR-Code mit dem Handy.'],
+    intro: ['Ho ho ho …', 'Santa rutscht durch den Schornstein.'],
+    calibrate: ['', 'Zeig mit dem Handy aufs Kreuz und schalte die Taschenlampe ein'],
+    play: ['', g?.hint === 'gifts' ? 'Erst alle Geschenke ablegen!' : allPlaced ? 'Zurück zum Kamin!' : 'Alle schlafen. Leise sein!'],
+    warning: ['*knarz* …', ''],
+    rescued: ['Ist da jemand? … Hab mich wohl getäuscht.', ''],
+    caught: ['Erwischt! Alle sind wach.', ''],
+    timeout: ['Zeit abgelaufen!', ''],
+    won: ['Geschafft! Klapp dein Handy auf.', ''],
+  }[phase];
+  text('msg', msg);
+  text('sub', sub);
+  document.body.classList.toggle('warning', phase === 'warning');
+  show('cross', phase === 'calibrate');
+  const dotOn = ACTIVE.has(phase) && !g.light;
+  show('dot', dotOn);
+  if (dotOn) $('dot').style.transform = `translate(${(aim.x + 1) / 2 * innerWidth}px, ${(1 - aim.y) / 2 * innerHeight}px)`;
+  show('hud', ACTIVE.has(phase));
+  if (ACTIVE.has(phase)) {
+    const level = Math.min(1, g.noise / g.settings.noiseThreshold);
+    const label = level < 0.4 ? 'LOW' : level < 0.75 ? 'MID' : 'HIGH';
+    text('time', `${Math.ceil(g.timeLeft)} s`);
+    text('noiseLabel', label);
+    $('noise').className = label;
+    $('noiseFill').style.width = `${level * 100}%`;
+  }
+  const status = replaced ? 'Diese TV-Seite ist jetzt in einem anderen Fenster aktiv.' : !phone && phase !== 'idle' ? 'Handy getrennt' : '';
+  text('status', status);
+  show('status', !!status);
+  show('qr', !replaced && !!sessionId && ((phase === 'idle' && !phone) || now < qrUntil));
+}
+
+// ponytail: dev aid. Fakes the phone from the console (santa.send({t:'btn',name:'start'})) or the keyboard:
+// WASD = joystick, arrows = aim, Space = KLICK, L = light, Enter = start, N = newGame, R = recalibrate, Q = showQr.
+window.santa = { send: handle, get game() { return g; }, get scene() { return scene; } };
+const keys = new Set(), BTN = { ' ': 'click', l: 'light', Enter: 'start', n: 'newGame', r: 'recalibrate', q: 'showQr' };
+const keyName = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
+addEventListener('keydown', (e) => {
+  if (!phone) handle({ t: 'phone', connected: true });
+  const k = keyName(e);
+  if (!e.repeat && BTN[k]) handle({ t: 'btn', name: BTN[k] });
+  keys.add(k);
+});
+addEventListener('keyup', (e) => { keys.delete(keyName(e)); keyboardInput(0); });
+addEventListener('blur', () => { if (keys.size) { keys.clear(); keyboardInput(0); } });
+function keyboardInput(dt) {
+  const k = (name) => (keys.has(name) ? 1 : 0);
+  handle({ t: 'input', yaw: input.yaw + (k('ArrowLeft') - k('ArrowRight')) * 40 * dt,
+    pitch: input.pitch + (k('ArrowUp') - k('ArrowDown')) * 40 * dt, jx: k('d') - k('a'), jy: k('s') - k('w') });
+}
+
+connect();
+requestAnimationFrame(frame);
