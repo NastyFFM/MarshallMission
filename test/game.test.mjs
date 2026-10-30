@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULTS } from '../server/settings.mjs';
-import { newGame, start, calibrated, toggleLight, step, click, newGameRequested, introDone, hangUp, tutorialDone } from '../public/game.js';
+import { newGame, start, calibrated, toggleLight, step, click, newGameRequested, introDone, hangUp, tutorialDone, TUTORIAL } from '../public/game.js';
 
 const S = { ...DEFAULTS, callAfterSeconds: 0, tutorial: false }; // the call and the tutorial have their own tests
 
@@ -175,10 +175,10 @@ test('with the tutorial off, the light goes straight to play', () => {
   assert.equal(calibrated(calibrating({ tutorial: false })).phase, 'play');
 });
 
-test('tutorial steps wait for the player: turn, then walk, then a short explanation, then play', () => {
+test('tutorial steps wait for the player: turn, then walk forward AND back, then the glow explanation, then play', () => {
   let g = calibrated(calibrating({ tutorial: true }));
-  const turning = { speed: 0, turn: 90 }, walking = { speed: 1, turn: 0 };
-  g = run(g, 5, walking);
+  const turning = { speed: 0, turn: 90 }, ahead = { speed: 1, forward: 1 }, back = { speed: 1, forward: -1 };
+  g = run(g, 5, ahead);
   assert.equal(g.tut.step, 1, 'walking does not count as turning');
   g = run(g, 0.5, turning);
   assert.equal(g.tut.step, 1, '45° is not enough');
@@ -186,15 +186,26 @@ test('tutorial steps wait for the player: turn, then walk, then a short explanat
   assert.equal(g.tut.step, 2);
   g = run(g, 5, turning);
   assert.equal(g.tut.step, 2, 'turning does not count as walking');
-  g = run(g, 1.2, { speed: 0.1, turn: 0 });
+  g = run(g, 1.2, { speed: 0.1, forward: 0.1 });
   assert.equal(g.tut.step, 2, 'a slider inside the deadzone is not walking');
-  g = run(g, 1.1, walking);
+  g = run(g, 3, ahead);
+  assert.equal(g.tut.step, 2, 'only forward is not enough – back as well');
+  g = run(g, 0.4, back);
   assert.equal(g.tut.step, 3);
-  g = run(g, 3.5, still);
+  g = run(g, TUTORIAL.infoSeconds - 0.5, still);
   assert.equal(g.phase, 'tutorial');
   g = run(g, 0.6, still);
   assert.equal(g.phase, 'play');
-  assert.ok(g.timeLeft > g.settings.totalSeconds - 0.5, 'the clock only started with play (~16 s of tutorial cost nothing)');
+  assert.ok(g.timeLeft > g.settings.totalSeconds - 0.5, 'the clock only started with play');
+});
+
+test('walking back first, then forward, also passes the walk step', () => {
+  let g = calibrated(calibrating({ tutorial: true }));
+  g = run(g, 0.8, { speed: 0, turn: 90 });
+  g = run(g, 0.4, { speed: 1, forward: -1 });
+  assert.equal(g.tut.step, 2);
+  g = run(g, 0.6, { speed: 1, forward: 1 });
+  assert.equal(g.tut.step, 3);
 });
 
 test('the tutorial pauses while the phone is gone', () => {

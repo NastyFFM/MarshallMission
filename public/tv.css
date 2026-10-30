@@ -36,8 +36,29 @@ video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover;
 @keyframes swing { 0%, 100% { transform: rotate(-20deg); } 50% { transform: rotate(20deg); } }
 /* 2: walk – push the slider knob up */
 #tutPhone[data-step="2"] .slider { box-shadow: 0 0 1vw #ffd84a; border-color: #ffd84a; }
-#tutPhone[data-step="2"] .slider i { animation: push 1.4s ease-in-out infinite; }
-@keyframes push { 0%, 20% { transform: translateY(0); } 60%, 80% { transform: translateY(-2.2vw); } 100% { transform: translateY(0); } }
+#tutPhone[data-step="2"] .slider i { animation: push 2.8s ease-in-out infinite; }
+/* forward (up), back to the middle, back (down), middle – the step needs both directions */
+@keyframes push { 0%, 8% { transform: translateY(0); } 22%, 34% { transform: translateY(-2.2vw); } 46%, 54% { transform: translateY(0); }
+  68%, 80% { transform: translateY(2.2vw); } 92%, 100% { transform: translateY(0); } }
+/* step 3: a small dark room; a golden spot glows and lights up the sofa in front of it; the cursor finds it */
+#tutGlow { position: fixed; right: 3%; top: 50%; transform: translateY(-50%); pointer-events: none; }
+#tutGlow .room { position: relative; width: 22vw; height: 15vw; overflow: hidden; border-radius: 1.2vw; border: .2vw solid #444;
+  background: linear-gradient(#0d0d14 62%, #17110c 62%); box-shadow: 0 0 2vw rgba(0, 0, 0, .8); }
+#tutGlow i { position: absolute; display: block; }
+#tutGlow .halo { left: 50%; top: 66%; width: 18vw; height: 12vw; margin: -6vw 0 0 -9vw; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 190, 70, .85), rgba(255, 150, 40, .25) 55%, transparent); animation: beacon 1.1s ease-in-out infinite; }
+#tutGlow .disc { left: 50%; top: 70%; width: 5vw; height: 1.6vw; margin-left: -2.5vw; border-radius: 50%; background: #ffd84a;
+  box-shadow: 0 0 1.5vw #ffb400; animation: beacon 1.1s ease-in-out infinite; }
+#tutGlow .sofa { left: 8%; top: 52%; width: 38%; height: 30%; border-radius: .8vw .8vw .4vw .4vw; background: #1d1f2a;
+  box-shadow: inset 0 .3vw .6vw rgba(255, 190, 70, .55); } /* the glow catching the sofa's edge */
+#tutGlow .cursor { left: 18%; top: 30%; width: 2.6vw; height: 2.6vw; margin: -1.3vw 0 0 -1.3vw; border: .25vw solid #fff; border-radius: 50%;
+  animation: findIt 3.2s ease-in-out infinite; }
+#tutGlow .cursor b { position: absolute; left: 50%; top: 115%; transform: translateX(-50%); padding: .05em .4em; border-radius: .3em;
+  background: #df0000; font-size: .9vw; white-space: nowrap; opacity: 0; animation: findItLabel 3.2s ease-in-out infinite; }
+@keyframes beacon { 50% { opacity: .45; } }
+@keyframes findIt { 0%, 25% { left: 18%; top: 30%; border-color: #fff; } 55%, 100% { left: 50%; top: 74%; } 55% { border-color: #fff; }
+  62%, 100% { border-color: #ff3b30; width: 3.6vw; height: 3.6vw; margin: -1.8vw 0 0 -1.8vw; } }
+@keyframes findItLabel { 0%, 60% { opacity: 0; } 66%, 100% { opacity: 1; } }
 /* 3: the blinking things – CLICK when the cursor turns red */
 #tutPhone[data-step="3"] .click { animation: tap 1s ease-in-out infinite; }
 @keyframes tap { 50% { transform: scale(1.12); box-shadow: 0 0 1.2vw #ff3b30; } }

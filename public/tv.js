@@ -192,7 +192,7 @@ function frame(now) {
     if (Math.hypot(jx, jy) < s.deadzone) jx = jy = 0;
     const turn = turnRate(s.controlMode, aim.x, jx, s);
     if (live) scene.move(dt, s.controlMode === 'edge' ? jx : 0, jy, turn);
-    g = step(g, dt, { speed: live ? Math.min(1, Math.hypot(jx, jy)) : 0, turn: live ? turn : 0, paused: ACTIVE.has(g.phase) && !phone });
+    g = step(g, dt, { speed: live ? Math.min(1, Math.hypot(jx, jy)) : 0, turn: live ? turn : 0, forward: live ? -jy : 0, paused: ACTIVE.has(g.phase) && !phone });
     sync();
     videos(now);
     const covered = g.phase === 'idle' || g.phase === 'intro' || g.phase === 'won';
@@ -229,7 +229,7 @@ function sync() {
   // highlight what can be clicked: open gift spots, then the fireplace; `hot` = under the cursor and close enough
   // gift spots blink from the tutorial's last step on, the fireplace once all gifts are down
   const allPlaced = g.gifts.every(Boolean), playing = PLAYING.has(g.phase);
-  const spotsOn = playing || (g.phase === 'tutorial' && g.tut.step === 3);
+  const spotsOn = playing; // the tutorial explains the glow with its own illustration
   hot = g.phase === 'play' && g.light ? scene.pick() : null;
   if (hot && (hot.type === 'marker' ? g.gifts[hot.index] : !allPlaced)) hot = null; // only things that do something
   scene.setGlow({ spots: g.gifts.map((placed) => spotsOn && !placed), fireplace: playing && allPlaced, hot });
@@ -278,8 +278,8 @@ function overlays(now) {
     calibrate: ['', 'Point your phone at the cross and switch on the flashlight'],
     tutorial: [
       ['1/3 · Look around', 'Point your flashlight at the left or right edge of the screen to turn.'],
-      ['2/3 · Walk', 'Push the slider on your phone up to walk forward – gently!'],
-      ['3/3 · Watch for the blinking', 'Everything you can use blinks: first the golden gift spots by the tree, then the fireplace.'],
+      ['2/3 · Walk', 'Push the slider up to walk forward, pull it down to walk back – try both!'],
+      ['3/3 · Follow the glow', 'Things you can use glow and light up their surroundings. Aim at them – when the cursor turns red, press CLICK.'],
     ][(g?.tut?.step ?? 1) - 1],
     play: ['', hot ? (hot.type === 'fireplace' ? '🔥 Press CLICK – up the chimney!' : '🎁 Press CLICK – drop the gift!')
       : g?.hint === 'gifts' ? 'Place all the gifts first!'
@@ -297,8 +297,11 @@ function overlays(now) {
   text('sub', sub);
   document.body.classList.toggle('warning', phase === 'warning');
   document.body.classList.toggle('tutorial', phase === 'tutorial');
-  show('tutPhone', phase === 'tutorial');
-  if (phase === 'tutorial') $('tutPhone').dataset.step = g.tut.step;
+  // tutorial pictures on the right: the phone for turning and walking, a glowing spot for step 3
+  const tutStep = phase === 'tutorial' ? g.tut.step : 0;
+  show('tutPhone', tutStep === 1 || tutStep === 2);
+  show('tutGlow', tutStep === 3);
+  if (tutStep) $('tutPhone').dataset.step = tutStep;
   show('cross', phase === 'calibrate');
   // aim cursor: always on while playing; big and red with "KLICK!" when something clickable is under it
   const aimOn = ACTIVE.has(phase);
