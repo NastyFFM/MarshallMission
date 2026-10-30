@@ -8,9 +8,16 @@ const TEXT = {
   won: 'Geschafft! Schau auf den Fernseher 📺', // until Santa's message (= voucher) arrives
 };
 
-let settings = { foldRatio: 0.6, foldSimulator: true };
+let settings = { foldRatio: 0.6, foldSimulator: true, deviceMode: 'own' };
 let state = { phase: 'idle', light: false };
 let voucher = null, simOpen = false, open = false, dead = null;
+// own phones: no folding — "Geschenk öffnen" reveals the voucher. provided: the stand's Fold is unfolded.
+const ownPhone = () => settings.deviceMode !== 'provided';
+let giftOpened = false;
+// pid tells the server whether a reconnect is this phone again or a new player (who must not get the old voucher)
+let pid = '';
+try { pid = localStorage.getItem('santa.pid') || ''; if (!pid) localStorage.setItem('santa.pid', pid = crypto.randomUUID()); } catch {}
+if (!pid) pid = Math.random().toString(36).slice(2);
 let ws = null, orient = null, jx = 0, jy = 0, lastSent = 0;
 let version = '', reloadPending = false; // new front-end on the server → reload on the START screen
 // voucherSeen: customer has unfolded and seen the code; survives reload (sessionStorage, keyed by session)
@@ -24,12 +31,34 @@ function setSeen(v) {
 
 if (!isSecureContext || !('DeviceOrientationEvent' in window)) $('sensorHint').hidden = false;
 addEventListener('deviceorientation', (e) => { if (e.alpha != null) orient = { yaw: e.alpha, pitch: e.beta }; });
+
+// iPhone: motion sensors need an explicit permission, and audio started later from a message (ringing) only plays
+// if the element was started once inside a real tap. Both only count on touchend/click, not on pointerdown.
+let sensorAsked = false, audioUnlocked = false;
+function onRealTap() {
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function' && !sensorAsked) {
+    sensorAsked = true;
+    DeviceOrientationEvent.requestPermission().then((r) => {
+      if (r !== 'granted') { $('sensorHint').textContent = 'Bewegungssensor nicht erlaubt – Seite neu laden und „Erlauben“ tippen'; $('sensorHint').hidden = false; }
+    }).catch(() => { sensorAsked = false; });
+  }
+  if (!audioUnlocked) {
+    audioUnlocked = true;
+    for (const a of [ring, voice]) {
+      if (!a.paused) continue;
+      a.muted = true;
+      a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; audioUnlocked = false; });
+    }
+  }
+}
+addEventListener('touchend', onRealTap, true);
+addEventListener('click', onRealTap, true);
 addEventListener('contextmenu', (e) => e.preventDefault());
 
 const send = (m) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
 
 function btn(name) {
-  if (name === 'start' || name === 'newGame') { voucher = null; setSeen(false); }
+  if (name === 'start' || name === 'newGame') { voucher = null; setSeen(false); giftOpened = false; updateFold(); }
   send({ t: 'btn', name });
   wakeLock();
   render();
@@ -39,7 +68,7 @@ function connect() {
   if (document.hidden || ws?.readyState <= WebSocket.OPEN) return;
   if (!sid) { dead = 'QR-Code neu scannen'; return render(); }
   $('status').textContent = 'Verbinde …';
-  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?role=phone&s=${encodeURIComponent(sid)}`);
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?role=phone&s=${encodeURIComponent(sid)}&p=${encodeURIComponent(pid)}`);
   ws.onopen = () => { $('status').textContent = ''; send({ t: 'fold', open }); };
   ws.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
@@ -57,8 +86,9 @@ function connect() {
   };
 }
 
+const unfolded = () => (ownPhone() ? giftOpened : settings.foldSimulator ? simOpen : isOpen(innerWidth, innerHeight, settings));
 function updateFold() {
-  const now = settings.foldSimulator ? simOpen : isOpen(innerWidth, innerHeight, settings);
+  const now = unfolded();
   if (now !== open) { open = now; send({ t: 'fold', open }); }
   render();
 }
@@ -103,7 +133,12 @@ $('hangup').addEventListener('pointerdown', (e) => {
 const mmss = (ms) => { const s = Math.floor(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 
 function render() {
-  $('foldToggle').hidden = !settings.foldSimulator;
+  $('foldToggle').hidden = ownPhone() || !settings.foldSimulator;
+  $('showQr').hidden = ownPhone(); // the QR is always on the TV in own-phone mode
+  $('openGift').hidden = !ownPhone();
+  $('unfoldHint').hidden = ownPhone();
+  $('notifText').textContent = ownPhone() ? 'Dein Geschenk ist da – tipp auf „Geschenk öffnen“!'
+    : 'Klapp dein Handy auf, um dein Geschenk zu empfangen!';
   $('foldToggle').textContent = simOpen ? 'auf' : 'zu';
   syncCall();
   const p = state.phase;
@@ -201,10 +236,12 @@ document.addEventListener('visibilitychange', () => {
 });
 
 $('foldToggle').addEventListener('pointerdown', (e) => { e.preventDefault(); simOpen = !simOpen; updateFold(); });
+$('openGift').addEventListener('pointerdown', (e) => { e.preventDefault(); giftOpened = true; updateFold(); });
 addEventListener('resize', updateFold);
 
 try { settings = { ...settings, ...(await (await fetch('/api/settings', { signal: AbortSignal.timeout(3000) })).json()) }; } catch {}
-open = settings.foldSimulator ? simOpen : isOpen(innerWidth, innerHeight, settings);
+giftOpened = voucherSeen; // own phone reloaded after opening: keep showing the voucher
+open = unfolded();
 render();
 wakeLock();
 connect();

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const DEFAULTS = {
+  deviceMode: 'own', // 'own' = players use their own phones (QR always on idle), 'provided' = the stand's Fold
   controlMode: 'edge',
   totalSeconds: 60,
   penaltySeconds: 10,
@@ -43,14 +44,14 @@ const RANGES = {
   idleCrossfadeSeconds: [0, 5], introVideoFadeSeconds: [0, 5], introSceneFadeSeconds: [0, 5],
   callAfterSeconds: [0, 600], endMessageAtSeconds: [0, 60],
 };
-const MODES = ['joystick', 'edge', 'both'];
+const ENUMS = { controlMode: ['joystick', 'edge', 'both'], deviceMode: ['own', 'provided'] };
 
 export function sanitize(input) {
   const src = input && typeof input === 'object' ? input : {};
   const out = {};
   for (const [k, def] of Object.entries(DEFAULTS)) {
     const v = src[k];
-    if (k === 'controlMode') out[k] = MODES.includes(v) ? v : def;
+    if (ENUMS[k]) out[k] = ENUMS[k].includes(v) ? v : def;
     else if (k === 'voucherCode') out[k] = (typeof v === 'string' && v.trim().slice(0, 32).trim()) || def;
     else if (typeof def === 'boolean') out[k] = typeof v === 'boolean' ? v : def;
     else if (typeof v !== 'number' || !Number.isFinite(v)) out[k] = def;

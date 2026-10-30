@@ -100,7 +100,8 @@ server.on('upgrade', (req, socket, head) => {
   wss.handleUpgrade(req, socket, head, (ws) => {
     const conn = hub.join(role, url.searchParams.get('s') || '',
       (m) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(m)); },
-      () => { try { ws.close(); } catch {} });
+      () => { try { ws.close(); } catch {} },
+      (url.searchParams.get('p') || '').slice(0, 64));
     ws.on('message', (d) => conn.message(d.toString()));
     ws.on('close', () => conn.leave());
     ws.on('error', () => {});

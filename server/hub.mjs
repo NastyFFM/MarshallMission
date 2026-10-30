@@ -16,7 +16,8 @@ export function createHub({ getSettings, newId = () => randomBytes(6).toString('
     } catch { return null; }
   };
 
-  function join(role, sessionId, send, close) {
+  // pid: a random id each phone keeps in its storage, so a reconnect of the same phone can be told from a new player
+  function join(role, sessionId, send, close, pid = '') {
     const me = { send, close };
     let s = sessions.get(sessionId);
 
@@ -52,7 +53,10 @@ export function createHub({ getSettings, newId = () => randomBytes(6).toString('
     }
     if (s.phone) { s.phone.send({ t: 'replaced' }); s.phone.close(); }
     s.phone = me;
-    s.tv?.send({ t: 'phone', connected: true });
+    const newPlayer = s.pid !== undefined && s.pid !== pid; // a different phone took over (own-phone mode)
+    s.pid = pid;
+    if (newPlayer) s.won = false; // the voucher belongs to the previous player
+    s.tv?.send(newPlayer ? { t: 'phone', connected: true, newPlayer: true } : { t: 'phone', connected: true });
     if (s.won) send({ t: 'voucher', code: getSettings().voucherCode });
     return {
       message(raw) {

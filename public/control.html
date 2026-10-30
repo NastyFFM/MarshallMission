@@ -32,16 +32,18 @@
   <div class="notif">
     <p class="app"><span>💬 Nachrichten</span><span>jetzt</span></p>
     <p class="who">Santa Claus</p>
-    <p class="text">Klapp dein Handy auf, um dein Geschenk zu empfangen!</p>
+    <p class="text" id="notifText">Klapp dein Handy auf, um dein Geschenk zu empfangen!</p>
   </div>
   <div class="gift">🎁</div>
-  <p class="unfold">↔ aufklappen</p>
+  <p class="unfold" id="unfoldHint">↔ aufklappen</p>
+  <button id="openGift" class="primary" hidden>Geschenk öffnen</button>
 </section>
 
 <section id="controls">
   <div id="idle" class="view" hidden>
+    <p class="volume">🔊 Ton laut stellen – am Fernseher/PC und an deinem Handy</p>
     <button data-btn="start" class="primary">START</button>
-    <button data-btn="showQr">QR zeigen</button>
+    <button data-btn="showQr" id="showQr">QR zeigen</button>
   </div>
   <div id="calib" class="view" hidden>
     <button data-btn="light" class="primary">LICHT AN</button>

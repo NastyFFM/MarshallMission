@@ -36,6 +36,12 @@ test('video fade settings clamp, introSeconds is gone', () => {
   assert.ok(!('introSeconds' in DEFAULTS));
 });
 
+test('deviceMode defaults to own phones and only accepts own/provided', () => {
+  assert.equal(DEFAULTS.deviceMode, 'own');
+  assert.equal(sanitize({ deviceMode: 'provided' }).deviceMode, 'provided');
+  assert.equal(sanitize({ deviceMode: 'tablet' }).deviceMode, 'own');
+});
+
 test('endMessageAtSeconds defaults to 8 and clamps', () => {
   assert.equal(DEFAULTS.endMessageAtSeconds, 8);
   assert.equal(sanitize({ endMessageAtSeconds: 99 }).endMessageAtSeconds, 60);

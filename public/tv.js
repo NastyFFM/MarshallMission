@@ -32,19 +32,27 @@ function endIntro() {
 introVid.addEventListener('ended', endIntro);
 introVid.addEventListener('error', endIntro); // missing/broken file: go straight to the living room
 
-// End: Santa waits on the roof and texts the player; the last frame stays, blurred, under "Check your phone".
+// End: Santa waits on the roof and texts the player. Afterwards the idle loop runs blurred and dark
+// behind "Check your phone" until the game goes back to idle.
 const endVid = $('endVid');
 let endDone = false;
-endVid.addEventListener('ended', () => { endDone = true; endVid.classList.add('done'); });
-endVid.addEventListener('error', () => { endDone = true; });
+function finishEnd() {
+  endDone = true;
+  endVid.pause();
+  endVid.hidden = true;
+  $('idle').classList.add('dim');
+  idleLoop.start();
+}
+endVid.addEventListener('ended', finishEnd);
+endVid.addEventListener('error', () => { if (g?.phase === 'won') finishEnd(); });
 function startEnd() {
   endDone = false;
-  endVid.classList.remove('done');
   endVid.currentTime = 0;
   endVid.hidden = false;
-  if (endVid.error) endDone = true;
+  if (endVid.error) finishEnd();
   else play(endVid);
 }
+const ownPhones = () => settings?.deviceMode !== 'provided';
 
 $('fullscreen').addEventListener('click', (e) => {
   e.currentTarget.blur(); // keep Enter/Space for the ?dev keyboard
@@ -96,6 +104,7 @@ function handle(m) {
       break;
     case 'phone':
       phone = !!m.connected;
+      if (m.newPlayer && g && g.phase !== 'idle') g = newGameRequested(g); // someone else scanned: start over for them
       if (!phone) input.jx = input.jy = 0;
       sentState = '';
       break;
@@ -155,7 +164,7 @@ function frame(now) {
     g = step(g, dt, { speed: live ? Math.min(1, Math.hypot(jx, jy)) : 0, paused: ACTIVE.has(g.phase) && !phone });
     sync();
     videos(now);
-    const covered = g.phase === 'idle' || g.phase === 'intro' || (g.phase === 'won' && !endVid.error);
+    const covered = g.phase === 'idle' || g.phase === 'intro' || g.phase === 'won';
     if (!covered) scene.render(); // a fullscreen video covers the scene otherwise
   }
   overlays(now);
@@ -165,6 +174,7 @@ function frame(now) {
 
 function sync() {
   if (g.phase !== lastPhase) {
+    $('idle').classList.remove('dim'); // after the end screen the already running loop just gets sharp again
     if (g.phase === 'idle') { scene.resetPlayer(); idleLoop.start(); } else idleLoop.stop();
     if (g.phase !== 'intro' && !introVid.hidden) { introVid.pause(); introVid.hidden = true; }
     if (g.phase === 'won') startEnd();
@@ -187,7 +197,7 @@ function sync() {
 // Idle loop crossfade; intro: picture fades to black in its last seconds (sound keeps playing), then black → 3D.
 function videos(now) {
   const s = settings; // live values, so the fades can be tuned from the admin page without a new game
-  if (g.phase === 'idle') idleLoop.tick(s.idleCrossfadeSeconds);
+  if (g.phase === 'idle' || (g.phase === 'won' && endDone)) idleLoop.tick(s.idleCrossfadeSeconds);
   let black = 0;
   if (g.phase === 'intro') {
     const left = introVid.duration - introVid.currentTime;
@@ -208,7 +218,8 @@ function overlays(now) {
   const phase = g?.phase ?? 'idle';
   const allPlaced = g?.gifts.every(Boolean);
   const [msg, sub] = {
-    idle: ['', phone ? 'Drück START auf dem Handy.' : 'Scanne den QR-Code mit dem Handy.'], // the idle video carries the pitch
+    idle: ['', !phone ? 'Scanne den QR-Code mit dem Handy.' // the idle video carries the pitch
+      : ownPhones() ? 'Scanne den QR-Code – oder drück START auf deinem Handy.' : 'Drück START auf dem Handy.'],
     intro: ['', ''],
     calibrate: ['', 'Zeig mit dem Handy aufs Kreuz und schalte die Taschenlampe ein'],
     play: ['', g?.hint === 'gifts' ? 'Erst alle Geschenke ablegen!' : allPlaced ? 'Zurück zum Kamin!' : 'Alle schlafen. Leise sein!'],
@@ -240,7 +251,9 @@ function overlays(now) {
   const status = replaced ? 'Diese TV-Seite ist jetzt in einem anderen Fenster aktiv.' : !phone && phase !== 'idle' ? 'Handy getrennt' : '';
   text('status', status);
   show('status', !!status);
-  show('qr', !replaced && !!sessionId && ((phase === 'idle' && !phone) || now < qrUntil));
+  // own phones: the QR is always up on idle (and on the end screen) so the next player can scan right away
+  const qrFree = phase === 'idle' || (phase === 'won' && endDone);
+  show('qr', !replaced && !!sessionId && ((qrFree && (ownPhones() || !phone)) || now < qrUntil));
   show('soundHint', soundBlocked());
 }
 

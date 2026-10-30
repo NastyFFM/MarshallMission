@@ -150,3 +150,25 @@ test('broadcastSettings sends settings to all tvs', () => {
   assert.equal(b.msgs.at(-1).t, 'settings');
   assert.equal('voucherCode' in a.msgs.at(-1).settings, false);
 });
+
+test('a different phone (own-phone mode) never gets the previous player\'s voucher', () => {
+  const { hub, sock, tv } = setup();
+  const t = sock(), a = sock(), b = sock();
+  const tvH = hub.join('tv', null, t.send, t.close);
+  hub.join('phone', 's1', a.send, a.close, 'player-a');
+  tvH.message('{"t":"won"}');
+  hub.join('phone', 's1', b.send, b.close, 'player-b');
+  assert.ok(!b.types().includes('voucher'));
+  assert.deepEqual(t.msgs.at(-1), { t: 'phone', connected: true, newPlayer: true });
+});
+
+test('the same phone reconnecting keeps its voucher and is not a new player', () => {
+  const { hub, sock } = setup();
+  const t = sock(), a = sock(), a2 = sock();
+  const tvH = hub.join('tv', null, t.send, t.close);
+  hub.join('phone', 's1', a.send, a.close, 'player-a');
+  tvH.message('{"t":"won"}');
+  hub.join('phone', 's1', a2.send, a2.close, 'player-a');
+  assert.deepEqual(a2.msgs.at(-1), { t: 'voucher', code: DEFAULTS.voucherCode });
+  assert.deepEqual(t.msgs.at(-1), { t: 'phone', connected: true });
+});

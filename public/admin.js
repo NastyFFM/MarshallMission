@@ -1,5 +1,8 @@
+const MODES = [['joystick', 'Joystick dreht'], ['edge', 'Bildrand dreht'], ['both', 'Beides']];
+const DEVICE_MODES = [['own', 'Eigenes Handy der Spieler (QR immer sichtbar)'], ['provided', 'Gestelltes Handy (Fold am Stand)']];
 const FIELDS = [
-  ['controlMode', 'Steuerung', 'mode'],
+  ['deviceMode', 'Handy-Modus', DEVICE_MODES],
+  ['controlMode', 'Steuerung', MODES],
   ['totalSeconds', 'Spielzeit (s)'], ['penaltySeconds', 'Strafzeit (s)'],
   ['reactSeconds', 'Reaktionszeit (s)'], ['rescueSeconds', 'Rettungszeit (s)'],
   ['endSeconds', 'Endscreen (s)'],
@@ -16,7 +19,6 @@ const FIELDS = [
   ['callAfterSeconds', 'Santa ruft an nach (s Spielzeit, 0 = aus)'],
   ['endMessageAtSeconds', 'End-Film: Nachricht aufs Handy bei (s)'],
 ];
-const MODES = [['joystick', 'Joystick dreht'], ['edge', 'Bildrand dreht'], ['both', 'Beides']];
 const $ = (id) => document.getElementById(id);
 const inputs = {};
 let types = {};
@@ -25,9 +27,9 @@ for (const [key, label, kind] of FIELDS) {
   const row = document.createElement('label');
   row.append(label);
   let el;
-  if (kind === 'mode') {
+  if (Array.isArray(kind)) {
     el = document.createElement('select');
-    for (const [v, t] of MODES) el.add(new Option(t, v));
+    for (const [v, t] of kind) el.add(new Option(t, v));
   } else {
     el = document.createElement('input');
   }
@@ -43,7 +45,7 @@ function fill(s) {
     types[key] = typeof v;
     const el = inputs[key];
     if (typeof v === 'boolean') { el.type = 'checkbox'; el.checked = v; }
-    else if (kind !== 'mode') { el.type = typeof v === 'number' ? 'number' : 'text'; el.step = 'any'; el.value = v; }
+    else if (!Array.isArray(kind)) { el.type = typeof v === 'number' ? 'number' : 'text'; el.step = 'any'; el.value = v; }
     else el.value = v;
   }
 }
