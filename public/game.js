@@ -12,9 +12,10 @@ export const hangUp = (g) => (g.phase === 'call' ? go(g, 'play') : g);
 export const introDone = (g) => (g.phase === 'intro' ? go(g, 'calibrate') : g); // the TV calls this when the intro video ends
 // Light on: a short tutorial first; time, noise and the call wait for 'play'.
 // Step 1: turn (by aiming at the screen edge), step 2: walk, step 3: a few seconds of "watch for the blinking".
+// On unless switched off: a server that doesn't send the setting yet still gets the tutorial.
 export const TUTORIAL = { turnDeg: 60, walkM: 1.5, infoSeconds: 4 };
 export const calibrated = (g) => (g.phase !== 'calibrate' ? { ...g, gifts: [...g.gifts] }
-  : g.settings.tutorial ? go(g, 'tutorial', { light: true, tut: { step: 1, turned: 0, walked: 0, info: 0 } })
+  : g.settings.tutorial !== false ? go(g, 'tutorial', { light: true, tut: { step: 1, turned: 0, walked: 0, info: 0 } })
   : go(g, 'play', { light: true }));
 export const tutorialDone = (g) => (g.phase === 'tutorial' ? go(g, 'play') : g); // skip
 export const toggleLight = (g) => ({ ...g, gifts: [...g.gifts], light: !g.light });

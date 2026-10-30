@@ -201,3 +201,8 @@ test('the tutorial pauses while the phone is gone', () => {
   const g = calibrated(calibrating({ tutorial: true }));
   assert.equal(run(g, 5, { speed: 0, turn: 90, paused: true }).tut.step, 1);
 });
+
+test('a server that does not send the tutorial setting yet still gets the tutorial', () => {
+  const { tutorial, ...old } = DEFAULTS;
+  assert.equal(calibrated({ ...start(newGame(old)), phase: 'calibrate' }).phase, 'tutorial');
+});

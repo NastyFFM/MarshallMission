@@ -19,6 +19,28 @@ video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover;
 #fsHint::before { content: ''; position: absolute; right: 1.6vw; top: -1.4vw; border: .8vw solid transparent; border-bottom: .8vw solid #df0000; border-top: 0; }
 @keyframes bob { 50% { transform: translateY(-.8vw); } }
 #msg { position: fixed; left: 10%; right: 10%; top: 38%; text-align: center; font-size: 3.6vw; text-shadow: 0 0 12px #000; pointer-events: none; }
+/* tutorial phone: same look as the controller (Light | slider | CLICK); data-step animates the relevant part */
+#tutPhone { position: fixed; right: 3%; top: 50%; transform: translateY(-50%); display: flex; /* right edge: keeps the light's area free */ align-items: center; gap: 1.5vw; pointer-events: none; }
+#tutPhone .phone { width: 10vw; height: 18vw; padding: .6vw; border: .35vw solid #ddd; border-radius: 1.6vw; background: #111;
+  display: flex; flex-direction: column; justify-content: flex-end; box-shadow: 0 0 2vw rgba(0, 0, 0, .8); }
+#tutPhone .controls { display: flex; gap: .4vw; align-items: stretch; height: 6.5vw; }
+#tutPhone .lamp, #tutPhone .click { flex: 1; display: flex; align-items: center; justify-content: center; border-radius: .5vw; font-size: .8vw; font-weight: 700; }
+#tutPhone .lamp { background: #e8c400; color: #000; }
+#tutPhone .click { background: #df0000; }
+#tutPhone .slider { position: relative; width: 2.3vw; border-radius: 2vw; background: #222; border: .15vw solid #444; }
+#tutPhone .slider i { position: absolute; left: 50%; top: 50%; width: 1.6vw; height: 1.6vw; margin: -.8vw 0 0 -.8vw; border-radius: 50%; background: #df0000; }
+#tutPhone .arrow { font-size: 3vw; color: #ffd84a; text-shadow: 0 0 1vw #000; visibility: hidden; }
+/* 1: turn – swing the phone left/right like aiming the light at the screen edges */
+#tutPhone[data-step="1"] .arrow { visibility: visible; }
+#tutPhone[data-step="1"] .phone { animation: swing 2.4s ease-in-out infinite; }
+@keyframes swing { 0%, 100% { transform: rotate(-20deg); } 50% { transform: rotate(20deg); } }
+/* 2: walk – push the slider knob up */
+#tutPhone[data-step="2"] .slider { box-shadow: 0 0 1vw #ffd84a; border-color: #ffd84a; }
+#tutPhone[data-step="2"] .slider i { animation: push 1.4s ease-in-out infinite; }
+@keyframes push { 0%, 20% { transform: translateY(0); } 60%, 80% { transform: translateY(-2.2vw); } 100% { transform: translateY(0); } }
+/* 3: the blinking things – CLICK when the cursor turns red */
+#tutPhone[data-step="3"] .click { animation: tap 1s ease-in-out infinite; }
+@keyframes tap { 50% { transform: scale(1.12); box-shadow: 0 0 1.2vw #ff3b30; } }
 body.tutorial #msg { top: 11%; font-size: 3vw; color: #ffd84a; } /* keep the middle free for the flashlight */
 #sub { position: fixed; left: 5%; right: 5%; bottom: 6%; text-align: center; text-shadow: 0 0 8px #000; pointer-events: none; }
 #hud { position: fixed; top: 3%; left: 3%; display: flex; align-items: center; gap: 1.2vw; }

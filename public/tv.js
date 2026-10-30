@@ -297,6 +297,8 @@ function overlays(now) {
   text('sub', sub);
   document.body.classList.toggle('warning', phase === 'warning');
   document.body.classList.toggle('tutorial', phase === 'tutorial');
+  show('tutPhone', phase === 'tutorial');
+  if (phase === 'tutorial') $('tutPhone').dataset.step = g.tut.step;
   show('cross', phase === 'calibrate');
   // aim cursor: always on while playing; big and red with "KLICK!" when something clickable is under it
   const aimOn = ACTIVE.has(phase);
