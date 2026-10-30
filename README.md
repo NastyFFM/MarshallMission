@@ -27,7 +27,12 @@ Fold-Simulator: Schalter „zu / auf“ oben rechts am Handy (Admin-Einstellung 
 
 - `/` TV (Debug: `santa.send({...})` in der Konsole; mit `/?dev` Tasten WASD Joystick, Pfeile Zielen, Space Klick, L Licht, Enter Start)
 - `/control?s=<id>` Handy (kommt per QR)
-- `/admin` Einstellungen; Änderungen gelten ab dem nächsten Spiel. Ohne `ADMIN_PASSWORD` lehnt der Server Speichern mit 503 ab. Werte werden in `data/settings.json` abgelegt.
+- `/admin` Einstellungen; Änderungen gelten ab dem nächsten Spiel, Licht und Video-Blenden sofort. Ohne `ADMIN_PASSWORD` lehnt der Server Speichern mit 503 ab. Werte werden in `data/settings.json` abgelegt.
+- `/assets/…` Videos aus `assets/` (`IdleLoop.mp4` im Idle mit Überblendung in sich selbst, `GameIntro.mp4` nach START).
+
+## Ton auf dem TV
+
+Browser spielen Videos mit Ton erst nach einer Interaktion auf der Seite ab. Ohne Klick läuft der Idle-Film stumm und die TV-Seite zeigt „Für Ton einmal auf den Bildschirm klicken“. Also nach dem Öffnen einmal auf die TV-Seite klicken. Im Kiosk-Betrieb Chrome mit `--autoplay-policy=no-user-gesture-required` starten.
 
 ## Railway
 

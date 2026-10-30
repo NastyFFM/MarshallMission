@@ -2,7 +2,7 @@ const FIELDS = [
   ['controlMode', 'Steuerung', 'mode'],
   ['totalSeconds', 'Spielzeit (s)'], ['penaltySeconds', 'Strafzeit (s)'],
   ['reactSeconds', 'Reaktionszeit (s)'], ['rescueSeconds', 'Rettungszeit (s)'],
-  ['introSeconds', 'Intro (s)'], ['endSeconds', 'Endscreen (s)'],
+  ['endSeconds', 'Endscreen (s)'],
   ['idleTimeoutSeconds', 'Inaktiv-Timeout (s)'],
   ['noiseThreshold', 'Rausch-Schwelle'], ['noiseRise', 'Rausch-Anstieg (/s)'], ['noiseFall', 'Rausch-Abbau (/s)'],
   ['deadzone', 'Deadzone (0–0,9)'], ['walkSpeed', 'Gehtempo (m/s)'], ['turnSpeed', 'Drehtempo (°/s)'],
@@ -11,6 +11,8 @@ const FIELDS = [
   ['voucherCode', 'Gutscheincode'], ['foldRatio', 'Fold-Verhältnis (0,3–1)'], ['foldSimulator', 'Fold-Simulator'],
   ['ambientLight', 'Raumlicht (0–1)'], ['lampIntensity', 'Taschenlampe Helligkeit (0–500)'],
   ['lampAngleDeg', 'Taschenlampe Größe (°, 5–60)'],
+  ['idleCrossfadeSeconds', 'Idle-Loop Überblendung (s)'], ['introVideoFadeSeconds', 'Intro-Film Blende auf Schwarz (s)'],
+  ['introSceneFadeSeconds', 'Blende Schwarz → 3D (s)'],
 ];
 const MODES = [['joystick', 'Joystick dreht'], ['edge', 'Bildrand dreht'], ['both', 'Beides']];
 const $ = (id) => document.getElementById(id);

@@ -6,16 +6,17 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { createHub } from './hub.mjs';
 import { loadSettings, saveSettings } from './settings.mjs';
-import { resolveStatic, handleApi } from './http.mjs';
+import { resolveStatic, handleApi, parseRange } from './http.mjs';
 import { ensureCert, lanIp } from '../scripts/cert.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
+const ASSETS = path.join(ROOT, 'assets');
 const SETTINGS_FILE = path.join(ROOT, 'data', 'settings.json');
 const PORT = Number(process.env.PORT) || 8443;
 const useHttps = process.env.HTTPS === '1';
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+  '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp4': 'video/mp4' };
 const MAX_BODY = 16 * 1024;
 
 let settings = loadSettings(SETTINGS_FILE);
@@ -65,11 +66,25 @@ function onRequest(req, res) {
       run(body);
     });
   }
-  const file = resolveStatic(url.pathname, PUBLIC);
+  const asset = url.pathname.startsWith('/assets/');
+  const file = asset ? resolveStatic(url.pathname.slice('/assets'.length), ASSETS) : resolveStatic(url.pathname, PUBLIC);
   if (!file) return send(res, 404, 'not found', 'text/plain');
-  fs.readFile(file, (err, data) => {
-    if (err) return send(res, 404, 'not found', 'text/plain');
-    send(res, 200, data, MIME[path.extname(file)] || 'application/octet-stream');
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) return send(res, 404, 'not found', 'text/plain');
+    // Range support: Safari won't play <video> without 206 responses
+    const head = { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Accept-Ranges': 'bytes',
+      'Cache-Control': asset ? 'max-age=3600' : 'no-store' };
+    let start = 0, end = st.size - 1, status = 200;
+    if (req.headers.range) {
+      const r = parseRange(req.headers.range, st.size);
+      if (!r) return send(res, 416, '', 'text/plain', { 'Content-Range': `bytes */${st.size}` });
+      ({ start, end } = r);
+      status = 206;
+      head['Content-Range'] = `bytes ${start}-${end}/${st.size}`;
+    }
+    res.writeHead(status, { ...head, 'Content-Length': end - start + 1 });
+    if (req.method === 'HEAD') return res.end();
+    fs.createReadStream(file, { start, end }).on('error', () => res.destroy()).pipe(res);
   });
 }
 

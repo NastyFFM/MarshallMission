@@ -13,6 +13,15 @@ export function resolveStatic(urlPath, root) {
   return file === base || !file.startsWith(base + path.sep) ? null : file;
 }
 
+// "bytes=a-b" → { start, end } (inclusive), null if unsatisfiable
+export function parseRange(header, size) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header || '');
+  if (!m || (!m[1] && !m[2])) return null;
+  const start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
+  const end = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  return start <= end && start < size ? { start, end } : null;
+}
+
 function keyOk(given, expected) {
   const a = Buffer.from(String(given ?? ''));
   const b = Buffer.from(expected);

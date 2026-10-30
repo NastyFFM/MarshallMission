@@ -27,6 +27,15 @@ test('light settings clamp', () => {
   assert.equal(s.lampAngleDeg, 60);
 });
 
+test('video fade settings clamp, introSeconds is gone', () => {
+  const s = sanitize({ idleCrossfadeSeconds: 9, introVideoFadeSeconds: -1, introSceneFadeSeconds: 0.5 });
+  assert.equal(s.idleCrossfadeSeconds, 5);
+  assert.equal(s.introVideoFadeSeconds, 0);
+  assert.equal(s.introSceneFadeSeconds, 0.5);
+  assert.equal(DEFAULTS.idleCrossfadeSeconds, 2);
+  assert.ok(!('introSeconds' in DEFAULTS));
+});
+
 test('voucherCode empty -> default, long -> 32', () => {
   assert.equal(sanitize({ voucherCode: '' }).voucherCode, 'XMAS-DEMO');
   assert.equal(sanitize({ voucherCode: 'x'.repeat(40) }).voucherCode.length, 32);

@@ -1,10 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { resolveStatic, handleApi } from '../server/http.mjs';
+import { resolveStatic, handleApi, parseRange } from '../server/http.mjs';
 import { DEFAULTS } from '../server/settings.mjs';
 
 const root = path.resolve('public');
+
+test('parseRange handles video byte ranges', () => {
+  assert.deepEqual(parseRange('bytes=0-', 100), { start: 0, end: 99 });
+  assert.deepEqual(parseRange('bytes=10-19', 100), { start: 10, end: 19 });
+  assert.deepEqual(parseRange('bytes=90-500', 100), { start: 90, end: 99 });
+  assert.deepEqual(parseRange('bytes=-10', 100), { start: 90, end: 99 });
+  assert.equal(parseRange('bytes=100-', 100), null);
+  assert.equal(parseRange('bytes=5-2', 100), null);
+  assert.equal(parseRange('bytes=-', 100), null);
+  assert.equal(parseRange('items=0-1', 100), null);
+});
 
 test('resolveStatic maps pages and blocks traversal', () => {
   assert.ok(resolveStatic('/', root).endsWith('tv.html'));

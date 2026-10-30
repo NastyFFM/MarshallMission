@@ -7,6 +7,7 @@ const go = (g, phase, extra = {}) => ({ ...g, ...extra, phase, phaseTime: 0 });
 
 export const start = (g) => go(g, 'intro', { timeLeft: g.settings.totalSeconds, noise: 0, light: false, hint: null,
   gifts: Array(g.settings.giftCount).fill(false) });
+export const introDone = (g) => (g.phase === 'intro' ? go(g, 'calibrate') : g); // the TV calls this when the intro video ends
 export const calibrated = (g) => (g.phase === 'calibrate' ? go(g, 'play', { light: true }) : { ...g, gifts: [...g.gifts] });
 export const toggleLight = (g) => ({ ...g, gifts: [...g.gifts], light: !g.light });
 export const newGameRequested = (g) => go(g, 'idle', { gifts: [...g.gifts] });
@@ -18,7 +19,6 @@ export function step(g, dt, { speed = 0, paused = false } = {}) {
   g.phaseTime += dt;
   const moving = speed > s.deadzone;
   switch (g.phase) {
-    case 'intro': return g.phaseTime >= s.introSeconds ? go(g, 'calibrate') : g;
     case 'play':
     case 'warning':
     case 'rescued': {

@@ -3,8 +3,6 @@ import * as THREE from 'three';
 const W = 8, D = 6, H = 2.6, MARGIN = 0.3, REACH = 3;
 const TILT = -0.2; // ponytail: fixed downward tilt so floor markers fall inside the 3 m reach on screen
 const START = new THREE.Vector3(0, 1.5, 1.9);
-// intro slides down just in front of the fireplace (box spans z 2.4..3, y 0..1.2), below the ceiling
-const ROOF = new THREE.Vector3(0, 2.4, 2.2), HEARTH = new THREE.Vector3(0, 0.9, 2.2);
 const TREE = new THREE.Vector3(3, 0, -2);
 
 const mat = (color, emissive = 0) => new THREE.MeshLambertMaterial({ color, emissive });
@@ -158,14 +156,6 @@ export function createScene(canvas, settings) {
     showFamily(on) {
       if (on && !family.visible) family.position.copy(clampRoom(camera.position.clone().addScaledVector(forward(), 1.8))).setY(0);
       family.visible = on;
-    },
-    introProgress(t) {
-      t = THREE.MathUtils.clamp(t, 0, 1);
-      ambient.intensity = t < 1 ? Math.max(0.6, ambientLevel) : ambientLevel; // dim room light so the intro is readable
-      if (t < 0.6) camera.position.lerpVectors(ROOF, HEARTH, t / 0.6);
-      else camera.position.lerpVectors(HEARTH, START, (t - 0.6) / 0.4);
-      yaw = 0;
-      camera.rotation.set(TILT, 0, 0);
     },
     render() {
       const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));

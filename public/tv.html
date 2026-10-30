@@ -11,6 +11,12 @@
 </head>
 <body>
   <canvas id="scene"></canvas>
+  <div id="idle">
+    <video id="idleA" src="/assets/IdleLoop.mp4" playsinline preload="auto" hidden></video>
+    <video id="idleB" src="/assets/IdleLoop.mp4" playsinline preload="auto" hidden></video>
+  </div>
+  <video id="introVid" src="/assets/GameIntro.mp4" playsinline preload="auto" hidden></video>
+  <div id="black"></div>
   <div id="hud" hidden>
     <div id="time"></div>
     <div id="noise"><div id="noiseFill"></div></div>
@@ -22,5 +28,6 @@
   <div id="sub"></div>
   <div id="status" hidden></div>
   <div id="qr" hidden><div id="qrCode"></div><div id="qrUrl"></div></div>
+  <div id="soundHint" hidden>Für Ton einmal auf den Bildschirm klicken</div>
 </body>
 </html>

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULTS as S } from '../server/settings.mjs';
-import { newGame, start, calibrated, toggleLight, step, click, newGameRequested } from '../public/game.js';
+import { newGame, start, calibrated, toggleLight, step, click, newGameRequested, introDone } from '../public/game.js';
 
 const run = (g, secs, inp, dt = 0.1) => { for (let t = 0; t < secs - 1e-9; t += dt) g = step(g, dt, inp); return g; };
 const playing = () => calibrated({ ...start(newGame(S)), phase: 'calibrate' });
@@ -9,11 +9,13 @@ const still = { speed: 0, paused: false };
 const fast = { speed: 1, paused: false };
 const toWarning = () => { let g = playing(); for (let i = 0; i < 40 && g.phase === 'play'; i++) g = step(g, 0.1, fast); return g; };
 
-test('intro goes to calibrate after introSeconds', () => {
+test('intro waits for the intro video, then calibrate', () => {
   let g = start(newGame(S));
   assert.equal(g.phase, 'intro');
-  g = run(g, S.introSeconds + 0.2, still);
-  assert.equal(g.phase, 'calibrate');
+  g = run(g, 30, still);
+  assert.equal(g.phase, 'intro');
+  assert.equal(introDone(g).phase, 'calibrate');
+  assert.equal(introDone(newGame(S)).phase, 'idle');
 });
 test('full speed raises noise to warning', () => {
   const g = toWarning();

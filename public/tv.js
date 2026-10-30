@@ -1,6 +1,7 @@
-import { newGame, start, calibrated, toggleLight, newGameRequested, step, click } from './game.js';
+import { newGame, start, introDone, calibrated, toggleLight, newGameRequested, step, click } from './game.js';
 import { aimToScreen, turnRate } from './aim.js';
 import { createScene } from './scene.js';
+import { play, soundBlocked, createIdleLoop } from './video.js';
 
 const $ = (id) => document.getElementById(id);
 const ACTIVE = new Set(['play', 'warning', 'rescued']);
@@ -15,6 +16,19 @@ let lastInputAt = 0, input = { yaw: 0, pitch: 0, jx: 0, jy: 0 }, calib = { yaw: 
 const aim = { x: 0, y: 0 };
 let sessionId = '', publicUrl = location.origin, qrUntil = 0, sentState = '', lastPhase = null, wonPending = false;
 try { sessionId = localStorage.getItem(KEY) || ''; } catch {}
+
+const idleLoop = createIdleLoop($('idleA'), $('idleB'));
+const introVid = $('introVid');
+let sceneFadeFrom = 0; // timestamp when the black → 3D fade started
+function endIntro() {
+  introVid.pause();
+  introVid.hidden = true;
+  if (g?.phase !== 'intro') return;
+  g = introDone(g);
+  sceneFadeFrom = performance.now();
+}
+introVid.addEventListener('ended', endIntro);
+introVid.addEventListener('error', endIntro); // missing/broken file: go straight to the living room
 
 fetch('/api/info').then((r) => r.json()).then((i) => { publicUrl = i.publicUrl || publicUrl; drawQr(); }).catch(() => {});
 
@@ -73,12 +87,16 @@ function button(name) {
     g = start(newGame(settings));
     scene.setSettings(settings);
     scene.resetPlayer();
+    introVid.currentTime = 0;
+    introVid.hidden = false;
+    if (introVid.error) endIntro();
+    else play(introVid);
   } else if (name === 'light') {
     if (g.phase === 'calibrate') { recalibrate(); g = calibrated(g); } else g = toggleLight(g);
   } else if (name === 'click') g = click(g, scene.pick());
   else if (name === 'recalibrate') recalibrate();
   else if (name === 'newGame') g = newGameRequested(g);
-  else if (name === 'showQr') qrUntil = performance.now() + 120_000;
+  else if (name === 'showQr') qrUntil = performance.now() + 10_000;
 }
 function recalibrate() {
   calib = { yaw: input.yaw, pitch: input.pitch };
@@ -101,28 +119,43 @@ function frame(now) {
     if (live) scene.move(dt, s.controlMode === 'edge' ? jx : 0, jy, turnRate(s.controlMode, aim.x, jx, s));
     g = step(g, dt, { speed: live ? Math.min(1, Math.hypot(jx, jy)) : 0, paused: ACTIVE.has(g.phase) && !phone });
     sync();
-    scene.render();
+    videos(now);
+    if (g.phase !== 'idle' && g.phase !== 'intro') scene.render(); // fullscreen video covers the scene otherwise
   }
   overlays(now);
   requestAnimationFrame(frame);
 }
 
 function sync() {
-  const s = g.settings;
   if (g.phase !== lastPhase) {
-    if (g.phase === 'idle') scene.resetPlayer();
-    if (g.phase === 'calibrate') scene.introProgress(1);
+    if (g.phase === 'idle') { scene.resetPlayer(); idleLoop.start(); } else idleLoop.stop();
+    if (g.phase !== 'intro' && !introVid.hidden) { introVid.pause(); introVid.hidden = true; }
     wonPending = g.phase === 'won';
     scene.showFamily(g.phase === 'rescued');
     lastPhase = g.phase;
   }
-  if (g.phase === 'intro') scene.introProgress(s.introSeconds ? g.phaseTime / s.introSeconds : 1);
   scene.setAim(aim.x, aim.y);
   scene.setLight(g.light && !DARK.has(g.phase));
   g.gifts.forEach((placed, i) => placed && scene.placeGift(i));
   if (wonPending && send({ t: 'won' })) wonPending = false;
   const key = JSON.stringify([g.phase, g.light, g.gifts, g.hint]);
   if (key !== sentState && send({ t: 'state', phase: g.phase, light: g.light, gifts: g.gifts, hint: g.hint })) sentState = key;
+}
+
+// Idle loop crossfade; intro: picture fades to black in its last seconds (sound keeps playing), then black → 3D.
+function videos(now) {
+  const s = settings; // live values, so the fades can be tuned from the admin page without a new game
+  if (g.phase === 'idle') idleLoop.tick(s.idleCrossfadeSeconds);
+  let black = 0;
+  if (g.phase === 'intro') {
+    const left = introVid.duration - introVid.currentTime;
+    black = s.introVideoFadeSeconds > 0 && left >= 0 ? 1 - left / s.introVideoFadeSeconds : 0;
+  } else if (sceneFadeFrom) {
+    black = s.introSceneFadeSeconds > 0 ? 1 - (now - sceneFadeFrom) / 1000 / s.introSceneFadeSeconds : 0;
+    if (black <= 0) sceneFadeFrom = 0;
+  }
+  const v = String(Math.max(0, Math.min(1, black)));
+  if ($('black').style.opacity !== v) $('black').style.opacity = v;
 }
 
 const text = (id, v) => { const el = $(id); if (el.textContent !== v) el.textContent = v; };
@@ -132,9 +165,8 @@ function overlays(now) {
   const phase = g?.phase ?? 'idle';
   const allPlaced = g?.gifts.every(Boolean);
   const [msg, sub] = {
-    idle: ['Werde Santa! Bring den Menschen Geschenke – dann gibt\'s auch eins für dich.',
-      phone ? 'Drück START auf dem Handy.' : 'Scanne den QR-Code mit dem Handy.'],
-    intro: ['Ho ho ho …', 'Santa rutscht durch den Schornstein.'],
+    idle: ['', phone ? 'Drück START auf dem Handy.' : 'Scanne den QR-Code mit dem Handy.'], // the idle video carries the pitch
+    intro: ['', ''],
     calibrate: ['', 'Zeig mit dem Handy aufs Kreuz und schalte die Taschenlampe ein'],
     play: ['', g?.hint === 'gifts' ? 'Erst alle Geschenke ablegen!' : allPlaced ? 'Zurück zum Kamin!' : 'Alle schlafen. Leise sein!'],
     warning: ['*knarz* …', ''],
@@ -163,6 +195,7 @@ function overlays(now) {
   text('status', status);
   show('status', !!status);
   show('qr', !replaced && !!sessionId && ((phase === 'idle' && !phone) || now < qrUntil));
+  show('soundHint', soundBlocked());
 }
 
 // ponytail: dev aid. Fakes the phone from the console (santa.send({t:'btn',name:'start'})), or with /?dev the keyboard:

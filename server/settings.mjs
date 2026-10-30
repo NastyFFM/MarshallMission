@@ -7,7 +7,6 @@ export const DEFAULTS = {
   penaltySeconds: 10,
   reactSeconds: 2,
   rescueSeconds: 3,
-  introSeconds: 3,
   endSeconds: 4,
   idleTimeoutSeconds: 120,
   noiseThreshold: 1,
@@ -26,15 +25,19 @@ export const DEFAULTS = {
   ambientLight: 0.03,
   lampIntensity: 40,
   lampAngleDeg: 19,
+  idleCrossfadeSeconds: 2,
+  introVideoFadeSeconds: 1,
+  introSceneFadeSeconds: 1,
 };
 
 const RANGES = {
   totalSeconds: [10, 600], penaltySeconds: [0, 120], reactSeconds: [0.5, 10],
-  rescueSeconds: [1, 10], introSeconds: [0, 15], endSeconds: [1, 15],
+  rescueSeconds: [1, 10], endSeconds: [1, 15],
   idleTimeoutSeconds: [10, 600], noiseThreshold: [0.1, 10], noiseRise: [0, 10],
   noiseFall: [0, 10], deadzone: [0, 0.9], walkSpeed: [0.1, 10], turnSpeed: [1, 360],
   aimRangeDeg: [5, 90], edgeZone: [0.3, 0.99], giftCount: [3, 4], foldRatio: [0.3, 1],
   ambientLight: [0, 1], lampIntensity: [0, 500], lampAngleDeg: [5, 60],
+  idleCrossfadeSeconds: [0, 5], introVideoFadeSeconds: [0, 5], introSceneFadeSeconds: [0, 5],
 };
 const MODES = ['joystick', 'edge', 'both'];
 
