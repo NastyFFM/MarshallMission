@@ -229,7 +229,7 @@ function sync() {
   // highlight what can be clicked: open gift spots, then the fireplace; `hot` = under the cursor and close enough
   // gift spots blink from the tutorial's last step on, the fireplace once all gifts are down
   const allPlaced = g.gifts.every(Boolean), playing = PLAYING.has(g.phase);
-  const spotsOn = playing; // the tutorial explains the glow with its own illustration
+  const spotsOn = playing || (g.phase === 'tutorial' && g.tut.step === 3); // glow starts while step 3 explains it
   hot = g.phase === 'play' && g.light ? scene.pick() : null;
   if (hot && (hot.type === 'marker' ? g.gifts[hot.index] : !allPlaced)) hot = null; // only things that do something
   scene.setGlow({ spots: g.gifts.map((placed) => spotsOn && !placed), fireplace: playing && allPlaced, hot });
