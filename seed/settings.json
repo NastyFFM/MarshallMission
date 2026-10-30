@@ -18,7 +18,7 @@
   "invertPitch": false,
   "giftCount": 3,
   "voucherCode": "XMAS-DEMO",
-  "friendVoucherCode": "XMAS-FRIEND",
+  "redeemUrl": "https://www.samsung.com/de/",
   "foldRatio": 0.6,
   "foldSimulator": true,
   "ambientLight": 0.1,

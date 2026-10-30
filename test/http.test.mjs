@@ -96,22 +96,6 @@ test('layout: GET is public, PUT needs the admin key and is sanitized', () => {
   assert.deepEqual(saved, [r.json]);
 });
 
-test('gift API: shows the message, reveals the friend code once, never leaks it otherwise', async () => {
-  const { createGiftStore } = await import('../server/gifts.mjs');
-  const os = await import('node:os');
-  const gifts = createGiftStore(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sm-g-')), 'g.json'), { newToken: () => 'T1' });
-  gifts.create('Für dich!');
-  const ctx = { settings: { ...DEFAULTS }, adminPassword: 'pw', gifts };
-  const call = (method, p) => handleApi({ method, path: p, headers: {} }, ctx);
-  assert.deepEqual(call('GET', '/api/gift/T1'), { status: 200, json: { message: 'Für dich!', redeemed: false } });
-  assert.equal(call('GET', '/api/gift/nope').status, 404);
-  assert.deepEqual(call('POST', '/api/gift/T1/redeem'), { status: 200, json: { code: DEFAULTS.friendVoucherCode } });
-  assert.equal(call('POST', '/api/gift/T1/redeem').status, 410);
-  assert.equal(call('POST', '/api/gift/nope/redeem').status, 404);
-  assert.equal(call('GET', '/api/gift/T1').json.redeemed, true);
-  assert.equal('friendVoucherCode' in call('GET', '/api/settings').json, false);
-});
-
 test('QR base URL: PUBLIC_URL wins, else the address the TV used (proxy-aware), else the LAN address', () => {
   const info = (ctx, headers) => handleApi({ method: 'GET', path: '/api/info', headers }, { settings: DEFAULTS, ...ctx }).json.publicUrl;
   const lan = { publicUrl: '', lanUrl: 'https://192.168.0.5:8443', scheme: 'https' };

@@ -22,7 +22,7 @@ export const DEFAULTS = {
   invertPitch: false,
   giftCount: 3,
   voucherCode: 'XMAS-DEMO',
-  friendVoucherCode: 'XMAS-FRIEND', // revealed once via the gift link a winner sends to a friend
+  redeemUrl: 'https://www.samsung.com/de/', // "To samsung.de" button after the voucher was mailed
   foldRatio: 0.6,
   foldSimulator: true,
   ambientLight: 0.03,
@@ -51,9 +51,9 @@ const RANGES = {
 };
 const ENUMS = { controlMode: ['joystick', 'edge', 'both'], deviceMode: ['own', 'provided'] };
 
-// settings without the voucher codes: what TVs, phones and anyone without the admin key may see
+// settings without the voucher code: what TVs, phones and anyone without the admin key may see
 export function publicSettings(s) {
-  const { voucherCode, friendVoucherCode, ...pub } = s;
+  const { voucherCode, ...pub } = s;
   return pub;
 }
 
@@ -63,7 +63,8 @@ export function sanitize(input) {
   for (const [k, def] of Object.entries(DEFAULTS)) {
     const v = src[k];
     if (ENUMS[k]) out[k] = ENUMS[k].includes(v) ? v : def;
-    else if (typeof def === 'string') out[k] = (typeof v === 'string' && v.trim().slice(0, 32).trim()) || def; // voucher codes
+    else if (k === 'redeemUrl') out[k] = typeof v === 'string' && /^https:\/\/\S{1,500}$/.test(v.trim()) ? v.trim() : def;
+    else if (typeof def === 'string') out[k] = (typeof v === 'string' && v.trim().slice(0, 32).trim()) || def; // voucher code
     else if (typeof def === 'boolean') out[k] = typeof v === 'boolean' ? v : def;
     else if (typeof v !== 'number' || !Number.isFinite(v)) out[k] = def;
     else {

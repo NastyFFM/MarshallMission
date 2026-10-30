@@ -15,7 +15,7 @@ let voucher = null, simOpen = false, open = false, dead = null;
 // own phones: no folding — "Geschenk öffnen" reveals the voucher. provided: the stand's Fold is unfolded.
 const ownPhone = () => settings.deviceMode !== 'provided';
 let giftOpened = false;
-let giftLink = null; // one-time link the winner can send a friend (own-phone mode)
+let mailing = false;
 // pid tells the server whether a reconnect is this phone again or a new player (who must not get the old voucher)
 let pid = '';
 try { pid = localStorage.getItem('santa.pid') || ''; if (!pid) localStorage.setItem('santa.pid', pid = crypto.randomUUID()); } catch {}
@@ -31,6 +31,14 @@ try { voucherSeen = sessionStorage.getItem(SEEN_KEY) === '1'; } catch {}
 function setSeen(v) {
   voucherSeen = v;
   try { v ? sessionStorage.setItem(SEEN_KEY, '1') : sessionStorage.removeItem(SEEN_KEY); } catch {}
+}
+// mailedTo: the address the voucher went to; then the "To samsung.de" button shows (survives reload like voucherSeen)
+const MAILED_KEY = `voucherMailed:${sid}`;
+let mailedTo = '';
+try { mailedTo = sessionStorage.getItem(MAILED_KEY) || ''; } catch {}
+function setMailed(v) {
+  mailedTo = v;
+  try { v ? sessionStorage.setItem(MAILED_KEY, v) : sessionStorage.removeItem(MAILED_KEY); } catch {}
 }
 
 if (!isSecureContext || !('DeviceOrientationEvent' in window)) $('sensorHint').hidden = false;
@@ -62,7 +70,7 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 const send = (m) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
 
 function btn(name) {
-  if (name === 'start' || name === 'newGame') { voucher = null; giftLink = null; setSeen(false); giftOpened = false; updateFold(); }
+  if (name === 'start' || name === 'newGame') { voucher = null; setMailed(''); $('email').value = $('mailInfo').textContent = ''; setSeen(false); giftOpened = false; updateFold(); }
   send({ t: 'btn', name });
   wakeLock();
   render();
@@ -79,7 +87,12 @@ function connect() {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (m.t === 'state') state = m;
     else if (m.t === 'voucher') voucher = m.code; // the message screen then rings and vibrates (syncChime)
-    else if (m.t === 'giftLink') giftLink = new URL(m.url, location.origin).href; // server sends a path
+    else if (m.t === 'mailed') {
+      mailing = false;
+      if (m.ok) setMailed(m.email);
+      $('mailInfo').textContent = !m.ok ? 'Sorry, that didn’t work – please check the address.'
+        : m.dry ? `Test mode: not really sent to ${m.email}` : `Sent to ${m.email} ✓`;
+    }
     else if (m.t === 'version') { if (!version) version = m.v; else if (m.v !== version) reloadPending = true; }
     else if (m.t === 'replaced') dead = 'Another phone has taken over';
     else if (m.t === 'error') dead = 'Please scan the QR code again';
@@ -182,10 +195,10 @@ function render() {
   else if (LIVE.has(p)) view = 'play';
   else msg = TEXT[p] ?? '';
   $('voucher').hidden = !(open && voucher && !dead);
-  $('friend').hidden = !(ownPhone() && voucher);
-  $('makeLink').hidden = !!giftLink;
-  $('shareLink').hidden = !giftLink;
-  $('friendMsg').disabled = !!giftLink;
+  $('sendMail').disabled = mailing;
+  $('sendMail').textContent = mailing ? 'Sending …' : mailedTo ? 'Send again' : 'Send voucher';
+  $('redeem').hidden = !mailedTo;
+  $('redeem').href = settings.redeemUrl || 'https://www.samsung.com/de/';
   $('code').textContent = voucher ?? '';
   $('msg').hidden = !$('voucher').hidden;
   $('msg').textContent = msg;
@@ -266,20 +279,14 @@ document.addEventListener('visibilitychange', () => {
 $('foldToggle').addEventListener('pointerdown', (e) => { e.preventDefault(); simOpen = !simOpen; updateFold(); });
 $('openGift').addEventListener('pointerdown', (e) => { e.preventDefault(); giftOpened = true; updateFold(); });
 
-// gift for a friend: the server makes the one-time link (only for the winning phone); sharing uses the phone's
-// share sheet, which must be opened straight from a tap — hence two buttons instead of one
-$('makeLink').addEventListener('click', () => {
-  $('makeLink').disabled = true;
-  $('makeLink').textContent = 'Creating link …';
-  send({ t: 'gift', message: $('friendMsg').value });
-  setTimeout(() => { $('makeLink').disabled = false; $('makeLink').textContent = 'Create gift link'; }, 4000);
-});
-$('shareLink').addEventListener('click', async () => {
-  const msg = $('friendMsg').value.trim();
-  const text = (msg ? msg + '\n\n' : '') + 'I sent you a little pre-Christmas gift 🎁';
-  if (navigator.share) return navigator.share({ title: 'A gift for you 🎁', text, url: giftLink }).catch(() => {});
-  try { await navigator.clipboard.writeText(giftLink); $('friendInfo').textContent = 'Link copied – now just send it!'; }
-  catch { $('friendInfo').textContent = giftLink; } // last resort: show it to copy by hand
+// the server mails the code (only to the winning phone); the browser checks the address format first
+$('mail').addEventListener('submit', (e) => {
+  e.preventDefault();
+  mailing = true;
+  $('mailInfo').textContent = '';
+  send({ t: 'mail', email: $('email').value.trim() });
+  setTimeout(() => { if (mailing) { mailing = false; $('mailInfo').textContent = 'No answer – please try again.'; render(); } }, 15000);
+  render();
 });
 addEventListener('resize', updateFold);
 
@@ -288,6 +295,7 @@ const assetUrl = await preload([...new Set(SOUNDS.map(([, p]) => p))], (f) => { 
 for (const [audio, p] of SOUNDS) audio.src = assetUrl(p);
 $('loader').hidden = true;
 giftOpened = voucherSeen; // own phone reloaded after opening: keep showing the voucher
+if (mailedTo) $('mailInfo').textContent = `Sent to ${mailedTo} ✓`;
 open = unfolded();
 render();
 wakeLock();

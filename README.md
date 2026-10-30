@@ -13,7 +13,8 @@ ADMIN_PASSWORD=geheim npm run dev
 
 `npm run dev` startet mit `HTTPS=1` (selbstsigniertes Zertifikat in `certs/`) auf Port 8443. Ändert sich die LAN-IP: `rm -r certs` und neu starten. `npm start` startet ohne HTTPS.
 
-Env: `PORT` (Default 8443), `HTTPS=1`, `PUBLIC_URL` (Basis-URL für den QR-Code), `ADMIN_PASSWORD`.
+Env: `PORT` (Default 8443), `HTTPS=1`, `PUBLIC_URL` (Basis-URL für den QR-Code), `ADMIN_PASSWORD`,
+`RESEND_API_KEY` + `MAIL_FROM` (Gutschein per Mail über resend.com; ohne Key Testmodus: Mail wird nur geloggt).
 
 ## Handy-Test (Galaxy S24, Android Chrome)
 

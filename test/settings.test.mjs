@@ -67,10 +67,10 @@ test('load missing -> DEFAULTS; save/load roundtrip', () => {
   assert.deepEqual(loadSettings(file), s);
 });
 
-test('friendVoucherCode is a trimmed string with a default', () => {
-  assert.equal(DEFAULTS.friendVoucherCode, 'XMAS-FRIEND');
-  assert.equal(sanitize({ friendVoucherCode: '  FR-1 ' }).friendVoucherCode, 'FR-1');
-  assert.equal(sanitize({ friendVoucherCode: '' }).friendVoucherCode, 'XMAS-FRIEND');
+test('redeemUrl must be an https link, else the default', () => {
+  assert.equal(DEFAULTS.redeemUrl, 'https://www.samsung.com/de/');
+  assert.equal(sanitize({ redeemUrl: ' https://samsung.de/x?v=1 ' }).redeemUrl, 'https://samsung.de/x?v=1');
+  for (const bad of ['javascript:alert(1)', 'http://x.de', '', 'https://a b', 5]) assert.equal(sanitize({ redeemUrl: bad }).redeemUrl, DEFAULTS.redeemUrl);
 });
 
 test('beacon lights at the targets: radius and brightness with defaults and limits', () => {

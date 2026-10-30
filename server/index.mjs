@@ -7,7 +7,7 @@ import { WebSocketServer } from 'ws';
 import { createHub } from './hub.mjs';
 import { loadSettings, saveSettings } from './settings.mjs';
 import { loadLayout, saveLayout, glbFilesIn } from './layout.mjs';
-import { createGiftStore } from './gifts.mjs';
+import { createMailer } from './mail.mjs';
 import { resolveStatic, handleApi, parseRange, folderVersion, assetValidators, notModified } from './http.mjs';
 import { ensureCert, lanIp } from '../scripts/cert.mjs';
 
@@ -33,9 +33,8 @@ let settings = loadSettings(SETTINGS_FILE);
 const scheme = useHttps ? 'https' : 'http';
 const publicUrl = (process.env.PUBLIC_URL || '').replace(/\/+$/, ''); // optional; see publicOrigin()
 const lanUrl = `${scheme}://${lanIp()}:${PORT}`;
-const gifts = createGiftStore(path.join(ROOT, 'data', 'gifts.json'));
-// relative: the phone prefixes it with the address it is using, so links work on any domain
-const hub = createHub({ getSettings: () => settings, giftUrl: (message) => `/gift?t=${gifts.create(message)}` });
+const sendMail = createMailer({ apiKey: process.env.RESEND_API_KEY, from: process.env.MAIL_FROM || 'Santa Mission <onboarding@resend.dev>' });
+const hub = createHub({ getSettings: () => settings, sendMail });
 const ctx = {
   get settings() { return settings; },
   // read from disk each time: small file, rarely fetched; new GLBs in assets/ and saves from another
@@ -46,7 +45,6 @@ const ctx = {
   publicUrl,
   lanUrl,
   scheme,
-  gifts,
   save(s) { settings = s; saveSettings(SETTINGS_FILE, s); },
   saveLayout(l) { saveLayout(LAYOUT_FILE, l); },
 };
@@ -158,4 +156,5 @@ fs.watch(PUBLIC, () => {
 server.listen(PORT, () => {
   console.log(`Santa Mission on ${publicUrl || lanUrl}`);
   console.log(ctx.adminPassword ? 'Admin password: set' : 'Admin password: NOT set (ADMIN_PASSWORD) – admin page and editor cannot save');
+  console.log(process.env.RESEND_API_KEY ? 'Voucher mail: on' : 'Voucher mail: TEST MODE (RESEND_API_KEY not set) – mails are only logged');
 });

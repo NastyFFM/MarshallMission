@@ -1,14 +1,16 @@
 import { randomBytes } from 'node:crypto';
 import { publicSettings } from './settings.mjs';
+import { validEmail } from './mail.mjs';
 
 const MAX_BYTES = 2048;
 const PHONE_TYPES = new Set(['input', 'btn', 'fold']);
 const noop = { message() {}, leave() {} };
+const MAILS_PER_WIN = 3; // a typo can be fixed, but the stand can't be used to spam
 
-// giftUrl(message) creates a one-time gift link for a friend and returns its URL
-export function createHub({ getSettings, newId = () => randomBytes(6).toString('base64url'), giftUrl = () => null }) {
+// sendMail(to, { code, redeemUrl }) -> Promise<{ ok, dry? }> mails the voucher to the winner
+export function createHub({ getSettings, newId = () => randomBytes(6).toString('base64url'), sendMail = async () => ({ ok: false }) }) {
   // ponytail: in-memory, lost on server restart; the TV then gets a fresh session
-  const sessions = new Map(); // id -> { tv, phone, won, pid, giftUrl }
+  const sessions = new Map(); // id -> { tv, phone, won, pid, mails }
 
   const parse = (raw) => {
     if (typeof raw !== 'string' || Buffer.byteLength(raw) > MAX_BYTES) return null;
@@ -42,6 +44,7 @@ export function createHub({ getSettings, newId = () => randomBytes(6).toString('
           if (m.t === 'state') s.phone?.send(m);
           else if (m.t === 'won') {
             s.won = true;
+            s.mails = 0;
             s.phone?.send({ t: 'voucher', code: getSettings().voucherCode });
           }
         },
@@ -59,22 +62,23 @@ export function createHub({ getSettings, newId = () => randomBytes(6).toString('
     // a different phone took over (own-phone mode), or the winner scanned the QR again to play another round
     const newPlayer = (s.pid !== undefined && s.pid !== pid) || (fresh && s.won);
     s.pid = pid;
-    if (newPlayer) { s.won = false; s.giftUrl = null; } // the voucher and gift link belong to the previous player
+    if (newPlayer) s.won = false; // the voucher belongs to the previous player
     s.tv?.send(newPlayer ? { t: 'phone', connected: true, newPlayer: true } : { t: 'phone', connected: true });
     if (s.won) send({ t: 'voucher', code: getSettings().voucherCode });
-    if (s.won && s.giftUrl) send({ t: 'giftLink', url: s.giftUrl });
     return {
       message(raw) {
         const m = parse(raw);
         if (!m || s.phone !== me) return;
-        if (m.t === 'gift') { // winner asks for a link to send a friend a gift; one per win
+        if (m.t === 'mail') { // winner sends the voucher to their own address
           if (!s.won) return;
-          s.giftUrl ??= giftUrl(m.message);
-          if (s.giftUrl) send({ t: 'giftLink', url: s.giftUrl });
+          if (!validEmail(m.email) || s.mails >= MAILS_PER_WIN) return send({ t: 'mailed', ok: false });
+          s.mails++;
+          const { voucherCode: code, redeemUrl } = getSettings();
+          sendMail(m.email, { code, redeemUrl }).then((r) => send({ t: 'mailed', ok: !!r.ok, dry: !!r.dry, email: m.email }));
           return;
         }
         if (!PHONE_TYPES.has(m.t)) return;
-        if (m.t === 'btn' && (m.name === 'start' || m.name === 'newGame')) { s.won = false; s.giftUrl = null; }
+        if (m.t === 'btn' && (m.name === 'start' || m.name === 'newGame')) s.won = false;
         s.tv?.send(m);
       },
       leave() {

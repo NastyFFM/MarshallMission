@@ -28,10 +28,9 @@ test('tv without id gets new session and settings', () => {
   const tv = sock();
   hub.join('tv', null, tv.send, tv.close);
   assert.deepEqual(tv.msgs[0], { t: 'session', id: 's1' });
-  const { voucherCode, friendVoucherCode, ...pub } = DEFAULTS;
+  const { voucherCode, ...pub } = DEFAULTS;
   assert.deepEqual(tv.msgs[1], { t: 'settings', settings: pub });
   assert.equal('voucherCode' in tv.msgs[1].settings, false);
-  assert.equal('friendVoucherCode' in tv.msgs[1].settings, false);
   assert.deepEqual(tv.msgs[2], { t: 'phone', connected: false });
 });
 
@@ -174,28 +173,28 @@ test('the same phone reconnecting keeps its voucher and is not a new player', ()
   assert.deepEqual(t.msgs.at(-1), { t: 'phone', connected: true });
 });
 
-test('only the winning phone can create a gift link, once per win', () => {
-  const made = [];
-  const hub = createHub({ getSettings: () => DEFAULTS, newId: () => 's1', giftUrl: (msg) => { made.push(msg); return 'https://x/gift?t=' + made.length; } });
+test('only the winning phone can mail itself the voucher, with a valid address, at most 3 times', async () => {
+  const sent = [];
+  const hub = createHub({ getSettings: () => DEFAULTS, newId: () => 's1', sendMail: async (to, v) => { sent.push([to, v]); return { ok: true }; } });
   const sock = () => { const s = { msgs: [] }; s.send = (o) => s.msgs.push(o); s.close = () => {}; return s; };
-  const t = sock(), a = sock();
+  const t = sock(), a = sock(), b = sock();
   const tvH = hub.join('tv', null, t.send, t.close);
   const aH = hub.join('phone', 's1', a.send, a.close, 'player-a');
-  aH.message('{"t":"gift","message":"Hi"}');
-  assert.equal(made.length, 0, 'no link before winning');
+  aH.message('{"t":"mail","email":"a@b.de"}');
+  assert.equal(sent.length, 0, 'not before winning');
   tvH.message('{"t":"won"}');
-  aH.message('{"t":"gift","message":"Hi"}');
-  aH.message('{"t":"gift","message":"again"}');
-  assert.deepEqual(made, ['Hi']);
-  assert.deepEqual(a.msgs.filter((m) => m.t === 'giftLink'), [{ t: 'giftLink', url: 'https://x/gift?t=1' }, { t: 'giftLink', url: 'https://x/gift?t=1' }]);
-  assert.ok(!t.msgs.some((m) => m.t === 'gift'), 'gift requests are not relayed to the TV');
-  const a2 = sock();
-  hub.join('phone', 's1', a2.send, a2.close, 'player-a');
-  assert.deepEqual(a2.msgs.at(-1), { t: 'giftLink', url: 'https://x/gift?t=1' }, 'same phone gets its link back');
-  const b = sock();
+  aH.message('{"t":"mail","email":"not-an-address"}');
+  for (let i = 0; i < 4; i++) aH.message('{"t":"mail","email":"a@b.de"}');
+  await new Promise((r) => setImmediate(r));
+  assert.equal(sent.length, 3);
+  assert.deepEqual(sent[0], ['a@b.de', { code: DEFAULTS.voucherCode, redeemUrl: DEFAULTS.redeemUrl }]);
+  const mailed = a.msgs.filter((m) => m.t === 'mailed');
+  assert.equal(mailed.filter((m) => m.ok).length, 3);
+  assert.equal(mailed.filter((m) => !m.ok).length, 2, 'bad address and the 4th try are refused');
+  assert.ok(!t.msgs.some((m) => m.t === 'mail'), 'not relayed to the TV');
   const bH = hub.join('phone', 's1', b.send, b.close, 'player-b');
-  bH.message('{"t":"gift","message":"mine?"}');
-  assert.equal(made.length, 1, 'a new player has not won');
+  bH.message('{"t":"mail","email":"b@b.de"}');
+  assert.equal(sent.length, 3, 'a new player has not won');
 });
 
 test('the same phone scanning the QR again after winning starts over instead of seeing the old gift', () => {

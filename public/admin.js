@@ -12,7 +12,7 @@ const FIELDS = [
   ['aimRangeDeg', 'Zielbereich (°)'], ['edgeZone', 'Bildrand-Zone (0,3–0,99)'],
   ['lookPitchDeg', 'Blick hoch/runter mit der Lampe (± °)'],
   ['invertPitch', 'Neigung invertieren'], // number of gifts = gift spots in the scene editor
-  ['voucherCode', 'Gutscheincode'], ['friendVoucherCode', 'Gutscheincode für Freunde (Geschenk-Link)'], ['foldRatio', 'Fold-Verhältnis (0,3–1)'], ['foldSimulator', 'Fold-Simulator'],
+  ['voucherCode', 'Gutscheincode'], ['redeemUrl', 'Einlöse-Link (Button nach dem Mailen)'], ['foldRatio', 'Fold-Verhältnis (0,3–1)'], ['foldSimulator', 'Fold-Simulator'],
   ['ambientLight', 'Raumlicht (0–1)'], ['lampIntensity', 'Taschenlampe Helligkeit (0–500)'],
   ['lampAngleDeg', 'Taschenlampe Größe (°, 5–60)'],
   ['beaconRadius', 'Leuchtpunkte Radius (m)'], ['beaconIntensity', 'Leuchtpunkte Helligkeit (0–50)'],

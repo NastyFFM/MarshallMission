@@ -4,7 +4,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { sanitize, publicSettings } from './settings.mjs';
 import { sanitizeLayout } from './layout.mjs';
 
-const PAGES = { '/': 'tv.html', '/control': 'control.html', '/admin': 'admin.html', '/editor': 'editor.html', '/gift': 'gift.html' };
+const PAGES = { '/': 'tv.html', '/control': 'control.html', '/admin': 'admin.html', '/editor': 'editor.html' };
 
 // Version of the front-end = newest file change in the (flat) public folder. Pages reload when it changes.
 export function folderVersion(dir) {
@@ -61,17 +61,6 @@ export function publicOrigin(headers, ctx) {
 export function handleApi({ method, path: p, headers, body }, ctx) {
   if (p === '/api/info' && method === 'GET') return { status: 200, json: { publicUrl: publicOrigin(headers, ctx) } };
   if (p === '/api/layout' && method === 'GET') return { status: 200, json: ctx.layout };
-  // a friend's gift link: GET shows the personal message, POST …/redeem reveals the friend code exactly once
-  const gift = /^\/api\/gift\/([\w-]{1,64})(\/redeem)?$/.exec(p);
-  if (gift && ctx.gifts) {
-    const [, token, redeem] = gift;
-    const g = ctx.gifts.get(token);
-    if (!g) return { status: 404, json: { error: 'unknown-gift' } };
-    if (!redeem && method === 'GET') return { status: 200, json: g };
-    if (redeem && method === 'POST') {
-      return ctx.gifts.redeem(token) ? { status: 200, json: { code: ctx.settings.friendVoucherCode } } : { status: 410, json: { error: 'redeemed' } };
-    }
-  }
   if (p === '/api/layout' && method === 'PUT') {
     if (!ctx.adminPassword) return { status: 503, json: { error: 'admin-disabled' } };
     if (!keyOk(headers['x-admin-key'], ctx.adminPassword)) return { status: 401, json: { error: 'unauthorized' } };

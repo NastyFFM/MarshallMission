@@ -18,13 +18,13 @@
   <p class="big">Mission complete</p>
   <p class="sub">Your personal voucher code</p>
   <p id="code"></p>
-  <div id="friend" hidden>
-    <p class="friendTitle">🎁 Send a friend a little pre-Christmas gift</p>
-    <textarea id="friendMsg" maxlength="140" rows="2" placeholder="Your personal message (optional)"></textarea>
-    <button id="makeLink" class="primary">Create gift link</button>
-    <button id="shareLink" class="primary" hidden>Share link</button>
-    <p id="friendInfo">The link can only be redeemed once.</p>
-  </div>
+  <form id="mail">
+    <p class="mailTitle">✉️ Send the code to your email</p>
+    <input id="email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="your@email.com" required>
+    <button id="sendMail" class="primary">Send voucher</button>
+    <p id="mailInfo"></p>
+  </form>
+  <a id="redeem" class="primary" target="_blank" rel="noopener" hidden>To samsung.de →</a>
 </section>
 
 <section id="call" class="view" hidden>
