@@ -16,6 +16,13 @@ const PUBLIC = path.join(ROOT, 'public');
 const ASSETS = path.join(ROOT, 'assets');
 const SETTINGS_FILE = path.join(ROOT, 'data', 'settings.json');
 const LAYOUT_FILE = path.join(ROOT, 'data', 'layout.json');
+
+// A fresh server (e.g. a new Railway deploy without a volume) starts from the committed seed/ copies;
+// data/ itself is not in git. seed/ is never served: settings.json holds the voucher codes.
+for (const f of ['layout.json', 'settings.json']) {
+  const dst = path.join(ROOT, 'data', f), src = path.join(ROOT, 'seed', f);
+  if (!fs.existsSync(dst) && fs.existsSync(src)) { fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.copyFileSync(src, dst); }
+}
 const PORT = Number(process.env.PORT) || 8443;
 const useHttps = process.env.HTTPS === '1';
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',

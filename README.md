@@ -36,9 +36,11 @@ Browser spielen Videos mit Ton erst nach einer Interaktion auf der Seite ab. Ohn
 
 ## Railway
 
-- `PORT` kommt von Railway, `HTTPS` nicht setzen.
-- `PUBLIC_URL` auf die Railway-Domain setzen, `ADMIN_PASSWORD` setzen.
-- Ohne Volume gehen die Settings bei jedem Redeploy verloren.
+- Start: `npm start` (Railway erkennt Node automatisch). `PORT` kommt von Railway, `HTTPS` nicht setzen.
+- Variablen: `PUBLIC_URL` = Railway-Domain mit `https://` (für QR-Code und Geschenk-Links), `ADMIN_PASSWORD` = eigenes Passwort.
+- `data/` (Einstellungen, Szenen-Layout, Geschenk-Links) ist nicht im Git. Ein neuer Server startet mit den Kopien aus `seed/`.
+  Ohne Volume gehen Änderungen aus Admin/Editor und **alle Geschenk-Links** bei jedem Redeploy verloren → Volume auf `/app/data` mounten.
+- Nach Änderungen im Admin/Editor, die bleiben sollen: `data/layout.json` bzw. `data/settings.json` nach `seed/` kopieren und committen.
 
 ## Tests
 
