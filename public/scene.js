@@ -49,6 +49,18 @@ export function createScene(canvas, settings, layout) {
   scene.add(fireplace);
   const targets = [...markers, ...gifts, fireplace];
 
+  // beacon lights: a pulsing glow around each active target that lights up the surroundings, so a spot hidden
+  // behind a sofa still shows. Always in the scene (only intensity changes) to avoid shader recompiles.
+  const beacon = (color, x, y, z) => {
+    const l = new THREE.PointLight(color, 0, 2, 2);
+    l.position.set(x, y, z);
+    scene.add(l);
+    return l;
+  };
+  const spotBeacons = markers.map((m) => beacon(0xffc040, m.position.x, m.position.y + 0.6, m.position.z));
+  const [fx, fy, fz] = layout.fireplace.pos;
+  const fireBeacon = beacon(0xff7a1a, fx, fy, fz);
+
   const family = new THREE.Group();
   family.name = 'family';
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.3), mat(0x8fb3ff, 0x1c2a44));
@@ -59,10 +71,12 @@ export function createScene(canvas, settings, layout) {
   family.visible = false;
   scene.add(family);
 
-  let ambientLevel = s.ambientLight, lampLevel = s.lampIntensity;
+  let ambientLevel = s.ambientLight, lampLevel = s.lampIntensity, beaconLevel = s.beaconIntensity ?? 3;
   function setLighting(next) {
     ambientLevel = next.ambientLight;
     lampLevel = next.lampIntensity;
+    beaconLevel = next.beaconIntensity ?? 3;
+    for (const l of [...spotBeacons, fireBeacon]) l.distance = next.beaconRadius ?? 2;
     spot.angle = rad(next.lampAngleDeg);
     ambient.intensity = ambientLevel;
   }
@@ -97,9 +111,12 @@ export function createScene(canvas, settings, layout) {
       const near = on && flatDist(m) < REACH;
       const hot = glow.hot?.type === 'marker' && glow.hot.index === i;
       m.material.emissiveIntensity = !on ? 0 : hot ? 1.8 : near ? 0.5 + 1.0 * pulse : 0.15 + 0.75 * pulse;
+      spotBeacons[i].intensity = !on ? 0 : beaconLevel * (hot ? 1.2 : 0.35 + 0.65 * pulse);
     });
     const near = glow.fireplace && flatDist(fireplace) < REACH + 1;
-    fireplace.material.opacity = !glow.fireplace ? 0 : glow.hot?.type === 'fireplace' ? 0.5 : near ? 0.12 + 0.3 * pulse : 0.05 + 0.25 * pulse;
+    const fireHot = glow.hot?.type === 'fireplace';
+    fireplace.material.opacity = !glow.fireplace ? 0 : fireHot ? 0.5 : near ? 0.12 + 0.3 * pulse : 0.05 + 0.25 * pulse;
+    fireBeacon.intensity = !glow.fireplace ? 0 : beaconLevel * (fireHot ? 1.5 : 0.5 + 0.8 * pulse);
   }
 
   return {

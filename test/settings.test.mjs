@@ -72,3 +72,11 @@ test('friendVoucherCode is a trimmed string with a default', () => {
   assert.equal(sanitize({ friendVoucherCode: '  FR-1 ' }).friendVoucherCode, 'FR-1');
   assert.equal(sanitize({ friendVoucherCode: '' }).friendVoucherCode, 'XMAS-FRIEND');
 });
+
+test('beacon lights at the targets: radius and brightness with defaults and limits', () => {
+  assert.equal(DEFAULTS.beaconRadius, 2);
+  assert.equal(DEFAULTS.beaconIntensity, 3);
+  const s = sanitize({ beaconRadius: 50, beaconIntensity: -2 });
+  assert.equal(s.beaconRadius, 10);
+  assert.equal(s.beaconIntensity, 0);
+});
