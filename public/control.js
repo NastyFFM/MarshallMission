@@ -197,16 +197,15 @@ const lampUp = (e) => {
 lamp.addEventListener('pointerup', lampUp);
 lamp.addEventListener('pointercancel', lampUp);
 
-// Joystick: jx right = +1, jy = -1 forward (toward top edge)
+// Joystick: forward/back only (jy = -1 forward, toward the top edge); turning is done with the flashlight.
+// jx stays 0, so strafing and joystick turning are off whatever the control mode.
 const pad = $('pad'), knob = $('knob');
 let padId = null;
 function padMove(e) {
-  const r = pad.getBoundingClientRect(), rad = r.width / 2;
-  let x = (e.clientX - r.left - rad) / rad, y = (e.clientY - r.top - rad) / rad;
-  const len = Math.hypot(x, y);
-  if (len > 1) { x /= len; y /= len; }
-  jx = x; jy = y;
-  knob.style.transform = `translate(${x * rad * 0.8}px, ${y * rad * 0.8}px)`;
+  const r = pad.getBoundingClientRect(), half = r.height / 2;
+  const y = Math.max(-1, Math.min(1, (e.clientY - r.top - half) / half));
+  jy = y;
+  knob.style.transform = `translateY(${y * half * 0.7}px)`;
 }
 pad.addEventListener('pointerdown', (e) => {
   e.preventDefault(); padId = e.pointerId; pad.setPointerCapture(padId); padMove(e);

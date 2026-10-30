@@ -78,6 +78,12 @@ add({ kind: 'boundsMax', label: '⬚ Begehbar: Ecke 2', obj: corner(layout.bound
 const rect = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffd400 }));
 scene.add(rect);
 
+// helpers (spawn, gift spots, fireplace zone, area corners) are drawn on top of the models, so they stay
+// visible and clickable even inside a big room model
+for (const o of [...items.filter((i) => i.kind !== 'model').map((i) => i.obj), rect]) {
+  o.traverse((m) => { if (m.material) { m.material.depthTest = false; m.renderOrder = 10; } });
+}
+
 // ---- objects → layout ------------------------------------------------------------------------------------------
 const byKind = (k) => items.filter((i) => i.kind === k);
 let dirty = false;
@@ -204,7 +210,8 @@ canvas.addEventListener('pointerup', (e) => {
   const r = canvas.getBoundingClientRect();
   const ray = new THREE.Raycaster();
   ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-  const hit = ray.intersectObjects(items.map((i) => i.obj), true)[0];
+  const objs = (models) => items.filter((i) => (i.kind === 'model') === models).map((i) => i.obj);
+  const hit = ray.intersectObjects(objs(false), true)[0] ?? ray.intersectObjects(objs(true), true)[0]; // helpers win over the room
   let o = hit?.object;
   while (o && !items.some((i) => i.obj === o)) o = o.parent;
   select(items.find((i) => i.obj === o) ?? null);

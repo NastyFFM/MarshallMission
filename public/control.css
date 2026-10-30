@@ -20,8 +20,12 @@ button {
 button:active, button.down { filter: brightness(1.4); }
 .primary { background: #df0000; font-size: 28px; min-height: 110px; }
 #play { flex-direction: row; align-items: flex-end; }
-#pad { width: 52vw; max-width: 260px; aspect-ratio: 1; border-radius: 50%; background: #222; border: 2px solid #444; position: relative; flex: none; touch-action: none; }
-#knob { position: absolute; left: 50%; top: 50%; width: 38%; height: 38%; margin: -19% 0 0 -19%; border-radius: 50%; background: #df0000; pointer-events: none; }
+/* forward/back slider: a vertical track with ▲/▼, the knob only moves up and down */
+#pad { width: 34vw; max-width: 150px; aspect-ratio: 1 / 2; border-radius: 999px; background: #222; border: 2px solid #444; position: relative; flex: none; touch-action: none; }
+#pad::before, #pad::after { position: absolute; left: 0; right: 0; text-align: center; color: #666; font-size: 22px; pointer-events: none; }
+#pad::before { content: '▲'; top: 8px; }
+#pad::after { content: '▼'; bottom: 8px; }
+#knob { position: absolute; left: 50%; top: 50%; width: 70%; aspect-ratio: 1; margin: -35% 0 0 -35%; border-radius: 50%; background: #df0000; pointer-events: none; }
 .col { flex: 1; display: flex; flex-direction: column; gap: 14px; }
 #klick { min-height: 140px; }
 #klick.hot { background: #ff2a1f; box-shadow: 0 0 0 4px #fff; animation: ring .6s ease-in-out infinite; }
