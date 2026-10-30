@@ -151,4 +151,7 @@ fs.watch(PUBLIC, () => {
   }, 300); // editors write files in bursts
 });
 
-server.listen(PORT, () => console.log(`Santa Mission on ${publicUrl || lanUrl}`));
+server.listen(PORT, () => {
+  console.log(`Santa Mission on ${publicUrl || lanUrl}`);
+  console.log(ctx.adminPassword ? 'Admin password: set' : 'Admin password: NOT set (ADMIN_PASSWORD) – admin page and editor cannot save');
+});
