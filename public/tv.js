@@ -79,14 +79,19 @@ function startEnd() {
 }
 const ownPhones = () => settings?.deviceMode !== 'provided';
 
-$('fullscreen').addEventListener('click', (e) => {
+const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const canFullscreen = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+function toggleFullscreen(e) {
   e.currentTarget.blur(); // keep Enter/Space for the ?dev keyboard
   const el = document.documentElement;
-  const p = document.fullscreenElement || document.webkitFullscreenElement
+  const p = isFullscreen()
     ? (document.exitFullscreen || document.webkitExitFullscreen).call(document)
     : (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
   p?.catch?.(() => {}); // refused (e.g. embedded views) → just stay windowed
-});
+}
+$('fullscreen').addEventListener('click', toggleFullscreen);
+// the bubble goes fullscreen (never back out); the click itself also unlocks the sound (see video.js)
+$('fsHint').addEventListener('click', (e) => { if (!isFullscreen()) toggleFullscreen(e); else e.currentTarget.blur(); });
 
 fetch('/api/info').then((r) => r.json()).then((i) => { publicUrl = i.publicUrl || publicUrl; drawQr(); }).catch(() => {});
 
@@ -303,7 +308,11 @@ function overlays(now) {
   // own phones: the QR is always up on idle (and on the end screen) so the next player can scan right away
   const qrFree = phase === 'idle' || (phase === 'won' && endDone);
   show('qr', !replaced && !!sessionId && ((qrFree && (ownPhones() || !phone)) || now < qrUntil));
-  show('soundHint', soundBlocked());
+  // setup hint for whoever starts the TV: until fullscreen is on and the sound is unlocked
+  const setupNeeded = !replaced && ((canFullscreen && !isFullscreen()) || soundBlocked());
+  show('fsHint', setupNeeded);
+  text('fsHint', canFullscreen && !isFullscreen() ? 'Click here: fullscreen + sound 🔊' : 'Click here once for sound 🔊');
+  $('fullscreen').classList.toggle('attention', setupNeeded);
 }
 
 // ponytail: dev aid. Fakes the phone from the console (santa.send({t:'btn',name:'start'})), or with /?dev the keyboard:

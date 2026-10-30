@@ -12,8 +12,12 @@ video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover;
 #loaderBar { display: block; height: 100%; width: 0; background: #df0000; transition: width .2s; }
 #loaderPct { font-size: 1.6vw; opacity: .8; }
 #black { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; }
-#soundHint { position: fixed; top: 3%; left: 50%; transform: translateX(-50%); padding: .3em .8em; background: rgba(0, 0, 0, .6);
-  border-radius: .4em; font-size: 1.2vw; }
+/* setup hint: a bouncing bubble pointing at the fullscreen button until fullscreen is on and sound unlocked */
+#fsHint { position: fixed; z-index: 15; top: 6.2vw; right: 1vw; padding: .7vw 1.2vw; border: 0; border-radius: 1vw; background: #df0000;
+  color: #fff; font: 700 1.6vw/1.2 system-ui, sans-serif; box-shadow: 0 .4vw 1.6vw rgba(0, 0, 0, .6); cursor: pointer;
+  animation: bob 1s ease-in-out infinite; }
+#fsHint::before { content: ''; position: absolute; right: 1.6vw; top: -1.4vw; border: .8vw solid transparent; border-bottom: .8vw solid #df0000; border-top: 0; }
+@keyframes bob { 50% { transform: translateY(-.8vw); } }
 #msg { position: fixed; left: 10%; right: 10%; top: 38%; text-align: center; font-size: 3.6vw; text-shadow: 0 0 12px #000; pointer-events: none; }
 #sub { position: fixed; left: 5%; right: 5%; bottom: 6%; text-align: center; text-shadow: 0 0 8px #000; pointer-events: none; }
 #hud { position: fixed; top: 3%; left: 3%; display: flex; align-items: center; gap: 1.2vw; }
@@ -36,6 +40,8 @@ video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover;
 #fullscreen { position: fixed; top: 1vw; right: 1vw; width: 2.4vw; height: 2.4vw; min-width: 28px; min-height: 28px; padding: .3vw;
   border: 0; border-radius: .4vw; background: rgba(0, 0, 0, .4); opacity: .4; cursor: pointer; }
 #fullscreen:hover, #fullscreen:focus-visible { opacity: 1; }
+#fullscreen.attention { z-index: 16; width: 4.4vw; height: 4.4vw; padding: .7vw; opacity: 1; background: #df0000; animation: fsPulse 1s ease-in-out infinite; }
+@keyframes fsPulse { 50% { box-shadow: 0 0 0 .6vw rgba(223, 0, 0, .35); } }
 #fullscreen svg { width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 2.5; }
 #fullscreen .exit, :fullscreen #fullscreen .enter { display: none; }
 :fullscreen #fullscreen .exit { display: block; }

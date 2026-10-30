@@ -30,9 +30,9 @@ Fold-Simulator: Schalter „zu / auf“ oben rechts am Handy (Admin-Einstellung 
 - `/admin` Einstellungen; Änderungen gelten ab dem nächsten Spiel, Licht und Video-Blenden sofort. Ohne `ADMIN_PASSWORD` lehnt der Server Speichern mit 503 ab. Werte werden in `data/settings.json` abgelegt.
 - `/assets/…` Videos aus `assets/` (`IdleLoop.mp4` im Idle mit Überblendung in sich selbst, `GameIntro.mp4` nach START).
 
-## Ton auf dem TV
+## Vollbild und Ton auf dem TV
 
-Browser spielen Videos mit Ton erst nach einer Interaktion auf der Seite ab. Ohne Klick läuft der Idle-Film stumm und die TV-Seite zeigt „Für Ton einmal auf den Bildschirm klicken“. Also nach dem Öffnen einmal auf die TV-Seite klicken. Im Kiosk-Betrieb Chrome mit `--autoplay-policy=no-user-gesture-required` starten.
+Browser spielen Videos mit Ton erst nach einem Klick auf der Seite ab. Solange der TV nicht im Vollbild ist (oder der Ton noch gesperrt), hüpft oben rechts eine rote Blase „Click here: fullscreen + sound 🔊“ und der Vollbild-Button pulsiert. Ein Klick darauf schaltet ins Vollbild und gibt den Ton frei. Im Kiosk-Betrieb Chrome mit `--kiosk --autoplay-policy=no-user-gesture-required` starten.
 
 ## Railway
 
