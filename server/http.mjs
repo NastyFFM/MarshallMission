@@ -1,0 +1,33 @@
+import path from 'node:path';
+import { timingSafeEqual } from 'node:crypto';
+import { sanitize } from './settings.mjs';
+
+const PAGES = { '/': 'tv.html', '/control': 'control.html', '/admin': 'admin.html' };
+
+export function resolveStatic(urlPath, root) {
+  let p;
+  try { p = decodeURIComponent(urlPath.split('?')[0]); } catch { return null; }
+  if (p.includes('\0')) return null;
+  const file = path.resolve(root, '.' + (PAGES[p] ? '/' + PAGES[p] : p));
+  const base = path.resolve(root);
+  return file === base || !file.startsWith(base + path.sep) ? null : file;
+}
+
+function keyOk(given, expected) {
+  const a = Buffer.from(String(given ?? ''));
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export function handleApi({ method, path: p, headers, body }, ctx) {
+  if (p === '/api/info' && method === 'GET') return { status: 200, json: { publicUrl: ctx.publicUrl } };
+  if (p === '/api/settings' && method === 'GET') return { status: 200, json: ctx.settings };
+  if (p === '/api/settings' && method === 'PUT') {
+    if (!ctx.adminPassword) return { status: 503, json: { error: 'admin-disabled' } };
+    if (!keyOk(headers['x-admin-key'], ctx.adminPassword)) return { status: 401, json: { error: 'unauthorized' } };
+    const s = sanitize(body);
+    ctx.save(s);
+    return { status: 200, json: s };
+  }
+  return { status: 404, json: { error: 'not-found' } };
+}
