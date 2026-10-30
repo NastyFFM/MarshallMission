@@ -32,29 +32,34 @@ const send = (res, status, body, type, extra = {}) => {
   res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', ...extra });
   res.end(body);
 };
-const sendJson = (res, status, json) => send(res, status, JSON.stringify(json), 'application/json');
+const sendJson = (res, status, json, extra) => send(res, status, JSON.stringify(json), 'application/json', extra);
 
 function readBody(req, cb) {
   const chunks = [];
   let size = 0;
+  let over = false;
   req.on('data', (c) => {
     size += c.length;
-    if (size > MAX_BODY) { cb(413); req.destroy(); cb = () => {}; } else chunks.push(c);
+    if (over) return; // drain the rest so the 413 can be delivered
+    if (size > MAX_BODY) { over = true; cb(413); } else chunks.push(c);
   });
-  req.on('end', () => cb(null, Buffer.concat(chunks).toString()));
+  req.on('end', () => { if (!over) cb(null, Buffer.concat(chunks).toString()); });
 }
 
 function onRequest(req, res) {
-  const url = new URL(req.url, 'http://x');
+  let url;
+  try { url = new URL(req.url, 'http://x'); } catch { return send(res, 400, 'bad request', 'text/plain'); }
   if (url.pathname.startsWith('/api/')) {
     const run = (body) => {
-      const r = handleApi({ method: req.method, path: url.pathname, headers: req.headers, body }, ctx);
+      let r;
+      try { r = handleApi({ method: req.method, path: url.pathname, headers: req.headers, body }, ctx); }
+      catch (e) { console.error(e); return sendJson(res, 500, { error: 'save-failed' }); }
       if (req.method === 'PUT' && r.status === 200) hub.broadcastSettings();
       sendJson(res, r.status, r.json);
     };
     if (req.method !== 'PUT') return run();
     return readBody(req, (err, raw) => {
-      if (err) return sendJson(res, err, { error: 'too-large' });
+      if (err) return sendJson(res, err, { error: 'too-large' }, { Connection: 'close' });
       let body;
       try { body = JSON.parse(raw); } catch { return sendJson(res, 400, { error: 'bad-json' }); }
       run(body);
@@ -71,8 +76,10 @@ function onRequest(req, res) {
 const server = useHttps ? https.createServer(ensureCert(), onRequest) : http.createServer(onRequest);
 const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 
+// ponytail: no Origin check on the WS upgrade; add one if the server is ever exposed publicly
 server.on('upgrade', (req, socket, head) => {
-  const url = new URL(req.url, 'http://x');
+  let url;
+  try { url = new URL(req.url, 'http://x'); } catch { return socket.destroy(); }
   const role = url.searchParams.get('role');
   if (url.pathname !== '/ws' || (role !== 'tv' && role !== 'phone')) return socket.destroy();
   wss.handleUpgrade(req, socket, head, (ws) => {
