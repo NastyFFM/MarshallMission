@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Santa Mission – Controller</title>
+<link rel="stylesheet" href="control.css">
+</head>
+<body>
+<div id="status"></div>
+<button id="foldToggle" hidden>zu</button>
+<p id="sensorHint" hidden>Bewegungssensoren brauchen HTTPS</p>
+<p id="msg"></p>
+
+<section id="voucher" hidden>
+  <p class="big">Mission complete</p>
+  <p id="code"></p>
+</section>
+
+<section id="controls">
+  <div id="idle" class="view" hidden>
+    <button data-btn="start" class="primary">START</button>
+    <button data-btn="showQr">QR zeigen</button>
+  </div>
+  <div id="calib" class="view" hidden>
+    <button data-btn="light" class="primary">LICHT AN</button>
+  </div>
+  <div id="play" class="view" hidden>
+    <div id="pad"><div id="knob"></div></div>
+    <div class="col">
+      <button id="lamp"><span id="lampLabel">Lampe aus</span><small>halten = neu kalibrieren</small><i id="holdBar"></i></button>
+      <button data-btn="click" class="primary" id="klick">KLICK</button>
+    </div>
+  </div>
+  <div id="newGame" class="view" hidden>
+    <button data-btn="newGame" class="primary">NEUES SPIEL</button>
+  </div>
+</section>
+<script type="module" src="control.js"></script>
+</body>
+</html>
