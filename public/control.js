@@ -12,6 +12,14 @@ let settings = { foldRatio: 0.6, foldSimulator: true };
 let state = { phase: 'idle', light: false };
 let voucher = null, simOpen = false, open = false, dead = null;
 let ws = null, orient = null, jx = 0, jy = 0, lastSent = 0;
+// voucherSeen: customer has unfolded and seen the code; survives reload (sessionStorage, keyed by session)
+const SEEN_KEY = `voucherSeen:${sid}`;
+let voucherSeen = false;
+try { voucherSeen = sessionStorage.getItem(SEEN_KEY) === '1'; } catch {}
+function setSeen(v) {
+  voucherSeen = v;
+  try { v ? sessionStorage.setItem(SEEN_KEY, '1') : sessionStorage.removeItem(SEEN_KEY); } catch {}
+}
 
 if (!isSecureContext || !('DeviceOrientationEvent' in window)) $('sensorHint').hidden = false;
 addEventListener('deviceorientation', (e) => { if (e.alpha != null) orient = { yaw: e.alpha, pitch: e.beta }; });
@@ -20,7 +28,7 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 const send = (m) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
 
 function btn(name) {
-  if (name === 'start' || name === 'newGame') voucher = null;
+  if (name === 'start' || name === 'newGame') { voucher = null; setSeen(false); }
   send({ t: 'btn', name });
   wakeLock();
   render();
@@ -59,7 +67,8 @@ function render() {
   let view = null, msg = '';
   if (dead) msg = dead;
   else if (open) msg = voucher ? '' : 'Noch kein Geschenk! Zuklappen und Mission beenden.';
-  else if (voucher) view = 'newGame';
+  else if (voucher && voucherSeen) view = 'newGame';
+  else if (voucher) msg = TEXT.won;
   else if (p === 'idle') view = 'idle';
   else if (p === 'calibrate') { view = 'calib'; msg = 'Zeig mit dem Handy aufs Kreuz'; }
   else if (LIVE.has(p)) view = 'play';
@@ -69,6 +78,8 @@ function render() {
   $('msg').hidden = !$('voucher').hidden;
   $('msg').textContent = msg;
   for (const v of ['idle', 'calib', 'play', 'newGame']) $(v).hidden = v !== view;
+  if (open && voucher && !dead && !voucherSeen) setSeen(true);
+  if (view !== 'play' && padId !== null) resetPad();
   $('lamp').classList.toggle('on', !!state.light);
   $('lampLabel').textContent = state.light ? 'Lampe aus' : 'Lampe an';
 }
@@ -108,11 +119,12 @@ pad.addEventListener('pointerdown', (e) => {
   e.preventDefault(); padId = e.pointerId; pad.setPointerCapture(padId); padMove(e);
 });
 pad.addEventListener('pointermove', (e) => { if (e.pointerId === padId) padMove(e); });
-const padUp = (e) => {
-  if (e.pointerId !== padId) return;
+function resetPad() {
+  const moved = jx || jy;
   padId = null; jx = jy = 0; knob.style.transform = '';
-  sendInput(performance.now());
-};
+  if (moved) sendInput(performance.now());
+}
+const padUp = (e) => { if (e.pointerId === padId) resetPad(); };
 pad.addEventListener('pointerup', padUp);
 pad.addEventListener('pointercancel', padUp);
 
@@ -136,7 +148,7 @@ document.addEventListener('visibilitychange', wakeLock);
 $('foldToggle').addEventListener('pointerdown', (e) => { e.preventDefault(); simOpen = !simOpen; updateFold(); });
 addEventListener('resize', updateFold);
 
-try { settings = { ...settings, ...(await (await fetch('/api/settings')).json()) }; } catch {}
+try { settings = { ...settings, ...(await (await fetch('/api/settings', { signal: AbortSignal.timeout(3000) })).json()) }; } catch {}
 open = settings.foldSimulator ? simOpen : isOpen(innerWidth, innerHeight, settings);
 render();
 wakeLock();
