@@ -14,6 +14,7 @@ let voucher = null, simOpen = false, open = false, dead = null;
 // own phones: no folding — "Geschenk öffnen" reveals the voucher. provided: the stand's Fold is unfolded.
 const ownPhone = () => settings.deviceMode !== 'provided';
 let giftOpened = false;
+let giftLink = null; // one-time link the winner can send a friend (own-phone mode)
 // pid tells the server whether a reconnect is this phone again or a new player (who must not get the old voucher)
 let pid = '';
 try { pid = localStorage.getItem('santa.pid') || ''; if (!pid) localStorage.setItem('santa.pid', pid = crypto.randomUUID()); } catch {}
@@ -58,7 +59,7 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 const send = (m) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
 
 function btn(name) {
-  if (name === 'start' || name === 'newGame') { voucher = null; setSeen(false); giftOpened = false; updateFold(); }
+  if (name === 'start' || name === 'newGame') { voucher = null; giftLink = null; setSeen(false); giftOpened = false; updateFold(); }
   send({ t: 'btn', name });
   wakeLock();
   render();
@@ -74,6 +75,7 @@ function connect() {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (m.t === 'state') state = m;
     else if (m.t === 'voucher') { if (!voucher && !voucherSeen) buzz([200, 100, 200]); voucher = m.code; } // "new message"
+    else if (m.t === 'giftLink') giftLink = m.url;
     else if (m.t === 'version') { if (!version) version = m.v; else if (m.v !== version) reloadPending = true; }
     else if (m.t === 'replaced') dead = 'Verbindung von anderem Handy übernommen';
     else if (m.t === 'error') dead = 'QR-Code neu scannen';
@@ -159,6 +161,10 @@ function render() {
   else if (LIVE.has(p)) view = 'play';
   else msg = TEXT[p] ?? '';
   $('voucher').hidden = !(open && voucher && !dead);
+  $('friend').hidden = !(ownPhone() && voucher);
+  $('makeLink').hidden = !!giftLink;
+  $('shareLink').hidden = !giftLink;
+  $('friendMsg').disabled = !!giftLink;
   $('code').textContent = voucher ?? '';
   $('msg').hidden = !$('voucher').hidden;
   $('msg').textContent = msg;
@@ -238,6 +244,22 @@ document.addEventListener('visibilitychange', () => {
 
 $('foldToggle').addEventListener('pointerdown', (e) => { e.preventDefault(); simOpen = !simOpen; updateFold(); });
 $('openGift').addEventListener('pointerdown', (e) => { e.preventDefault(); giftOpened = true; updateFold(); });
+
+// gift for a friend: the server makes the one-time link (only for the winning phone); sharing uses the phone's
+// share sheet, which must be opened straight from a tap — hence two buttons instead of one
+$('makeLink').addEventListener('click', () => {
+  $('makeLink').disabled = true;
+  $('makeLink').textContent = 'Erstelle Link …';
+  send({ t: 'gift', message: $('friendMsg').value });
+  setTimeout(() => { $('makeLink').disabled = false; $('makeLink').textContent = 'Geschenk-Link erstellen'; }, 4000);
+});
+$('shareLink').addEventListener('click', async () => {
+  const msg = $('friendMsg').value.trim();
+  const text = (msg ? msg + '\n\n' : '') + 'Ich hab dir ein kleines vorweihnachtliches Geschenk geschickt 🎁';
+  if (navigator.share) return navigator.share({ title: 'Ein Geschenk für dich 🎁', text, url: giftLink }).catch(() => {});
+  try { await navigator.clipboard.writeText(giftLink); $('friendInfo').textContent = 'Link kopiert – jetzt einfach verschicken!'; }
+  catch { $('friendInfo').textContent = giftLink; } // last resort: show it to copy by hand
+});
 addEventListener('resize', updateFold);
 
 try { settings = { ...settings, ...(await (await fetch('/api/settings', { signal: AbortSignal.timeout(3000) })).json()) }; } catch {}

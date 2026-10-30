@@ -7,6 +7,7 @@ import { WebSocketServer } from 'ws';
 import { createHub } from './hub.mjs';
 import { loadSettings, saveSettings } from './settings.mjs';
 import { loadLayout, saveLayout, glbFilesIn } from './layout.mjs';
+import { createGiftStore } from './gifts.mjs';
 import { resolveStatic, handleApi, parseRange, folderVersion } from './http.mjs';
 import { ensureCert, lanIp } from '../scripts/cert.mjs';
 
@@ -22,8 +23,9 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const MAX_BODY = 16 * 1024;
 
 let settings = loadSettings(SETTINGS_FILE);
-const hub = createHub({ getSettings: () => settings });
 const publicUrl = process.env.PUBLIC_URL || `${useHttps ? 'https' : 'http'}://${lanIp()}:${PORT}`;
+const gifts = createGiftStore(path.join(ROOT, 'data', 'gifts.json'));
+const hub = createHub({ getSettings: () => settings, giftUrl: (message) => `${publicUrl}/gift?t=${gifts.create(message)}` });
 const ctx = {
   get settings() { return settings; },
   // read from disk each time: small file, rarely fetched; new GLBs in assets/ and saves from another
@@ -32,6 +34,7 @@ const ctx = {
   get glbFiles() { return glbFilesIn(ASSETS); },
   adminPassword: process.env.ADMIN_PASSWORD || '',
   publicUrl,
+  gifts,
   save(s) { settings = s; saveSettings(SETTINGS_FILE, s); },
   saveLayout(l) { saveLayout(LAYOUT_FILE, l); },
 };

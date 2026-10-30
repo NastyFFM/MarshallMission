@@ -1,10 +1,10 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { timingSafeEqual } from 'node:crypto';
-import { sanitize } from './settings.mjs';
+import { sanitize, publicSettings } from './settings.mjs';
 import { sanitizeLayout } from './layout.mjs';
 
-const PAGES = { '/': 'tv.html', '/control': 'control.html', '/admin': 'admin.html', '/editor': 'editor.html' };
+const PAGES = { '/': 'tv.html', '/control': 'control.html', '/admin': 'admin.html', '/editor': 'editor.html', '/gift': 'gift.html' };
 
 // Version of the front-end = newest file change in the (flat) public folder. Pages reload when it changes.
 export function folderVersion(dir) {
@@ -39,6 +39,17 @@ function keyOk(given, expected) {
 export function handleApi({ method, path: p, headers, body }, ctx) {
   if (p === '/api/info' && method === 'GET') return { status: 200, json: { publicUrl: ctx.publicUrl } };
   if (p === '/api/layout' && method === 'GET') return { status: 200, json: ctx.layout };
+  // a friend's gift link: GET shows the personal message, POST …/redeem reveals the friend code exactly once
+  const gift = /^\/api\/gift\/([\w-]{1,64})(\/redeem)?$/.exec(p);
+  if (gift && ctx.gifts) {
+    const [, token, redeem] = gift;
+    const g = ctx.gifts.get(token);
+    if (!g) return { status: 404, json: { error: 'unknown-gift' } };
+    if (!redeem && method === 'GET') return { status: 200, json: g };
+    if (redeem && method === 'POST') {
+      return ctx.gifts.redeem(token) ? { status: 200, json: { code: ctx.settings.friendVoucherCode } } : { status: 410, json: { error: 'redeemed' } };
+    }
+  }
   if (p === '/api/layout' && method === 'PUT') {
     if (!ctx.adminPassword) return { status: 503, json: { error: 'admin-disabled' } };
     if (!keyOk(headers['x-admin-key'], ctx.adminPassword)) return { status: 401, json: { error: 'unauthorized' } };
@@ -48,8 +59,7 @@ export function handleApi({ method, path: p, headers, body }, ctx) {
   }
   if (p === '/api/settings' && method === 'GET') {
     if (ctx.adminPassword && keyOk(headers['x-admin-key'], ctx.adminPassword)) return { status: 200, json: ctx.settings };
-    const { voucherCode, ...pub } = ctx.settings;
-    return { status: 200, json: pub };
+    return { status: 200, json: publicSettings(ctx.settings) };
   }
   if (p === '/api/settings' && method === 'PUT') {
     if (!ctx.adminPassword) return { status: 503, json: { error: 'admin-disabled' } };

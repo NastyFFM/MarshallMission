@@ -66,3 +66,9 @@ test('load missing -> DEFAULTS; save/load roundtrip', () => {
   saveSettings(file, s);
   assert.deepEqual(loadSettings(file), s);
 });
+
+test('friendVoucherCode is a trimmed string with a default', () => {
+  assert.equal(DEFAULTS.friendVoucherCode, 'XMAS-FRIEND');
+  assert.equal(sanitize({ friendVoucherCode: '  FR-1 ' }).friendVoucherCode, 'FR-1');
+  assert.equal(sanitize({ friendVoucherCode: '' }).friendVoucherCode, 'XMAS-FRIEND');
+});

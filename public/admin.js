@@ -10,8 +10,8 @@ const FIELDS = [
   ['noiseThreshold', 'Rausch-Schwelle'], ['noiseRise', 'Rausch-Anstieg (/s)'], ['noiseFall', 'Rausch-Abbau (/s)'],
   ['deadzone', 'Deadzone (0–0,9)'], ['walkSpeed', 'Gehtempo (m/s)'], ['turnSpeed', 'Drehtempo (°/s)'],
   ['aimRangeDeg', 'Zielbereich (°)'], ['edgeZone', 'Bildrand-Zone (0,3–0,99)'],
-  ['invertPitch', 'Neigung invertieren'], ['giftCount', 'Geschenke (3–4)'],
-  ['voucherCode', 'Gutscheincode'], ['foldRatio', 'Fold-Verhältnis (0,3–1)'], ['foldSimulator', 'Fold-Simulator'],
+  ['invertPitch', 'Neigung invertieren'], // number of gifts = gift spots in the scene editor
+  ['voucherCode', 'Gutscheincode'], ['friendVoucherCode', 'Gutscheincode für Freunde (Geschenk-Link)'], ['foldRatio', 'Fold-Verhältnis (0,3–1)'], ['foldSimulator', 'Fold-Simulator'],
   ['ambientLight', 'Raumlicht (0–1)'], ['lampIntensity', 'Taschenlampe Helligkeit (0–500)'],
   ['lampAngleDeg', 'Taschenlampe Größe (°, 5–60)'],
   ['idleCrossfadeSeconds', 'Idle-Loop Überblendung (s)'], ['introVideoFadeSeconds', 'Intro-Film Blende auf Schwarz (s)'],

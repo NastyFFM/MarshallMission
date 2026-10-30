@@ -28,9 +28,10 @@ test('tv without id gets new session and settings', () => {
   const tv = sock();
   hub.join('tv', null, tv.send, tv.close);
   assert.deepEqual(tv.msgs[0], { t: 'session', id: 's1' });
-  const { voucherCode, ...pub } = DEFAULTS;
+  const { voucherCode, friendVoucherCode, ...pub } = DEFAULTS;
   assert.deepEqual(tv.msgs[1], { t: 'settings', settings: pub });
   assert.equal('voucherCode' in tv.msgs[1].settings, false);
+  assert.equal('friendVoucherCode' in tv.msgs[1].settings, false);
   assert.deepEqual(tv.msgs[2], { t: 'phone', connected: false });
 });
 
@@ -171,4 +172,28 @@ test('the same phone reconnecting keeps its voucher and is not a new player', ()
   hub.join('phone', 's1', a2.send, a2.close, 'player-a');
   assert.deepEqual(a2.msgs.at(-1), { t: 'voucher', code: DEFAULTS.voucherCode });
   assert.deepEqual(t.msgs.at(-1), { t: 'phone', connected: true });
+});
+
+test('only the winning phone can create a gift link, once per win', () => {
+  const made = [];
+  const hub = createHub({ getSettings: () => DEFAULTS, newId: () => 's1', giftUrl: (msg) => { made.push(msg); return 'https://x/gift?t=' + made.length; } });
+  const sock = () => { const s = { msgs: [] }; s.send = (o) => s.msgs.push(o); s.close = () => {}; return s; };
+  const t = sock(), a = sock();
+  const tvH = hub.join('tv', null, t.send, t.close);
+  const aH = hub.join('phone', 's1', a.send, a.close, 'player-a');
+  aH.message('{"t":"gift","message":"Hi"}');
+  assert.equal(made.length, 0, 'no link before winning');
+  tvH.message('{"t":"won"}');
+  aH.message('{"t":"gift","message":"Hi"}');
+  aH.message('{"t":"gift","message":"again"}');
+  assert.deepEqual(made, ['Hi']);
+  assert.deepEqual(a.msgs.filter((m) => m.t === 'giftLink'), [{ t: 'giftLink', url: 'https://x/gift?t=1' }, { t: 'giftLink', url: 'https://x/gift?t=1' }]);
+  assert.ok(!t.msgs.some((m) => m.t === 'gift'), 'gift requests are not relayed to the TV');
+  const a2 = sock();
+  hub.join('phone', 's1', a2.send, a2.close, 'player-a');
+  assert.deepEqual(a2.msgs.at(-1), { t: 'giftLink', url: 'https://x/gift?t=1' }, 'same phone gets its link back');
+  const b = sock();
+  const bH = hub.join('phone', 's1', b.send, b.close, 'player-b');
+  bH.message('{"t":"gift","message":"mine?"}');
+  assert.equal(made.length, 1, 'a new player has not won');
 });
