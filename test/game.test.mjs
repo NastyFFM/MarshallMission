@@ -31,8 +31,28 @@ test('standing still with light off rescues and costs penaltySeconds', () => {
   assert.equal(g.phase, 'rescued');
   assert.equal(g.noise, 0);
   assert.ok(Math.abs(g.timeLeft - (before - S.reactSeconds - S.penaltySeconds)) < 0.3);
+  const afterRescue = g.timeLeft;
   g = run(g, S.rescueSeconds + 0.2, still);
   assert.equal(g.phase, 'play');
+  assert.ok(Math.abs(g.timeLeft - (afterRescue - S.rescueSeconds)) < 0.3);
+});
+test('clock running out during rescued gives timeout', () => {
+  let g = toWarning();
+  g = { ...g, light: false, timeLeft: S.reactSeconds + 5 };
+  g = run(g, S.reactSeconds + 0.2, still);
+  assert.equal(g.phase, 'timeout');
+});
+test('bogus marker index is ignored; placing a marker clears hint', () => {
+  let g = playing();
+  for (const index of [-1, 99, 1.5, NaN, undefined]) g = click(g, { type: 'marker', index });
+  assert.equal(g.gifts.length, S.giftCount);
+  assert.ok(g.gifts.every((x) => x === false));
+  g = click(g, { type: 'fireplace' });
+  assert.equal(g.hint, 'gifts');
+  assert.equal(click(g, { type: 'marker', index: 0 }).hint, null);
+});
+test('step without input does not crash', () => {
+  assert.equal(step(playing(), 0.1).phase, 'play');
 });
 test('moving during warning gets caught', () => {
   const g = run(toWarning(), S.reactSeconds + 0.2, fast);

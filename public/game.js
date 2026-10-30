@@ -11,7 +11,7 @@ export const calibrated = (g) => (g.phase === 'calibrate' ? go(g, 'play', { ligh
 export const toggleLight = (g) => ({ ...g, gifts: [...g.gifts], light: !g.light });
 export const newGameRequested = (g) => go(g, 'idle', { gifts: [...g.gifts] });
 
-export function step(g, dt, { speed, paused }) {
+export function step(g, dt, { speed = 0, paused = false } = {}) {
   g = { ...g, gifts: [...g.gifts] };
   if (paused) return g;
   const s = g.settings;
@@ -20,9 +20,11 @@ export function step(g, dt, { speed, paused }) {
   switch (g.phase) {
     case 'intro': return g.phaseTime >= s.introSeconds ? go(g, 'calibrate') : g;
     case 'play':
-    case 'warning': {
+    case 'warning':
+    case 'rescued': {
       g.timeLeft -= dt;
       if (g.timeLeft <= 0) return go(g, 'timeout', { timeLeft: 0 });
+      if (g.phase === 'rescued') return g.phaseTime >= s.rescueSeconds ? go(g, 'play') : g;
       if (g.phase === 'play') {
         g.noise = Math.max(0, g.noise + (moving ? speed * s.noiseRise : 0) * dt - s.noiseFall * dt);
         return g.noise >= s.noiseThreshold ? go(g, 'warning') : g;
@@ -32,9 +34,6 @@ export function step(g, dt, { speed, paused }) {
         ? go(g, 'rescued', { timeLeft: g.timeLeft - s.penaltySeconds, noise: 0 })
         : go(g, 'caught');
     }
-    case 'rescued':
-      if (g.timeLeft <= 0) return go(g, 'timeout', { timeLeft: 0 });
-      return g.phaseTime >= s.rescueSeconds ? go(g, 'play') : g;
     case 'caught':
     case 'timeout': return g.phaseTime >= s.endSeconds ? go(g, 'idle') : g;
     case 'won': return g.phaseTime >= s.idleTimeoutSeconds ? go(g, 'idle') : g;
@@ -45,7 +44,10 @@ export function step(g, dt, { speed, paused }) {
 export function click(g, target) {
   g = { ...g, gifts: [...g.gifts] };
   if (g.phase !== 'play' || !g.light || !target) return g;
-  if (target.type === 'marker') g.gifts[target.index] = true;
+  if (target.type === 'marker') {
+    const i = target.index;
+    if (Number.isInteger(i) && i >= 0 && i < g.gifts.length) { g.gifts[i] = true; g.hint = null; }
+  }
   else if (target.type === 'fireplace') return g.gifts.every(Boolean) ? go(g, 'won', { hint: null }) : { ...g, hint: 'gifts' };
   return g;
 }
