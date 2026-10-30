@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
-import { resolveStatic, handleApi, parseRange, folderVersion } from '../server/http.mjs';
+import { resolveStatic, handleApi, parseRange, folderVersion, assetValidators, notModified } from '../server/http.mjs';
 import { DEFAULTS } from '../server/settings.mjs';
 
 const root = path.resolve('public');
@@ -122,4 +122,18 @@ test('QR base URL: PUBLIC_URL wins, else the address the TV used (proxy-aware), 
   // TV opened on the Mac itself: a phone can't reach "localhost", use the LAN address
   for (const host of ['localhost:8443', '127.0.0.1:8443', '[::1]:8443']) assert.equal(info(lan, { host }), 'https://192.168.0.5:8443', host);
   assert.equal(info(lan, {}), 'https://192.168.0.5:8443');
+});
+
+test('asset validators: same file → same ETag; 304 only when the browser already has this exact version', () => {
+  const st = { size: 1234, mtimeMs: 1700000000123.4 };
+  const v = assetValidators(st);
+  assert.equal(v.etag, assetValidators({ ...st }).etag);
+  assert.notEqual(v.etag, assetValidators({ ...st, size: 1235 }).etag, 'replaced file → new ETag');
+  assert.notEqual(v.etag, assetValidators({ ...st, mtimeMs: st.mtimeMs + 1000 }).etag);
+  assert.equal(notModified({ 'if-none-match': v.etag }, v), true);
+  assert.equal(notModified({ 'if-none-match': `"other", ${v.etag}` }, v), true);
+  assert.equal(notModified({ 'if-none-match': '"other"' }, v), false);
+  assert.equal(notModified({ 'if-modified-since': v.lastModified }, v), true);
+  assert.equal(notModified({ 'if-modified-since': new Date(1600000000000).toUTCString() }, v), false);
+  assert.equal(notModified({}, v), false);
 });

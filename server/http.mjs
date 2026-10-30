@@ -21,6 +21,18 @@ export function resolveStatic(urlPath, root) {
   return file === base || !file.startsWith(base + path.sep) ? null : file;
 }
 
+// Assets (videos, sounds, models) stay in the browser cache; on a new visit it only asks whether they changed.
+// The ETag changes whenever a file is replaced (size or modification time), so new assets still come through.
+export function assetValidators(st) {
+  return { etag: `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`, lastModified: new Date(Math.floor(st.mtimeMs / 1000) * 1000).toUTCString() };
+}
+export function notModified(headers, v) {
+  const inm = headers['if-none-match'];
+  if (inm) return inm.split(',').some((t) => t.trim() === v.etag);
+  const ims = Date.parse(headers['if-modified-since'] || '');
+  return Number.isFinite(ims) && ims >= Date.parse(v.lastModified);
+}
+
 // "bytes=a-b" → { start, end } (inclusive), null if unsatisfiable
 export function parseRange(header, size) {
   const m = /^bytes=(\d*)-(\d*)$/.exec(header || '');

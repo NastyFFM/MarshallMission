@@ -8,7 +8,7 @@ import { createHub } from './hub.mjs';
 import { loadSettings, saveSettings } from './settings.mjs';
 import { loadLayout, saveLayout, glbFilesIn } from './layout.mjs';
 import { createGiftStore } from './gifts.mjs';
-import { resolveStatic, handleApi, parseRange, folderVersion } from './http.mjs';
+import { resolveStatic, handleApi, parseRange, folderVersion, assetValidators, notModified } from './http.mjs';
 import { ensureCert, lanIp } from '../scripts/cert.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -97,8 +97,12 @@ function onRequest(req, res) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'not found', 'text/plain');
     // Range support: Safari won't play <video> without 206 responses
+    // assets: kept by the browser ("no-cache" = store, but ask first); unchanged → 304 without the body.
+    // Pages and scripts stay no-store so updates show up at once.
+    const v = asset && assetValidators(st);
     const head = { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Accept-Ranges': 'bytes',
-      'Cache-Control': asset ? 'max-age=3600' : 'no-store' };
+      'Cache-Control': asset ? 'no-cache' : 'no-store', ...(v && { ETag: v.etag, 'Last-Modified': v.lastModified }) };
+    if (v && notModified(req.headers, v)) { res.writeHead(304, head); return res.end(); }
     let start = 0, end = st.size - 1, status = 200;
     if (req.headers.range) {
       const r = parseRange(req.headers.range, st.size);
