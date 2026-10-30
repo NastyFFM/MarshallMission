@@ -23,6 +23,9 @@ export const DEFAULTS = {
   voucherCode: 'XMAS-DEMO',
   foldRatio: 0.6,
   foldSimulator: true,
+  ambientLight: 0.03,
+  lampIntensity: 40,
+  lampAngleDeg: 19,
 };
 
 const RANGES = {
@@ -31,6 +34,7 @@ const RANGES = {
   idleTimeoutSeconds: [10, 600], noiseThreshold: [0.1, 10], noiseRise: [0, 10],
   noiseFall: [0, 10], deadzone: [0, 0.9], walkSpeed: [0.1, 10], turnSpeed: [1, 360],
   aimRangeDeg: [5, 90], edgeZone: [0.3, 0.99], giftCount: [3, 4], foldRatio: [0.3, 1],
+  ambientLight: [0, 1], lampIntensity: [0, 500], lampAngleDeg: [5, 60],
 };
 const MODES = ['joystick', 'edge', 'both'];
 

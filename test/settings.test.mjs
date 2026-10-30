@@ -20,6 +20,13 @@ test('sanitize clamps and drops', () => {
   assert.ok(!('foo' in s));
 });
 
+test('light settings clamp', () => {
+  const s = sanitize({ ambientLight: 5, lampIntensity: -1, lampAngleDeg: 200 });
+  assert.equal(s.ambientLight, 1);
+  assert.equal(s.lampIntensity, 0);
+  assert.equal(s.lampAngleDeg, 60);
+});
+
 test('voucherCode empty -> default, long -> 32', () => {
   assert.equal(sanitize({ voucherCode: '' }).voucherCode, 'XMAS-DEMO');
   assert.equal(sanitize({ voucherCode: 'x'.repeat(40) }).voucherCode.length, 32);

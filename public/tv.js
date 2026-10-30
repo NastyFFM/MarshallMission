@@ -52,6 +52,7 @@ function handle(m) {
     case 'settings':
       settings = m.settings;
       if (!g) { g = newGame(settings); scene = createScene($('scene'), settings); }
+      else scene.setLighting(settings); // light applies live for tuning; the rest from the next game
       break;
     case 'phone':
       phone = !!m.connected;

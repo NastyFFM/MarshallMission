@@ -98,6 +98,15 @@ export function createScene(canvas, settings) {
   }
   setSettings(s);
 
+  let ambientLevel = s.ambientLight, lampLevel = s.lampIntensity;
+  function setLighting(next) {
+    ambientLevel = next.ambientLight;
+    lampLevel = next.lampIntensity;
+    spot.angle = THREE.MathUtils.degToRad(next.lampAngleDeg);
+    ambient.intensity = ambientLevel;
+  }
+  setLighting(s);
+
   const fit = () => {
     renderer.setSize(innerWidth, innerHeight);
     camera.aspect = innerWidth / innerHeight;
@@ -118,8 +127,9 @@ export function createScene(canvas, settings) {
 
   return {
     setSettings,
+    setLighting,
     setAim(x, y) { aim.set(x, y); },
-    setLight(on) { spot.intensity = on ? 40 : 0; }, // intensity, not visible: avoids a shader recompile hitch
+    setLight(on) { spot.intensity = on ? lampLevel : 0; }, // intensity, not visible: avoids a shader recompile hitch
     move(dt, joyX, joyY, turnDegPerS) {
       yaw -= THREE.MathUtils.degToRad(turnDegPerS) * dt;
       camera.rotation.set(TILT, yaw, 0);
@@ -143,7 +153,7 @@ export function createScene(canvas, settings) {
       camera.rotation.set(TILT, 0, 0);
       gifts.forEach((g) => { g.visible = false; });
       family.visible = false;
-      ambient.intensity = 0.03;
+      ambient.intensity = ambientLevel;
     },
     showFamily(on) {
       if (on && !family.visible) family.position.copy(clampRoom(camera.position.clone().addScaledVector(forward(), 1.8))).setY(0);
@@ -151,7 +161,7 @@ export function createScene(canvas, settings) {
     },
     introProgress(t) {
       t = THREE.MathUtils.clamp(t, 0, 1);
-      ambient.intensity = t < 1 ? 0.6 : 0.03; // dim room light so the intro is readable
+      ambient.intensity = t < 1 ? Math.max(0.6, ambientLevel) : ambientLevel; // dim room light so the intro is readable
       if (t < 0.6) camera.position.lerpVectors(ROOF, HEARTH, t / 0.6);
       else camera.position.lerpVectors(HEARTH, START, (t - 0.6) / 0.4);
       yaw = 0;
