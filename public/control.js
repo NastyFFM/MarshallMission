@@ -118,14 +118,14 @@ function updateFold() {
 const ring = new Audio(), voice = new Audio(), chime = new Audio(); // sources set after preloading (bottom of the file)
 const SOUNDS = [[ring, '/assets/PhoneRinging.m4a'], [voice, '/assets/PhoneCallSanta.m4a'], [chime, '/assets/PhoneRinging.m4a']]; // gift message rings like the call
 ring.loop = chime.loop = true;
-// phone audio mode: the TV reports which film runs and where ({ t: 'av', file, time }); this plays <file>.m4a along
+// phone audio mode: the TV reports which film runs and where ({ t: 'av', file, time }); the phone plays the film's
+// sound along: <file>.m4a if there is one (small, preloaded), else the soundtrack of the film itself (<file>.mp4, streamed)
 const film = new Audio();
 const FILMS = ['IdleLoop', 'GameIntro', 'End'];
-let filmUrl = (f) => `/assets/${f}.m4a`; // blob URLs once preloaded
+let filmUrl = (f) => `/assets/${f}.m4a`; // after preloading: the .m4a's blob URL, or the .mp4
 function syncFilm({ file, time }) {
   if (!file) return film.pause();
   const src = filmUrl(file);
-  if (!src.startsWith('blob:')) return film.pause(); // no <file>.m4a on the server (not preloaded): silent, keep the source
   if (film.dataset.file !== file) { film.dataset.file = file; film.src = src; }
   // the message took a moment to arrive; jump only when clearly off, small drift is not audible
   if (Math.abs(film.currentTime - (time + 0.05)) > 0.3) { try { film.currentTime = time + 0.05; } catch {} }
@@ -305,10 +305,10 @@ $('mail').addEventListener('submit', (e) => {
 addEventListener('resize', updateFold);
 
 try { settings = { ...settings, ...(await (await fetch('/api/settings', { signal: AbortSignal.timeout(3000) })).json()) }; } catch {}
-const filmPaths = FILMS.map(filmUrl); // small; loaded always, since each TV can switch to phone audio itself
+const filmPaths = FILMS.map(filmUrl); // small; tried always, since each TV can switch to phone audio itself
 const assetUrl = await preload([...new Set([...SOUNDS.map(([, p]) => p), ...filmPaths])], (f) => { $('loaderBar').style.width = `${Math.round(f * 100)}%`; });
 for (const [audio, p] of SOUNDS) audio.src = assetUrl(p);
-{ const path = filmUrl; filmUrl = (f) => assetUrl(path(f)); }
+{ const path = filmUrl; filmUrl = (f) => { const u = assetUrl(path(f)); return u.startsWith('blob:') ? u : `/assets/${f}.mp4`; }; }
 // iPhone only lets a sound play later if it was started once in a tap (START); that needs a source that
 // surely exists – the ringtone; the first film message then swaps in the real track
 film.src = assetUrl('/assets/PhoneRinging.m4a');
