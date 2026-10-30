@@ -196,10 +196,12 @@ test('tutorial steps wait for the player: turn, then walk forward, then the glow
   assert.equal(g.tut.step, 2, 'a slider inside the deadzone is not walking');
   g = run(g, 3, back);
   assert.equal(g.tut.step, 2, 'walking back does not pass – forward does');
-  g = run(g, 0.4, ahead);
-  assert.equal(g.tut.step, 2, '0.6 m is not enough');
-  g = run(g, 0.3, ahead);
-  assert.equal(g.tut.step, 3);
+  g = run(g, 0.7, ahead);
+  g = run(g, 0.1, still);
+  g = run(g, 0.7, { speed: 0.3, forward: 0.3 });
+  assert.equal(g.tut.step, 2, 'a stop starts the second over');
+  g = run(g, 0.4, { speed: 0.3, forward: 0.3 });
+  assert.equal(g.tut.step, 3, 'one second in one go, even slowly');
   g = run(g, TUTORIAL.infoSeconds - 0.5, still);
   assert.equal(g.phase, 'tutorial');
   g = run(g, 0.6, still);

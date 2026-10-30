@@ -13,7 +13,7 @@ export const introDone = (g) => (g.phase === 'intro' ? go(g, 'calibrate') : g); 
 // Light on: a short tutorial first; time, noise and the call wait for 'play'.
 // Step 1: turn (by aiming at the screen edge), step 2: walk forward, step 3: a few seconds explaining
 // that glowing things are the ones to click. On unless switched off (older servers don't send the setting).
-export const TUTORIAL = { turnDeg: 60, forwardM: 1, infoSeconds: 5 };
+export const TUTORIAL = { turnDeg: 60, walkSeconds: 1, infoSeconds: 5 }; // walk: 1 s forward in one go, any speed
 export const calibrated = (g) => (g.phase !== 'calibrate' ? { ...g, gifts: [...g.gifts] }
   : g.settings.tutorial !== false ? go(g, 'tutorial', { light: true, tut: { step: 1, turned: 0, ahead: 0, info: 0 } })
   : go(g, 'play', { light: true }));
@@ -32,7 +32,7 @@ export function step(g, dt, { speed = 0, paused = false, turn = 0, forward = 0 }
     case 'tutorial': {
       const t = (g.tut = { ...g.tut });
       if (t.step === 1 && (t.turned += Math.abs(turn) * dt) >= TUTORIAL.turnDeg) t.step = 2;
-      else if (t.step === 2 && forward > 0 && (t.ahead += (moving ? speed * s.walkSpeed : 0) * dt) >= TUTORIAL.forwardM) t.step = 3;
+      else if (t.step === 2 && (t.ahead = moving && forward > 0 ? t.ahead + dt : 0) >= TUTORIAL.walkSeconds) t.step = 3;
       else if (t.step === 3 && (t.info += dt) >= TUTORIAL.infoSeconds) return go(g, 'play');
       return g;
     }

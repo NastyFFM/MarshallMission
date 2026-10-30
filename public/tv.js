@@ -8,7 +8,10 @@ import { preload } from './preload.js';
 const $ = (id) => document.getElementById(id);
 const ACTIVE = new Set(['tutorial', 'play', 'warning', 'rescued']);
 let deliveredAt = 0; // when the last gift was placed (0 = not yet)
-const CONGRATS_MS = 3500;
+// short praise in the middle of the screen: tutorial steps done, all gifts delivered
+let cheer = null, lastTutStep = 0; // cheer = { big, sub, from, ms }
+const cheerFor = (big, sub, ms) => { cheer = { big, sub, from: performance.now(), ms }; };
+const TUT_CHEERS = { 2: ['👍 Great turn!', 'You’ve got the hang of looking around.'], 3: ['🚶 Nicely done!', 'Now you can walk through the house.'] };
 const PLAYING = new Set(['play', 'warning', 'rescued']);
 const DARK = new Set(['idle', 'intro', 'calibrate']);
 const KEY = 'santa.tv.session';
@@ -256,7 +259,10 @@ function sync() {
     fireplace: playing && allPlaced, hot });
   // last gift down: big congratulations, the lights fly up one after another
   if (!allPlaced) deliveredAt = 0;
-  else if (playing && !deliveredAt) { deliveredAt = performance.now(); scene.flyAway(); }
+  else if (playing && !deliveredAt) { deliveredAt = performance.now(); scene.flyAway(); cheerFor('🎁 All gifts delivered!', 'Great job, Santa’s little helper!', 3500); }
+  const tutStep = g.phase === 'tutorial' ? g.tut.step : 0;
+  if (tutStep > lastTutStep && TUT_CHEERS[tutStep]) cheerFor(...TUT_CHEERS[tutStep], 2000);
+  lastTutStep = tutStep;
   const key = JSON.stringify([g.phase, g.light, g.gifts, g.hint, !!hot]);
   if (key !== sentState && send({ t: 'state', phase: g.phase, light: g.light, gifts: g.gifts, hint: g.hint, hot: !!hot })) sentState = key;
 }
@@ -323,13 +329,20 @@ function overlays(now) {
     call: callAnswered ? ['Santa is on the line …', 'Hang up to keep playing']
       : ['Santa is calling!', 'Answer – then hang up to keep playing'],
   }[phase];
-  text('msg', msg);
-  text('sub', sub);
-  show('congrats', phase === 'play' && deliveredAt > 0 && now - deliveredAt < CONGRATS_MS);
+  // praise first, then the usual instructions
+  const cheering = !!cheer && (phase === 'tutorial' || phase === 'play') && now - cheer.from < cheer.ms;
+  text('msg', cheering ? '' : msg);
+  text('sub', cheering ? '' : sub);
+  show('congrats', cheering);
+  if (cheering) {
+    text('congratsBig', cheer.big);
+    text('congratsSub', cheer.sub);
+    $('congrats').style.animationDuration = `${cheer.ms}ms`;
+  }
   document.body.classList.toggle('warning', phase === 'warning');
   document.body.classList.toggle('tutorial', phase === 'tutorial');
   // tutorial pictures on the right: the phone for turning and walking, a glowing spot for step 3
-  const tutStep = phase === 'tutorial' ? g.tut.step : 0;
+  const tutStep = phase === 'tutorial' && !cheering ? g.tut.step : 0;
   show('tutPhone', tutStep === 1 || tutStep === 2);
   show('tutGlow', tutStep === 3);
   if (tutStep) $('tutPhone').dataset.step = tutStep;
