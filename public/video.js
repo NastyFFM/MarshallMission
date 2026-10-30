@@ -20,13 +20,19 @@ export function play(el) {
 }
 export const soundBlocked = () => blocked && !forced;
 
+// Unmute only inside a real activation (click / end of a touch / key). On Android a touch counts only when the
+// finger lifts; unmuting earlier (e.g. on pointerdown) makes Chrome pause the video for good.
 const unlock = () => {
-  if (!blocked) return;
+  if (!blocked || navigator.userActivation?.isActive === false) return;
   blocked = false;
+  const playing = [...videos].filter((el) => !el.paused);
   videos.forEach((el) => { el.muted = forced; });
+  // keep running whatever was running (also a moment later, in case the browser paused it on unmute)
+  const resume = () => playing.forEach((el) => { if (el.paused) el.play().catch(() => {}); });
+  resume();
+  setTimeout(resume, 50);
 };
-addEventListener('pointerdown', unlock);
-addEventListener('keydown', unlock);
+for (const type of ['click', 'touchend', 'keydown']) addEventListener(type, unlock, true);
 
 // Two <video> elements with the same file take turns: shortly before the end of the current one the other
 // starts from 0 on top and fades in (picture and sound) over `xf` seconds.
