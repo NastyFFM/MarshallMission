@@ -31,6 +31,9 @@ let hot = null; // clickable thing under the cursor and within reach
 const idleLoop = createIdleLoop($('idleA'), $('idleB'));
 const introVid = $('introVid');
 let sceneFadeFrom = 0; // timestamp when the black → 3D fade started
+// Between idle and the intro video: the idle loop fades to black, a short "get ready" text, then the video.
+const PRE_FADE = 1, PRE_TEXT = 2; // seconds
+let preIntroFrom = 0; // timestamp when START was pressed; 0 = not in the pre-intro
 function endIntro() {
   introVid.pause();
   introVid.hidden = true;
@@ -142,9 +145,7 @@ function button(name) {
     scene.setSettings(settings);
     scene.resetPlayer();
     introVid.currentTime = 0;
-    introVid.hidden = false;
-    if (introVid.error) endIntro();
-    else play(introVid);
+    preIntroFrom = performance.now(); // the video itself starts after the fade and the text (see videos())
   } else if (name === 'light') {
     if (g.phase === 'calibrate') { recalibrate(); g = calibrated(g); } else g = toggleLight(g);
   } else if (name === 'click') g = click(g, scene.pick());
@@ -185,7 +186,9 @@ function frame(now) {
 function sync() {
   if (g.phase !== lastPhase) {
     $('idle').classList.remove('dim'); // after the end screen the already running loop just gets sharp again
-    if (g.phase === 'idle') { scene.resetPlayer(); idleLoop.start(); } else idleLoop.stop();
+    if (g.phase !== 'intro') preIntroFrom = 0;
+    if (g.phase === 'idle') { scene.resetPlayer(); idleLoop.start(); }
+    else if (!preIntroFrom) idleLoop.stop(); // during the pre-intro the idle loop keeps running while it fades out
     if (g.phase !== 'intro' && !introVid.hidden) { introVid.pause(); introVid.hidden = true; }
     if (g.phase === 'won') startEnd();
     else if (!endVid.hidden) { endVid.pause(); endVid.hidden = true; }
@@ -214,7 +217,18 @@ function videos(now) {
   const s = settings; // live values, so the fades can be tuned from the admin page without a new game
   if (g.phase === 'idle' || (g.phase === 'won' && endDone)) idleLoop.tick(s.idleCrossfadeSeconds);
   let black = 0;
-  if (g.phase === 'intro') {
+  if (g.phase === 'intro' && preIntroFrom) {
+    const t = (now - preIntroFrom) / 1000;
+    black = Math.min(1, t / PRE_FADE);
+    for (const v of [$('idleA'), $('idleB')]) v.volume = Math.min(v.volume, Math.max(0, 1 - black)); // sound fades too
+    if (t >= PRE_FADE) idleLoop.stop();
+    if (t >= PRE_FADE + PRE_TEXT) {
+      preIntroFrom = 0;
+      introVid.hidden = false;
+      if (introVid.error) endIntro();
+      else play(introVid);
+    }
+  } else if (g.phase === 'intro') {
     const left = introVid.duration - introVid.currentTime;
     black = s.introVideoFadeSeconds > 0 && left >= 0 ? 1 - left / s.introVideoFadeSeconds : 0;
   } else if (sceneFadeFrom) {
@@ -233,21 +247,21 @@ function overlays(now) {
   const phase = g?.phase ?? 'idle';
   const allPlaced = g?.gifts.every(Boolean);
   const [msg, sub] = {
-    idle: ['', !phone ? 'Scanne den QR-Code mit dem Handy.' // the idle video carries the pitch
-      : ownPhones() ? 'Scanne den QR-Code – oder drück START auf deinem Handy.' : 'Drück START auf dem Handy.'],
-    intro: ['', ''],
-    calibrate: ['', 'Zeig mit dem Handy aufs Kreuz und schalte die Taschenlampe ein'],
-    play: ['', hot ? (hot.type === 'fireplace' ? '🔥 Drück KLICK – ab durch den Kamin!' : '🎁 Drück KLICK – Geschenk ablegen!')
-      : g?.hint === 'gifts' ? 'Erst alle Geschenke ablegen!'
-      : allPlaced ? 'Alle Geschenke liegen! Zurück zum leuchtenden Kamin: anleuchten und KLICK drücken.'
-      : 'Psst, alle schlafen! Leuchte die goldenen Markierungen am Baum an und drück KLICK.'],
-    warning: ['*knarz* …', ''],
-    rescued: ['Ist da jemand? … Hab mich wohl getäuscht.', ''],
-    caught: ['Erwischt! Alle sind wach.', ''],
-    timeout: ['Zeit abgelaufen!', ''],
+    idle: ['', !phone ? 'Scan the QR code with your phone.' // the idle video carries the pitch
+      : ownPhones() ? 'Scan the QR code – or press START on your phone.' : 'Press START on the phone.'],
+    intro: preIntroFrom && now - preIntroFrom >= PRE_FADE * 1000 ? ['Get ready, Santa!', 'Your mission starts now 🎅'] : ['', ''],
+    calibrate: ['', 'Point your phone at the cross and switch on the flashlight'],
+    play: ['', hot ? (hot.type === 'fireplace' ? '🔥 Press CLICK – up the chimney!' : '🎁 Press CLICK – drop the gift!')
+      : g?.hint === 'gifts' ? 'Place all the gifts first!'
+      : allPlaced ? 'All gifts delivered! Back to the glowing fireplace: shine your light on it and press CLICK.'
+      : 'Shh, everyone is asleep! Shine your light on the golden spots by the tree and press CLICK.'],
+    warning: ['*creak* …', ''],
+    rescued: ['Is someone there? … Must have been my imagination.', ''],
+    caught: ['Caught! Everyone is awake.', ''],
+    timeout: ['Time’s up!', ''],
     won: endDone ? ['Check your phone!', 'Santa has sent you a message.'] : ['', ''],
-    call: callAnswered ? ['Santa ist dran …', 'Auflegen, um weiterzuspielen']
-      : ['Santa ruft an!', 'Geh ran – und leg danach auf, um weiterzuspielen'],
+    call: callAnswered ? ['Santa is on the line …', 'Hang up to keep playing']
+      : ['Santa is calling!', 'Answer – then hang up to keep playing'],
   }[phase];
   text('msg', msg);
   text('sub', sub);
@@ -270,7 +284,7 @@ function overlays(now) {
     $('noise').className = label;
     $('noiseFill').style.width = `${level * 100}%`;
   }
-  const status = replaced ? 'Diese TV-Seite ist jetzt in einem anderen Fenster aktiv.' : !phone && phase !== 'idle' ? 'Handy getrennt' : '';
+  const status = replaced ? 'This TV page is now active in another window.' : !phone && phase !== 'idle' ? 'Phone disconnected' : '';
   text('status', status);
   show('status', !!status);
   // own phones: the QR is always up on idle (and on the end screen) so the next player can scan right away

@@ -4,8 +4,8 @@ const $ = (id) => document.getElementById(id);
 const sid = new URLSearchParams(location.search).get('s');
 const LIVE = new Set(['calibrate', 'play', 'warning', 'rescued']);
 const TEXT = {
-  intro: 'Gleich geht’s los …', caught: 'Erwischt!', timeout: 'Zeit abgelaufen!',
-  won: 'Geschafft! Schau auf den Fernseher 📺', // until Santa's message (= voucher) arrives
+  intro: 'Get ready – look at the TV! 📺', caught: 'Caught!', timeout: 'Time’s up!',
+  won: 'You did it! Look at the TV 📺', // until Santa's message (= voucher) arrives
 };
 
 let settings = { foldRatio: 0.6, foldSimulator: true, deviceMode: 'own' };
@@ -42,7 +42,7 @@ function onRealTap() {
   if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function' && !sensorAsked) {
     sensorAsked = true;
     DeviceOrientationEvent.requestPermission().then((r) => {
-      if (r !== 'granted') { $('sensorHint').textContent = 'Bewegungssensor nicht erlaubt – Seite neu laden und „Erlauben“ tippen'; $('sensorHint').hidden = false; }
+      if (r !== 'granted') { $('sensorHint').textContent = 'Motion access was denied – reload the page and tap “Allow”'; $('sensorHint').hidden = false; }
     }).catch(() => { sensorAsked = false; });
   }
   if (!audioUnlocked) {
@@ -69,8 +69,8 @@ function btn(name) {
 
 function connect() {
   if (document.hidden || ws?.readyState <= WebSocket.OPEN) return;
-  if (!sid) { dead = 'QR-Code neu scannen'; return render(); }
-  $('status').textContent = 'Verbinde …';
+  if (!sid) { dead = 'Please scan the QR code again'; return render(); }
+  $('status').textContent = 'Connecting …';
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?role=phone&s=${encodeURIComponent(sid)}&p=${encodeURIComponent(pid)}${fresh ? '&fresh=1' : ''}`);
   fresh = false; // only the very first connect after opening the page counts as a new scan
   ws.onopen = () => { $('status').textContent = ''; send({ t: 'fold', open }); };
@@ -80,13 +80,13 @@ function connect() {
     else if (m.t === 'voucher') { if (!voucher && !voucherSeen) buzz([200, 100, 200]); voucher = m.code; } // "new message"
     else if (m.t === 'giftLink') giftLink = new URL(m.url, location.origin).href; // server sends a path
     else if (m.t === 'version') { if (!version) version = m.v; else if (m.v !== version) reloadPending = true; }
-    else if (m.t === 'replaced') dead = 'Verbindung von anderem Handy übernommen';
-    else if (m.t === 'error') dead = 'QR-Code neu scannen';
+    else if (m.t === 'replaced') dead = 'Another phone has taken over';
+    else if (m.t === 'error') dead = 'Please scan the QR code again';
     render();
   };
   ws.onclose = () => {
     if (dead) return render();
-    $('status').textContent = 'Verbindung getrennt …';
+    $('status').textContent = 'Connection lost …';
     setTimeout(connect, 1000);
   };
 }
@@ -142,25 +142,25 @@ function render() {
   $('showQr').hidden = ownPhone(); // the QR is always on the TV in own-phone mode
   $('openGift').hidden = !ownPhone();
   $('unfoldHint').hidden = ownPhone();
-  $('notifText').textContent = ownPhone() ? 'Dein Geschenk ist da – tipp auf „Geschenk öffnen“!'
-    : 'Klapp dein Handy auf, um dein Geschenk zu empfangen!';
-  $('foldToggle').textContent = simOpen ? 'auf' : 'zu';
+  $('notifText').textContent = ownPhone() ? 'Your gift is here – tap “Open gift”!'
+    : 'Unfold your phone to receive your gift!';
+  $('foldToggle').textContent = simOpen ? 'open' : 'closed';
   syncCall();
   const p = state.phase;
   let view = null, msg = '';
   if (dead) msg = dead;
   else if (call === 'ringing' || call === 'talking') {
     view = 'call';
-    $('callInfo').textContent = call === 'ringing' ? 'ruft an …' : mmss(Date.now() - callStart);
+    $('callInfo').textContent = call === 'ringing' ? 'calling …' : mmss(Date.now() - callStart);
     $('answer').hidden = call !== 'ringing';
     $('hangup').hidden = call !== 'talking';
   }
   else if (p === 'call') msg = '…';
-  else if (open) msg = voucher ? '' : 'Noch kein Geschenk! Zuklappen und Mission beenden.';
+  else if (open) msg = voucher ? '' : 'No gift yet! Fold your phone and finish the mission.';
   else if (voucher && voucherSeen) view = 'newGame';
   else if (voucher) view = 'message';
   else if (p === 'idle') view = 'idle';
-  else if (p === 'calibrate') { view = 'calib'; msg = 'Zeig mit dem Handy aufs Kreuz'; }
+  else if (p === 'calibrate') { view = 'calib'; msg = 'Point your phone at the cross'; }
   else if (LIVE.has(p)) view = 'play';
   else msg = TEXT[p] ?? '';
   $('voucher').hidden = !(open && voucher && !dead);
@@ -177,7 +177,7 @@ function render() {
   if (view !== 'play' && padId !== null) resetPad();
   $('lamp').classList.toggle('on', !!state.light);
   $('klick').classList.toggle('hot', !!state.hot); // something clickable is under the TV cursor
-  $('lampLabel').textContent = state.light ? 'Lampe aus' : 'Lampe an';
+  $('lampLabel').textContent = state.light ? 'Light off' : 'Light on';
 }
 
 for (const b of document.querySelectorAll('[data-btn]')) {
@@ -251,15 +251,15 @@ $('openGift').addEventListener('pointerdown', (e) => { e.preventDefault(); giftO
 // share sheet, which must be opened straight from a tap — hence two buttons instead of one
 $('makeLink').addEventListener('click', () => {
   $('makeLink').disabled = true;
-  $('makeLink').textContent = 'Erstelle Link …';
+  $('makeLink').textContent = 'Creating link …';
   send({ t: 'gift', message: $('friendMsg').value });
-  setTimeout(() => { $('makeLink').disabled = false; $('makeLink').textContent = 'Geschenk-Link erstellen'; }, 4000);
+  setTimeout(() => { $('makeLink').disabled = false; $('makeLink').textContent = 'Create gift link'; }, 4000);
 });
 $('shareLink').addEventListener('click', async () => {
   const msg = $('friendMsg').value.trim();
-  const text = (msg ? msg + '\n\n' : '') + 'Ich hab dir ein kleines vorweihnachtliches Geschenk geschickt 🎁';
-  if (navigator.share) return navigator.share({ title: 'Ein Geschenk für dich 🎁', text, url: giftLink }).catch(() => {});
-  try { await navigator.clipboard.writeText(giftLink); $('friendInfo').textContent = 'Link kopiert – jetzt einfach verschicken!'; }
+  const text = (msg ? msg + '\n\n' : '') + 'I sent you a little pre-Christmas gift 🎁';
+  if (navigator.share) return navigator.share({ title: 'A gift for you 🎁', text, url: giftLink }).catch(() => {});
+  try { await navigator.clipboard.writeText(giftLink); $('friendInfo').textContent = 'Link copied – now just send it!'; }
   catch { $('friendInfo').textContent = giftLink; } // last resort: show it to copy by hand
 });
 addEventListener('resize', updateFold);

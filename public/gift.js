@@ -5,7 +5,7 @@ const KEY = 'santaGift:' + token; // the code stays visible on the device that o
 
 function show(code) {
   $('box').classList.add('open');
-  $('title').textContent = 'Frohe Weihnachten!';
+  $('title').textContent = 'Merry Christmas!';
   $('code').textContent = code;
   $('result').hidden = false;
   $('open').hidden = true;
@@ -20,9 +20,9 @@ const gift = r?.ok ? await r.json() : null;
 if (gift?.message) { $('message').textContent = gift.message; $('note').hidden = false; }
 
 if (saved) show(saved);
-else if (!r) fail('Gerade keine Verbindung – bitte gleich nochmal versuchen.');
-else if (!gift) fail('Dieser Geschenk-Link ist leider ungültig.');
-else if (gift.redeemed) fail('Dieses Geschenk wurde schon geöffnet.');
+else if (!r) fail('No connection right now – please try again in a moment.');
+else if (!gift) fail('Sorry, this gift link is not valid.');
+else if (gift.redeemed) fail('This gift has already been opened.');
 else $('open').hidden = false;
 
 $('open').addEventListener('click', async () => {
@@ -33,7 +33,7 @@ $('open').addEventListener('click', async () => {
     try { localStorage.setItem(KEY, code); } catch {}
     return show(code);
   }
-  if (res?.status === 410) return fail('Dieses Geschenk wurde schon geöffnet.');
+  if (res?.status === 410) return fail('This gift has already been opened.');
   $('open').disabled = false;
-  $('info').textContent = 'Das hat nicht geklappt – bitte nochmal tippen.';
+  $('info').textContent = 'That didn’t work – please tap again.';
 });
