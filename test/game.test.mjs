@@ -117,30 +117,36 @@ test('functions do not mutate input; newGameRequested -> idle', () => {
   assert.equal(newGameRequested(g).phase, 'idle');
 });
 
-const calling = (after = 10) => calibrated({ ...start(newGame({ ...DEFAULTS, callAfterSeconds: after, tutorial: false })), phase: 'calibrate' });
+const calling = (after = 3) => calibrated({ ...start(newGame({ ...DEFAULTS, callAfterSeconds: after, tutorial: false })), phase: 'calibrate' });
+const placeAll = (g) => g.gifts.reduce((acc, _, i) => click(acc, { type: 'marker', index: i }), g);
 
-test('santa calls after callAfterSeconds of play and the game freezes', () => {
-  let g = run(calling(10), 9.5, still);
+test('santa calls callAfterSeconds after the last gift is placed, and the game freezes', () => {
+  let g = run(calling(3), 20, still);
+  assert.equal(g.phase, 'play', 'no call while gifts are still missing');
+  g = click(g, { type: 'marker', index: 0 });
+  g = run(g, 10, still);
+  assert.equal(g.phase, 'play', 'not after the first gift');
+  g = placeAll(g);
+  g = run(g, 2.5, still);
   assert.equal(g.phase, 'play');
-  g = run(g, 1, still);
+  g = run(g, 0.6, still);
   assert.equal(g.phase, 'call');
   const frozen = { timeLeft: g.timeLeft, noise: g.noise };
   g = run(g, 30, fast);
   assert.equal(g.phase, 'call');
   assert.equal(g.timeLeft, frozen.timeLeft);
   assert.equal(g.noise, frozen.noise);
-  assert.equal(click(g, { type: 'marker', index: 0 }).gifts[0], false);
+  assert.equal(click(g, { type: 'fireplace' }).phase, 'call', 'no clicking while on the phone');
 });
 
 test('hangUp resumes play with the same state, and santa calls only once', () => {
-  let g = run(calling(10), 10.5, still);
-  g = click({ ...g, phase: 'play' }, { type: 'marker', index: 0 }); // a gift placed before the call
-  g = { ...g, phase: 'call' };
+  let g = run(placeAll(calling(3)), 3.1, still);
+  assert.equal(g.phase, 'call');
   const before = g.timeLeft;
   g = hangUp(g);
   assert.equal(g.phase, 'play');
   assert.equal(g.timeLeft, before);
-  assert.equal(g.gifts[0], true);
+  assert.ok(g.gifts.every(Boolean));
   assert.equal(g.light, true);
   g = run(g, 20, still);
   assert.notEqual(g.phase, 'call');
@@ -148,8 +154,8 @@ test('hangUp resumes play with the same state, and santa calls only once', () =>
 });
 
 test('callAfterSeconds 0 disables the call; a new game calls again', () => {
-  assert.equal(run(calling(0), 30, still).phase, 'play');
-  const after = hangUp(run(calling(10), 10.5, still));
+  assert.equal(run(placeAll(calling(0)), 10, still).phase, 'play');
+  const after = hangUp(run(placeAll(calling(3)), 3.1, still));
   assert.equal(start(after).called, false);
 });
 

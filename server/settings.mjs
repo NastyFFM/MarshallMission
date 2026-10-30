@@ -33,7 +33,7 @@ export const DEFAULTS = {
   introVideoFadeSeconds: 1,
   introSceneFadeSeconds: 1,
   muted: false,
-  callAfterSeconds: 10,
+  callAfterSeconds: 3, // Santa calls this long after the last gift is placed (0 = no call)
   tutorial: true, // short turn / walk / glow tutorial after switching on the light
   endMessageAtSeconds: 8,
 };

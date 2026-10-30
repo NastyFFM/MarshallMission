@@ -274,7 +274,7 @@ function overlays(now) {
   const [msg, sub] = {
     idle: ['', !phone ? 'Scan the QR code with your phone.' // the idle video carries the pitch
       : ownPhones() ? 'Scan the QR code – or press START on your phone.' : 'Press START on the phone.'],
-    intro: preIntroFrom && now - preIntroFrom >= PRE_FADE * 1000 ? ['Get ready, Santa!', 'Your mission starts now 🎅'] : ['', ''],
+    intro: preIntroFrom && now - preIntroFrom >= PRE_FADE * 1000 ? ['Get ready, Santa’s little helper!', 'Your mission starts now 🎅'] : ['', ''],
     calibrate: ['', 'Point your phone at the cross and switch on the flashlight'],
     tutorial: [
       ['1/3 · Look around', 'Point your flashlight at the left or right edge of the screen to turn.'],

@@ -28,6 +28,6 @@
   "introVideoFadeSeconds": 1,
   "introSceneFadeSeconds": 1,
   "muted": false,
-  "callAfterSeconds": 20,
+  "callAfterSeconds": 3,
   "endMessageAtSeconds": 8
 }

@@ -17,7 +17,7 @@ const FIELDS = [
   ['beaconRadius', 'Leuchtpunkte Radius (m)'], ['beaconIntensity', 'Leuchtpunkte Helligkeit (0–50)'],
   ['idleCrossfadeSeconds', 'Idle-Loop Überblendung (s)'], ['introVideoFadeSeconds', 'Intro-Film Blende auf Schwarz (s)'],
   ['introSceneFadeSeconds', 'Blende Schwarz → 3D (s)'], ['muted', 'Ton aus (TV)'],
-  ['callAfterSeconds', 'Santa ruft an nach (s Spielzeit, 0 = aus)'], ['tutorial', 'Tutorial am Anfang (Drehen, Laufen, Blinken)'],
+  ['callAfterSeconds', 'Santa ruft an: s nach dem letzten Geschenk (0 = aus)'], ['tutorial', 'Tutorial am Anfang (Drehen, Laufen, Blinken)'],
   ['endMessageAtSeconds', 'End-Film: Nachricht aufs Handy bei (s)'],
 ];
 const $ = (id) => document.getElementById(id);
