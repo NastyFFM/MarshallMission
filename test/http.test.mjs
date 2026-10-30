@@ -1,10 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { resolveStatic, handleApi, parseRange } from '../server/http.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import { resolveStatic, handleApi, parseRange, folderVersion } from '../server/http.mjs';
 import { DEFAULTS } from '../server/settings.mjs';
 
 const root = path.resolve('public');
+
+test('folderVersion changes when a file in the folder changes', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sm-ver-'));
+  fs.writeFileSync(path.join(dir, 'a.js'), '1');
+  fs.utimesSync(path.join(dir, 'a.js'), 1000, 1000);
+  const v1 = folderVersion(dir);
+  assert.equal(folderVersion(dir), v1);
+  fs.writeFileSync(path.join(dir, 'b.js'), '2');
+  assert.notEqual(folderVersion(dir), v1);
+  fs.rmSync(dir, { recursive: true });
+});
 
 test('parseRange handles video byte ranges', () => {
   assert.deepEqual(parseRange('bytes=0-', 100), { start: 0, end: 99 });

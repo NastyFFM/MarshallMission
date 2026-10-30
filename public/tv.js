@@ -16,6 +16,7 @@ let ws, replaced = false, phone = false, settings = null, g = null, scene = null
 let lastInputAt = 0, input = { yaw: 0, pitch: 0, jx: 0, jy: 0 }, calib = { yaw: 0, pitch: 0 };
 const aim = { x: 0, y: 0 };
 let sessionId = '', publicUrl = location.origin, qrUntil = 0, sentState = '', lastPhase = null, wonSent = false;
+let version = '', reloadPending = false;
 try { sessionId = localStorage.getItem(KEY) || ''; } catch {}
 
 const idleLoop = createIdleLoop($('idleA'), $('idleB'));
@@ -99,6 +100,10 @@ function handle(m) {
       sentState = '';
       break;
     case 'replaced': replaced = true; break;
+    case 'version': // the front-end changed on the server: reload, but only when nobody is playing (see frame)
+      if (!version) version = m.v;
+      else if (m.v !== version) reloadPending = true;
+      break;
     case 'input':
       lastInputAt = performance.now();
       if ([m.yaw, m.pitch, m.jx, m.jy].every(Number.isFinite)) input = { yaw: m.yaw, pitch: m.pitch, jx: clamp1(m.jx), jy: clamp1(m.jy) };
@@ -154,6 +159,7 @@ function frame(now) {
     if (!covered) scene.render(); // a fullscreen video covers the scene otherwise
   }
   overlays(now);
+  if (reloadPending && (!g || g.phase === 'idle')) return location.reload();
   requestAnimationFrame(frame);
 }
 

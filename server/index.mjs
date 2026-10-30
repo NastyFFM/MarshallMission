@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { createHub } from './hub.mjs';
 import { loadSettings, saveSettings } from './settings.mjs';
-import { resolveStatic, handleApi, parseRange } from './http.mjs';
+import { resolveStatic, handleApi, parseRange, folderVersion } from './http.mjs';
 import { ensureCert, lanIp } from '../scripts/cert.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -104,7 +104,21 @@ server.on('upgrade', (req, socket, head) => {
     ws.on('message', (d) => conn.message(d.toString()));
     ws.on('close', () => conn.leave());
     ws.on('error', () => {});
+    ws.send(JSON.stringify({ t: 'version', v: version }));
   });
+});
+
+// Update pages that are already open: tell every client when public/ changes; TV and phone reload once idle.
+let version = folderVersion(PUBLIC), versionTimer = null;
+fs.watch(PUBLIC, () => {
+  clearTimeout(versionTimer);
+  versionTimer = setTimeout(() => {
+    const v = folderVersion(PUBLIC);
+    if (v === version) return;
+    version = v;
+    const msg = JSON.stringify({ t: 'version', v });
+    for (const c of wss.clients) if (c.readyState === c.OPEN) c.send(msg);
+  }, 300); // editors write files in bursts
 });
 
 server.listen(PORT, () => console.log(`Santa Mission on ${publicUrl}`));

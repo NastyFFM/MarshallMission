@@ -12,6 +12,7 @@ let settings = { foldRatio: 0.6, foldSimulator: true };
 let state = { phase: 'idle', light: false };
 let voucher = null, simOpen = false, open = false, dead = null;
 let ws = null, orient = null, jx = 0, jy = 0, lastSent = 0;
+let version = '', reloadPending = false; // new front-end on the server → reload on the START screen
 // voucherSeen: customer has unfolded and seen the code; survives reload (sessionStorage, keyed by session)
 const SEEN_KEY = `voucherSeen:${sid}`;
 let voucherSeen = false;
@@ -44,6 +45,7 @@ function connect() {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (m.t === 'state') state = m;
     else if (m.t === 'voucher') { if (!voucher && !voucherSeen) buzz([200, 100, 200]); voucher = m.code; } // "new message"
+    else if (m.t === 'version') { if (!version) version = m.v; else if (m.v !== version) reloadPending = true; }
     else if (m.t === 'replaced') dead = 'Verbindung von anderem Handy übernommen';
     else if (m.t === 'error') dead = 'QR-Code neu scannen';
     render();
@@ -125,6 +127,7 @@ function render() {
   $('code').textContent = voucher ?? '';
   $('msg').hidden = !$('voucher').hidden;
   $('msg').textContent = msg;
+  if (reloadPending && view === 'idle' && !open) return location.reload();
   for (const v of ['idle', 'calib', 'play', 'newGame', 'call', 'message']) $(v).hidden = v !== view;
   if (open && voucher && !dead && !voucherSeen) setSeen(true);
   if (view !== 'play' && padId !== null) resetPad();

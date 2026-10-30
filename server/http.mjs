@@ -1,8 +1,15 @@
 import path from 'node:path';
+import fs from 'node:fs';
 import { timingSafeEqual } from 'node:crypto';
 import { sanitize } from './settings.mjs';
 
 const PAGES = { '/': 'tv.html', '/control': 'control.html', '/admin': 'admin.html' };
+
+// Version of the front-end = newest file change in the (flat) public folder. Pages reload when it changes.
+export function folderVersion(dir) {
+  const files = fs.readdirSync(dir);
+  return `${files.length}-${Math.max(0, ...files.map((f) => fs.statSync(path.join(dir, f)).mtimeMs))}`;
+}
 
 export function resolveStatic(urlPath, root) {
   let p;
