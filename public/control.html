@@ -50,8 +50,10 @@
 
 <section id="controls">
   <div id="idle" class="view" hidden>
-    <p class="volume">🔊 Turn up the volume – on the TV/PC and on your phone</p>
-    <button data-btn="start" class="primary">START</button>
+    <p class="volume" id="volume">🔊 Turn up the volume – on the TV/PC and on your phone</p>
+    <!-- phone audio mode: one tap turns the sound on (phones only allow sound after a tap), then START -->
+    <button id="soundOn" class="primary" hidden>🔊 Turn on sound</button>
+    <button data-btn="start" class="primary" id="start">START</button>
     <button data-btn="showQr" id="showQr">Show QR</button>
   </div>
   <div id="calib" class="view" hidden>

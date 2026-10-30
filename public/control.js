@@ -2,6 +2,7 @@ import { isOpen } from './fold.js';
 import { preload } from './preload.js';
 
 const $ = (id) => document.getElementById(id);
+const text = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
 const sid = new URLSearchParams(location.search).get('s');
 const LIVE = new Set(['calibrate', 'tutorial', 'play', 'warning', 'rescued']);
 const TEXT = {
@@ -123,7 +124,10 @@ ring.loop = chime.loop = true;
 const film = new Audio();
 const FILMS = ['IdleLoop', 'GameIntro', 'End'];
 let filmUrl = (f) => `/assets/${f}.m4a`; // after preloading: the .m4a's blob URL, or the .mp4
-function syncFilm({ file, time }) {
+let lastAv = null, soundOn = false; // soundOn: the player confirmed sound in phone audio mode (once per page load)
+function syncFilm(av) {
+  lastAv = av;
+  const { file, time } = av;
   if (!file) return film.pause();
   const src = filmUrl(file);
   if (film.dataset.file !== file) { film.dataset.file = file; film.src = src; }
@@ -218,6 +222,10 @@ function render() {
   $('msg').textContent = msg;
   if (reloadPending && view === 'idle' && !open) return location.reload();
   for (const v of ['idle', 'calib', 'play', 'newGame', 'call', 'message']) $(v).hidden = v !== view;
+  const askSound = !!state.phoneAudio && !soundOn;
+  $('soundOn').hidden = !askSound;
+  $('start').hidden = askSound;
+  text('volume', state.phoneAudio ? '🔊 The sound plays on your phone – turn the volume up' : '🔊 Turn up the volume – on the TV/PC and on your phone');
   syncChime(view === 'message');
   if (open && voucher && !dead && !voucherSeen) setSeen(true);
   if (view !== 'play' && padId !== null) resetPad();
@@ -300,6 +308,12 @@ $('mail').addEventListener('submit', (e) => {
   $('mailInfo').textContent = '';
   send({ t: 'mail', email: $('email').value.trim() });
   setTimeout(() => { if (mailing) { mailing = false; $('mailInfo').textContent = 'No answer – please try again.'; render(); } }, 15000);
+  render();
+});
+// a real tap (click): the sound unlock in onRealTap runs first, then the film's sound starts right here
+$('soundOn').addEventListener('click', () => {
+  soundOn = true;
+  if (lastAv) syncFilm(lastAv);
   render();
 });
 addEventListener('resize', updateFold);

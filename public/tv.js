@@ -275,8 +275,8 @@ function sync() {
   const tutStep = g.phase === 'tutorial' ? g.tut.step : 0;
   if (tutStep > lastTutStep && TUT_CHEERS[tutStep]) cheerFor(...TUT_CHEERS[tutStep], 2000);
   lastTutStep = tutStep;
-  const key = JSON.stringify([g.phase, g.light, g.gifts, g.hint, !!hot]);
-  if (key !== sentState && send({ t: 'state', phase: g.phase, light: g.light, gifts: g.gifts, hint: g.hint, hot: !!hot })) sentState = key;
+  const key = JSON.stringify([g.phase, g.light, g.gifts, g.hint, !!hot, phoneAudio()]);
+  if (key !== sentState && send({ t: 'state', phase: g.phase, light: g.light, gifts: g.gifts, hint: g.hint, hot: !!hot, phoneAudio: phoneAudio() })) sentState = key;
 }
 
 // Phone audio mode: tell the phone which film runs and where, so it plays the matching <Film>.m4a in sync.
