@@ -1,4 +1,4 @@
-import { newGame, start, introDone, calibrated, toggleLight, newGameRequested, step, click } from './game.js';
+import { newGame, start, introDone, calibrated, toggleLight, newGameRequested, step, click, hangUp } from './game.js';
 import { aimToScreen, turnRate } from './aim.js';
 import { createScene } from './scene.js';
 import { play, soundBlocked, setMuted, createIdleLoop } from './video.js';
@@ -8,6 +8,7 @@ const ACTIVE = new Set(['play', 'warning', 'rescued']);
 const DARK = new Set(['idle', 'intro', 'calibrate']);
 const KEY = 'santa.tv.session';
 const SMOOTH = 0.5; // per 60 fps frame
+const CALL_DIM = 0.75; // how dark the frozen scene gets during Santa's call
 const DEV = new URLSearchParams(location.search).has('dev');
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 
@@ -92,8 +93,13 @@ function handle(m) {
   }
 }
 
+let callAnswered = false;
 function button(name) {
-  if (name === 'start') {
+  // during Santa's call the game is frozen: only the call buttons, a reset and the QR work
+  if (g.phase === 'call' && !['answer', 'hangUp', 'newGame', 'showQr'].includes(name)) return;
+  if (name === 'answer') callAnswered = true;
+  else if (name === 'hangUp') g = hangUp(g);
+  else if (name === 'start') {
     g = start(newGame(settings));
     scene.setSettings(settings);
     scene.resetPlayer();
@@ -120,7 +126,7 @@ function frame(now) {
   if (g) {
     if (keys.size) keyboardInput(dt);
     const s = g.settings, live = ACTIVE.has(g.phase) && phone;
-    const raw = aimToScreen(input, calib, s), a = 1 - Math.pow(1 - SMOOTH, dt * 60);
+    const raw = aimToScreen(input, calib, s), a = g.phase === 'call' ? 0 : 1 - Math.pow(1 - SMOOTH, dt * 60); // call: light frozen
     aim.x += (raw.x - aim.x) * a;
     aim.y += (raw.y - aim.y) * a;
     if (performance.now() - lastInputAt > 300) input.jx = input.jy = 0;
@@ -141,6 +147,7 @@ function sync() {
     if (g.phase === 'idle') { scene.resetPlayer(); idleLoop.start(); } else idleLoop.stop();
     if (g.phase !== 'intro' && !introVid.hidden) { introVid.pause(); introVid.hidden = true; }
     wonPending = g.phase === 'won';
+    if (g.phase === 'call') callAnswered = false;
     scene.showFamily(g.phase === 'rescued');
     lastPhase = g.phase;
   }
@@ -164,6 +171,7 @@ function videos(now) {
     black = s.introSceneFadeSeconds > 0 ? 1 - (now - sceneFadeFrom) / 1000 / s.introSceneFadeSeconds : 0;
     if (black <= 0) sceneFadeFrom = 0;
   }
+  if (g.phase === 'call') black = Math.max(black, Math.min(CALL_DIM, g.phaseTime / 0.4 * CALL_DIM)); // quick dim in
   const v = String(Math.max(0, Math.min(1, black)));
   if ($('black').style.opacity !== v) $('black').style.opacity = v;
 }
@@ -184,6 +192,8 @@ function overlays(now) {
     caught: ['Erwischt! Alle sind wach.', ''],
     timeout: ['Zeit abgelaufen!', ''],
     won: ['Geschafft! Klapp dein Handy auf.', ''],
+    call: callAnswered ? ['Santa ist dran …', 'Auflegen, um weiterzuspielen']
+      : ['Santa ruft an!', 'Geh ran – und leg danach auf, um weiterzuspielen'],
   }[phase];
   text('msg', msg);
   text('sub', sub);
@@ -192,8 +202,9 @@ function overlays(now) {
   const dotOn = ACTIVE.has(phase) && !g.light;
   show('dot', dotOn);
   if (dotOn) $('dot').style.transform = `translate(${(aim.x + 1) / 2 * innerWidth}px, ${(1 - aim.y) / 2 * innerHeight}px)`;
-  show('hud', ACTIVE.has(phase));
-  if (ACTIVE.has(phase)) {
+  const hud = ACTIVE.has(phase) || phase === 'call'; // frozen HUD stays visible during the call
+  show('hud', hud);
+  if (hud) {
     const level = Math.min(1, g.noise / g.settings.noiseThreshold);
     const label = level < 0.4 ? 'LOW' : level < 0.75 ? 'MID' : 'HIGH';
     text('time', `${Math.max(0, Math.ceil(g.timeLeft))} s`);
@@ -211,7 +222,7 @@ function overlays(now) {
 // ponytail: dev aid. Fakes the phone from the console (santa.send({t:'btn',name:'start'})), or with /?dev the keyboard:
 // WASD = joystick, arrows = aim, Space = KLICK, L = light, Enter = start, N = newGame, R = recalibrate, Q = showQr.
 window.santa = { send: handle, get game() { return g; }, get scene() { return scene; } };
-const keys = new Set(), BTN = { ' ': 'click', l: 'light', Enter: 'start', n: 'newGame', r: 'recalibrate', q: 'showQr' };
+const keys = new Set(), BTN = { ' ': 'click', l: 'light', Enter: 'start', n: 'newGame', r: 'recalibrate', q: 'showQr', a: 'answer', h: 'hangUp' };
 const keyName = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
 if (DEV) addEventListener('keydown', (e) => {
   if (!phone) handle({ t: 'phone', connected: true });

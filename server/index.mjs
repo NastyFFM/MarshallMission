@@ -16,7 +16,7 @@ const SETTINGS_FILE = path.join(ROOT, 'data', 'settings.json');
 const PORT = Number(process.env.PORT) || 8443;
 const useHttps = process.env.HTTPS === '1';
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp4': 'video/mp4' };
+  '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp4': 'video/mp4', '.m4a': 'audio/mp4' };
 const MAX_BODY = 16 * 1024;
 
 let settings = loadSettings(SETTINGS_FILE);

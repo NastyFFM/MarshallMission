@@ -61,12 +61,59 @@ function updateFold() {
   render();
 }
 
+// Santa's call: the TV switches to phase 'call'; the phone rings, the player answers (Santa's voice plays) and hangs up.
+// call: null | 'ringing' | 'talking' | 'ended' ('ended' until the TV has left the call, so it doesn't ring again)
+const ring = new Audio('/assets/PhoneRinging.m4a'), voice = new Audio('/assets/PhoneCallSanta.m4a');
+ring.loop = true;
+let call = null, callStart = 0, vibrate = null, ticker = null;
+const buzz = (p) => { if (navigator.userActivation?.hasBeenActive ?? true) navigator.vibrate?.(p); }; // Chrome blocks it before a real tap
+function silence() {
+  ring.pause(); voice.pause();
+  clearInterval(vibrate); clearInterval(ticker);
+  buzz(0);
+}
+function syncCall() {
+  if (state.phase !== 'call') { if (call) { silence(); call = null; } return; }
+  if (call) return;
+  call = 'ringing';
+  ring.currentTime = 0;
+  ring.play().catch(() => {}); // the earlier START tap counts as user activation, so this normally plays
+  buzz([800, 400]);
+  vibrate = setInterval(() => buzz([800, 400]), 1200);
+}
+$('answer').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (call !== 'ringing') return;
+  silence();
+  call = 'talking';
+  voice.currentTime = 0;
+  voice.play().catch(() => {});
+  callStart = Date.now();
+  ticker = setInterval(render, 500);
+  btn('answer');
+});
+$('hangup').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  silence();
+  call = 'ended';
+  btn('hangUp');
+});
+const mmss = (ms) => { const s = Math.floor(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+
 function render() {
   $('foldToggle').hidden = !settings.foldSimulator;
   $('foldToggle').textContent = simOpen ? 'auf' : 'zu';
+  syncCall();
   const p = state.phase;
   let view = null, msg = '';
   if (dead) msg = dead;
+  else if (call === 'ringing' || call === 'talking') {
+    view = 'call';
+    $('callInfo').textContent = call === 'ringing' ? 'ruft an …' : mmss(Date.now() - callStart);
+    $('answer').hidden = call !== 'ringing';
+    $('hangup').hidden = call !== 'talking';
+  }
+  else if (p === 'call') msg = '…';
   else if (open) msg = voucher ? '' : 'Noch kein Geschenk! Zuklappen und Mission beenden.';
   else if (voucher && voucherSeen) view = 'newGame';
   else if (voucher) msg = TEXT.won;
@@ -78,7 +125,7 @@ function render() {
   $('code').textContent = voucher ?? '';
   $('msg').hidden = !$('voucher').hidden;
   $('msg').textContent = msg;
-  for (const v of ['idle', 'calib', 'play', 'newGame']) $(v).hidden = v !== view;
+  for (const v of ['idle', 'calib', 'play', 'newGame', 'call']) $(v).hidden = v !== view;
   if (open && voucher && !dead && !voucherSeen) setSeen(true);
   if (view !== 'play' && padId !== null) resetPad();
   $('lamp').classList.toggle('on', !!state.light);

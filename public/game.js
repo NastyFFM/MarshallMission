@@ -1,12 +1,14 @@
 // Pure game state machine. No DOM, no imports; settings are passed in.
 export function newGame(settings) {
   return { phase: 'idle', timeLeft: settings.totalSeconds, noise: 0, gifts: Array(settings.giftCount).fill(false),
-    light: false, phaseTime: 0, hint: null, settings };
+    light: false, phaseTime: 0, hint: null, played: 0, called: false, settings };
 }
 const go = (g, phase, extra = {}) => ({ ...g, ...extra, phase, phaseTime: 0 });
 
 export const start = (g) => go(g, 'intro', { timeLeft: g.settings.totalSeconds, noise: 0, light: false, hint: null,
-  gifts: Array(g.settings.giftCount).fill(false) });
+  played: 0, called: false, gifts: Array(g.settings.giftCount).fill(false) });
+// Santa's phone call: the game freezes in 'call' until the player hangs up on the phone
+export const hangUp = (g) => (g.phase === 'call' ? go(g, 'play') : g);
 export const introDone = (g) => (g.phase === 'intro' ? go(g, 'calibrate') : g); // the TV calls this when the intro video ends
 export const calibrated = (g) => (g.phase === 'calibrate' ? go(g, 'play', { light: true }) : { ...g, gifts: [...g.gifts] });
 export const toggleLight = (g) => ({ ...g, gifts: [...g.gifts], light: !g.light });
@@ -26,6 +28,8 @@ export function step(g, dt, { speed = 0, paused = false } = {}) {
       if (g.timeLeft <= 0) return go(g, 'timeout', { timeLeft: 0 });
       if (g.phase === 'rescued') return g.phaseTime >= s.rescueSeconds ? go(g, 'play') : g;
       if (g.phase === 'play') {
+        g.played += dt;
+        if (!g.called && s.callAfterSeconds > 0 && g.played >= s.callAfterSeconds) return go(g, 'call', { called: true });
         g.noise = Math.max(0, g.noise + (moving ? speed * s.noiseRise : 0) * dt - s.noiseFall * dt);
         return g.noise >= s.noiseThreshold ? go(g, 'warning') : g;
       }

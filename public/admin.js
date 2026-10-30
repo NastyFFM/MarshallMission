@@ -13,6 +13,7 @@ const FIELDS = [
   ['lampAngleDeg', 'Taschenlampe Größe (°, 5–60)'],
   ['idleCrossfadeSeconds', 'Idle-Loop Überblendung (s)'], ['introVideoFadeSeconds', 'Intro-Film Blende auf Schwarz (s)'],
   ['introSceneFadeSeconds', 'Blende Schwarz → 3D (s)'], ['muted', 'Ton aus (TV)'],
+  ['callAfterSeconds', 'Santa ruft an nach (s Spielzeit, 0 = aus)'],
 ];
 const MODES = [['joystick', 'Joystick dreht'], ['edge', 'Bildrand dreht'], ['both', 'Beides']];
 const $ = (id) => document.getElementById(id);

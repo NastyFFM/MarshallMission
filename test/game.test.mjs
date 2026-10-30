@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULTS as S } from '../server/settings.mjs';
-import { newGame, start, calibrated, toggleLight, step, click, newGameRequested, introDone } from '../public/game.js';
+import { DEFAULTS } from '../server/settings.mjs';
+import { newGame, start, calibrated, toggleLight, step, click, newGameRequested, introDone, hangUp } from '../public/game.js';
+
+const S = { ...DEFAULTS, callAfterSeconds: 0 }; // most tests run longer than the call trigger; the call has its own tests
 
 const run = (g, secs, inp, dt = 0.1) => { for (let t = 0; t < secs - 1e-9; t += dt) g = step(g, dt, inp); return g; };
 const playing = () => calibrated({ ...start(newGame(S)), phase: 'calibrate' });
@@ -113,4 +115,40 @@ test('functions do not mutate input; newGameRequested -> idle', () => {
   assert.equal(g.gifts[0], false);
   assert.equal(g2.gifts[0], true);
   assert.equal(newGameRequested(g).phase, 'idle');
+});
+
+const calling = (after = 10) => calibrated({ ...start(newGame({ ...DEFAULTS, callAfterSeconds: after })), phase: 'calibrate' });
+
+test('santa calls after callAfterSeconds of play and the game freezes', () => {
+  let g = run(calling(10), 9.5, still);
+  assert.equal(g.phase, 'play');
+  g = run(g, 1, still);
+  assert.equal(g.phase, 'call');
+  const frozen = { timeLeft: g.timeLeft, noise: g.noise };
+  g = run(g, 30, fast);
+  assert.equal(g.phase, 'call');
+  assert.equal(g.timeLeft, frozen.timeLeft);
+  assert.equal(g.noise, frozen.noise);
+  assert.equal(click(g, { type: 'marker', index: 0 }).gifts[0], false);
+});
+
+test('hangUp resumes play with the same state, and santa calls only once', () => {
+  let g = run(calling(10), 10.5, still);
+  g = click({ ...g, phase: 'play' }, { type: 'marker', index: 0 }); // a gift placed before the call
+  g = { ...g, phase: 'call' };
+  const before = g.timeLeft;
+  g = hangUp(g);
+  assert.equal(g.phase, 'play');
+  assert.equal(g.timeLeft, before);
+  assert.equal(g.gifts[0], true);
+  assert.equal(g.light, true);
+  g = run(g, 20, still);
+  assert.notEqual(g.phase, 'call');
+  assert.equal(hangUp(playing()).phase, 'play');
+});
+
+test('callAfterSeconds 0 disables the call; a new game calls again', () => {
+  assert.equal(run(calling(0), 30, still).phase, 'play');
+  const after = hangUp(run(calling(10), 10.5, still));
+  assert.equal(start(after).called, false);
 });
