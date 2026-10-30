@@ -278,7 +278,7 @@ function overlays(now) {
     calibrate: ['', 'Point your phone at the cross and switch on the flashlight'],
     tutorial: [
       ['1/3 · Look around', 'Point your flashlight at the left or right edge of the screen to turn.'],
-      ['2/3 · Walk', 'Push the slider up to walk forward, pull it down to walk back – try both!'],
+      ['2/3 · Walk', 'Push the slider up to walk forward – pull it down to walk back.'],
       ['3/3 · Follow the glow', 'Things you can use glow and light up their surroundings. Aim at them – when the cursor turns red, press CLICK.'],
     ][(g?.tut?.step ?? 1) - 1],
     play: ['', hot ? (hot.type === 'fireplace' ? '🔥 Press CLICK – up the chimney!' : '🎁 Press CLICK – drop the gift!')
