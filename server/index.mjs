@@ -1,6 +1,7 @@
 import http from 'node:http';
 import https from 'node:https';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
@@ -54,6 +55,13 @@ const send = (res, status, body, type, extra = {}) => {
   res.end(body);
 };
 const sendJson = (res, status, json, extra) => send(res, status, JSON.stringify(json), 'application/json', extra);
+// content hash per asset, computed once per file version (assets are ~10 MB, so a sync read takes a few ms)
+const hashes = new Map();
+function contentHash(file, st) {
+  const key = `${st.size}-${st.mtimeMs}`;
+  if (hashes.get(file)?.key !== key) hashes.set(file, { key, hash: createHash('sha1').update(fs.readFileSync(file)).digest('base64url').slice(0, 16) });
+  return hashes.get(file).hash;
+}
 
 function readBody(req, cb) {
   const chunks = [];
@@ -97,7 +105,7 @@ function onRequest(req, res) {
     // Range support: Safari won't play <video> without 206 responses
     // assets: kept by the browser ("no-cache" = store, but ask first); unchanged → 304 without the body.
     // Pages and scripts stay no-store so updates show up at once.
-    const v = asset && assetValidators(st);
+    const v = asset && assetValidators(st, contentHash(file, st));
     const head = { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Accept-Ranges': 'bytes',
       'Cache-Control': asset ? 'no-cache' : 'no-store', ...(v && { ETag: v.etag, 'Last-Modified': v.lastModified }) };
     if (v && notModified(req.headers, v)) { res.writeHead(304, head); return res.end(); }

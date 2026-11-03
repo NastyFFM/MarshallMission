@@ -114,6 +114,9 @@ test('asset validators: same file → same ETag; 304 only when the browser alrea
   assert.equal(v.etag, assetValidators({ ...st }).etag);
   assert.notEqual(v.etag, assetValidators({ ...st, size: 1235 }).etag, 'replaced file → new ETag');
   assert.notEqual(v.etag, assetValidators({ ...st, mtimeMs: st.mtimeMs + 1000 }).etag);
+  const h = assetValidators(st, 'abc');
+  assert.equal(h.etag, assetValidators({ ...st, mtimeMs: st.mtimeMs + 1000 }, 'abc').etag, 'redeploy (new mtime, same content) → same ETag');
+  assert.notEqual(h.etag, assetValidators(st, 'xyz').etag);
   assert.equal(notModified({ 'if-none-match': v.etag }, v), true);
   assert.equal(notModified({ 'if-none-match': `"other", ${v.etag}` }, v), true);
   assert.equal(notModified({ 'if-none-match': '"other"' }, v), false);

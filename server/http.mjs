@@ -22,9 +22,10 @@ export function resolveStatic(urlPath, root) {
 }
 
 // Assets (videos, sounds, models) stay in the browser cache; on a new visit it only asks whether they changed.
-// The ETag changes whenever a file is replaced (size or modification time), so new assets still come through.
-export function assetValidators(st) {
-  return { etag: `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`, lastModified: new Date(Math.floor(st.mtimeMs / 1000) * 1000).toUTCString() };
+// The ETag changes whenever a file is replaced, so new assets still come through. With a content hash it survives
+// a redeploy (which resets every file's modification time), so browsers don't download 50 MB again after each push.
+export function assetValidators(st, hash) {
+  return { etag: `"${st.size.toString(36)}-${hash ?? Math.floor(st.mtimeMs).toString(36)}"`, lastModified: new Date(Math.floor(st.mtimeMs / 1000) * 1000).toUTCString() };
 }
 export function notModified(headers, v) {
   const inm = headers['if-none-match'];
