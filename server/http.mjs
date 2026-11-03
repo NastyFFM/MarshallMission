@@ -61,11 +61,11 @@ export function publicOrigin(headers, ctx) {
 
 export function handleApi({ method, path: p, headers, body }, ctx) {
   if (p === '/api/info' && method === 'GET') return { status: 200, json: { publicUrl: publicOrigin(headers, ctx) } };
-  if (p === '/api/layout' && method === 'GET') return { status: 200, json: ctx.layout };
+  if (p === '/api/layout' && method === 'GET') return { status: 200, json: { ...ctx.layout, giftFiles: ctx.giftFiles ?? [] } }; // giftFiles: choices for the editor
   if (p === '/api/layout' && method === 'PUT') {
     if (!ctx.adminPassword) return { status: 503, json: { error: 'admin-disabled' } };
     if (!keyOk(headers['x-admin-key'], ctx.adminPassword)) return { status: 401, json: { error: 'unauthorized' } };
-    const l = sanitizeLayout(body, ctx.glbFiles);
+    const l = sanitizeLayout(body, ctx.glbFiles, ctx.giftFiles);
     ctx.saveLayout(l);
     return { status: 200, json: l };
   }

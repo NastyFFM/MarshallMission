@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { createHub } from './hub.mjs';
 import { loadSettings, saveSettings } from './settings.mjs';
-import { loadLayout, saveLayout, glbFilesIn } from './layout.mjs';
+import { loadLayout, saveLayout, glbFilesIn, giftFilesIn } from './layout.mjs';
 import { createMailer } from './mail.mjs';
 import { resolveStatic, handleApi, parseRange, folderVersion, assetValidators, notModified } from './http.mjs';
 import { ensureCert, lanIp } from '../scripts/cert.mjs';
@@ -40,8 +40,9 @@ const ctx = {
   get settings() { return settings; },
   // read from disk each time: small file, rarely fetched; new GLBs in assets/ and saves from another
   // server instance show up without a restart
-  get layout() { return loadLayout(LAYOUT_FILE, glbFilesIn(ASSETS)); },
+  get layout() { return loadLayout(LAYOUT_FILE, glbFilesIn(ASSETS), giftFilesIn(ASSETS)); },
   get glbFiles() { return glbFilesIn(ASSETS); },
+  get giftFiles() { return giftFilesIn(ASSETS); },
   adminPassword: process.env.ADMIN_PASSWORD || '',
   publicUrl,
   lanUrl,

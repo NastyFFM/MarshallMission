@@ -33,12 +33,11 @@ export function createScene(canvas, settings, layout) {
   }
 
   const markers = [], gifts = [];
-  layout.gifts.forEach((pos, i) => {
-    const target = { type: 'marker', index: i };
-    const m = makeMarker(), gift = makeGift();
-    m.position.set(pos[0], pos[1] + 0.01, pos[2]);
-    gift.position.set(pos[0], pos[1] + 0.15, pos[2]);
-    m.userData.target = gift.userData.target = target;
+  layout.gifts.forEach((spot, i) => {
+    const m = makeMarker(), gift = makeGift(spot);
+    m.position.set(spot.pos[0], spot.pos[1] + 0.01, spot.pos[2]);
+    gift.position.fromArray(spot.pos);
+    m.userData.target = { type: 'marker', index: i };
     gift.visible = false;
     markers.push(m);
     gifts.push(gift);
@@ -48,7 +47,7 @@ export function createScene(canvas, settings, layout) {
   placeFireplaceZone(fireplace, layout.fireplace);
   fireplace.userData.target = { type: 'fireplace' };
   scene.add(fireplace);
-  const targets = [...markers, ...gifts, fireplace];
+  const targets = [...markers, fireplace];
 
   // beacon lights: a pulsing glow around each active target that lights up the surroundings, so a spot hidden
   // behind a sofa still shows. Always in the scene (only intensity changes) to avoid shader recompiles.

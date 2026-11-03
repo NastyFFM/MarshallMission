@@ -25,10 +25,30 @@ export function makeMarker() {
   m.position.y = 0.01;
   return m;
 }
-export function makeGift() {
-  const g = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), new THREE.MeshLambertMaterial({ color: 0xc8202a }));
-  g.position.y = 0.15;
+// the gift that appears on a spot: the spot's model (assets/GLB/…), sized so its longest side is 30 cm × scale
+// and standing on the floor; a red box until it has loaded or if there is none
+const GIFT_SIZE = 0.3;
+export function makeGift(gift = {}) {
+  const g = new THREE.Group();
+  const box = new THREE.Mesh(new THREE.BoxGeometry(GIFT_SIZE, GIFT_SIZE, GIFT_SIZE), new THREE.MeshLambertMaterial({ color: 0xc8202a }));
+  box.position.y = GIFT_SIZE / 2;
+  g.add(box);
+  placeGift(g, gift);
+  if (gift.model) loadModel(gift.model).then((obj) => {
+    if (!obj) return;
+    const b = new THREE.Box3().setFromObject(obj), size = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+    const k = GIFT_SIZE / (Math.max(size.x, size.y, size.z) || 1);
+    obj.scale.setScalar(k);
+    obj.position.set(-c.x * k, -b.min.y * k, -c.z * k);
+    g.remove(box);
+    g.add(obj);
+    g.dispatchEvent({ type: 'loaded' });
+  });
   return g;
+}
+export function placeGift(g, gift) {
+  g.rotation.set(0, rad(gift.rotY ?? 0), 0);
+  g.scale.setScalar(gift.scale ?? 1);
 }
 
 // click zone in front of the fireplace (the fireplace itself is part of a model); a unit box scaled to `size`

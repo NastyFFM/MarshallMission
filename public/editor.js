@@ -56,14 +56,24 @@ fire.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,
 placeFireplaceZone(fire, layout.fireplace);
 add({ kind: 'fireplace', label: '🔥 Kamin-Klickzone', obj: fire, modes: ['translate', 'scale'] });
 
-function addGiftItem(pos) {
-  const obj = new THREE.Group();
-  const gift = makeGift();
-  gift.material.transparent = true;
-  gift.material.opacity = 0.6;
-  obj.add(makeMarker(), gift);
-  obj.position.fromArray(pos);
-  return add({ kind: 'gift', label: '', obj, modes: ['translate'] });
+// gift spot: the group carries position, turn and size of the gift model; the floor marker keeps its size
+function addGiftItem(spot) {
+  const obj = new THREE.Group(), marker = makeMarker();
+  marker.material.depthTest = false;
+  marker.renderOrder = 10;
+  obj.add(marker);
+  obj.position.fromArray(spot.pos);
+  obj.rotation.y = rad(spot.rotY ?? 0);
+  obj.scale.setScalar(spot.scale ?? 1);
+  const item = add({ kind: 'gift', label: '', obj, marker, modes: ['translate', 'rotate', 'scale'] });
+  setGiftModel(item, spot.model ?? null);
+  return item;
+}
+function setGiftModel(item, model) {
+  if (item.gift) item.obj.remove(item.gift);
+  item.model = model;
+  item.gift = makeGift({ model });
+  item.obj.add(item.gift);
 }
 layout.gifts.forEach(addGiftItem);
 
@@ -80,7 +90,7 @@ scene.add(rect);
 
 // helpers (spawn, gift spots, fireplace zone, area corners) are drawn on top of the models, so they stay
 // visible and clickable even inside a big room model
-for (const o of [...items.filter((i) => i.kind !== 'model').map((i) => i.obj), rect]) {
+for (const o of [...items.filter((i) => i.kind !== 'model' && i.kind !== 'gift').map((i) => i.obj), rect]) {
   o.traverse((m) => { if (m.material) { m.material.depthTest = false; m.renderOrder = 10; } });
 }
 
@@ -93,7 +103,10 @@ function sync() {
   }
   layout.spawn = { pos: spawn.position.toArray().map(r3), yaw: r3(deg(spawn.rotation.y)) };
   layout.fireplace = { pos: fire.position.toArray().map(r3), size: fire.scale.toArray().map(r3) };
-  layout.gifts = byKind('gift').map((i) => i.obj.position.toArray().map(r3));
+  layout.gifts = byKind('gift').map((i) => {
+    i.marker.scale.setScalar(1 / i.obj.scale.x);
+    return { pos: i.obj.position.toArray().map(r3), model: i.model, rotY: r3(deg(i.obj.rotation.y)), scale: r3(i.obj.scale.x) };
+  });
   for (const k of ['boundsMin', 'boundsMax']) byKind(k)[0].obj.position.y = 0;
   const a = byKind('boundsMin')[0].obj.position, b = byKind('boundsMax')[0].obj.position;
   layout.bounds = { min: [r3(Math.min(a.x, b.x)), r3(Math.min(a.z, b.z))], max: [r3(Math.max(a.x, b.x)), r3(Math.max(a.z, b.z))] };
@@ -107,7 +120,7 @@ function sync() {
 let selected = null, mode = 'translate';
 function listUI() {
   let n = 0;
-  for (const i of items) if (i.kind === 'gift') i.label = '🎁 Geschenk ' + ++n;
+  for (const i of items) if (i.kind === 'gift') i.label = '🎁 Geschenk ' + ++n + (i.model ? ' · ' + i.model.replace(/^GLB\/|\.glb$/gi, '') : '');
   $('list').replaceChildren(...items.map((i) => {
     const b = document.createElement('button');
     b.textContent = i.label;
@@ -162,7 +175,15 @@ function fieldsUI() {
   if (selected.modes.includes('rotate')) {
     row(selected.kind === 'spawn' ? 'Blickrichtung °' : 'Drehung Y °', numIn(deg(o.rotation.y), (v) => { o.rotation.y = rad(v); }, 5));
   }
-  if (selected.modes.includes('scale')) {
+  if (selected.kind === 'gift') {
+    const sel = document.createElement('select');
+    for (const f of [...(layout.giftFiles ?? []), null]) sel.add(new Option(f ? f.replace(/^GLB\//, '') : 'rote Box', f ?? ''));
+    sel.value = selected.model ?? '';
+    const item = selected;
+    sel.onchange = () => { setGiftModel(item, sel.value || null); listUI(); changed(false); };
+    row('Modell', sel);
+    row('Größe (1 = 30 cm)', numIn(o.scale.x, (v) => { o.scale.setScalar(Math.max(0.05, v)); }, 0.1));
+  } else if (selected.modes.includes('scale')) {
     const scaleInputs = ['x', 'y', 'z'].map((a) => numIn(o.scale[a], (v) => {
       if (uniform && selected.kind === 'model') {
         o.scale.multiplyScalar(Math.max(0.01, v) / (o.scale[a] || 1));
@@ -190,7 +211,7 @@ tc.addEventListener('dragging-changed', (e) => {
 });
 tc.addEventListener('objectChange', () => {
   // uniform scaling with the gizmo: follow whichever axis was dragged
-  if (mode === 'scale' && uniform && selected?.kind === 'model') {
+  if (mode === 'scale' && ((uniform && selected?.kind === 'model') || selected?.kind === 'gift')) {
     const s = tc.object.scale, f = ['x', 'y', 'z'].map((a) => s[a] / scaleBefore[a]);
     const k = f.reduce((best, v) => (Math.abs(v - 1) > Math.abs(best - 1) ? v : best), 1);
     s.copy(scaleBefore).multiplyScalar(k);
@@ -219,7 +240,8 @@ canvas.addEventListener('pointerup', (e) => {
 
 $('addGift').onclick = () => {
   const last = byKind('gift').at(-1)?.obj.position;
-  const item = addGiftItem(last ? [last.x + 0.5, last.y, last.z] : [orbit.target.x, 0, orbit.target.z]);
+  const files = layout.giftFiles ?? [];
+  const item = addGiftItem({ pos: last ? [last.x + 0.5, last.y, last.z] : [orbit.target.x, 0, orbit.target.z], model: files[byKind('gift').length % files.length] ?? null });
   sync(); changed(false); select(item);
 };
 function removeGift() {
@@ -231,7 +253,7 @@ function removeGift() {
 $('removeGift').onclick = removeGift;
 
 addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT') return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   const m = { w: 'translate', e: 'rotate', r: 'scale' }[e.key.toLowerCase()];
   if (m && (!selected || selected.modes.includes(m))) { mode = m; applyMode(); }
   if (e.key === 'Delete' || e.key === 'Backspace') removeGift();

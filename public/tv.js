@@ -37,7 +37,7 @@ const gameSettings = () => ({ ...settings, giftCount: layout.gifts.length });
 
 // Preload every video and model before anything starts, so playback never waits on the network
 const videoEls = [...document.querySelectorAll('video[data-file]')];
-const files = [...new Set([...videoEls.map((v) => v.dataset.file), ...Object.keys(layout.models)])].map(assetPath);
+const files = [...new Set([...videoEls.map((v) => v.dataset.file), ...Object.keys(layout.models), ...layout.gifts.map((g) => g.model).filter(Boolean)])].map(assetPath);
 const assetUrl = await preload(files, (f) => {
   $('loaderBar').style.width = `${Math.round(f * 100)}%`;
   $('loaderPct').textContent = `Loading … ${Math.round(f * 100)}%`;

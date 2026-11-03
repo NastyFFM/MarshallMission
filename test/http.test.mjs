@@ -85,7 +85,7 @@ test('layout: GET is public, PUT needs the admin key and is sanitized', () => {
   const saved = [];
   const ctx = { settings: { ...DEFAULTS }, adminPassword: 'pw', layout: { gifts: [[1, 0, 1]] }, glbFiles: ['Tree.glb'],
     saveLayout: (l) => saved.push(l) };
-  assert.deepEqual(handleApi({ method: 'GET', path: '/api/layout', headers: {} }, ctx), { status: 200, json: { gifts: [[1, 0, 1]] } });
+  assert.deepEqual(handleApi({ method: 'GET', path: '/api/layout', headers: {} }, ctx), { status: 200, json: { gifts: [[1, 0, 1]], giftFiles: [] } });
   const put = (headers, body) => handleApi({ method: 'PUT', path: '/api/layout', headers, body }, ctx);
   assert.equal(put({}, {}).status, 401);
   assert.equal(handleApi({ method: 'PUT', path: '/api/layout', headers: {}, body: {} }, { ...ctx, adminPassword: '' }).status, 503);
