@@ -35,7 +35,12 @@ Fold-Simulator: Schalter „zu / auf“ oben rechts am Handy (Admin-Einstellung 
 
 ## Vollbild und Ton auf dem TV
 
-Browser spielen Videos mit Ton erst nach einem Klick auf der Seite ab. Solange der TV nicht im Vollbild ist (oder der Ton noch gesperrt), hüpft oben rechts eine rote Blase „Click here: fullscreen + sound 🔊“ und der Vollbild-Button pulsiert. Ein Klick darauf schaltet ins Vollbild und gibt den Ton frei. Im Kiosk-Betrieb Chrome mit `--kiosk --autoplay-policy=no-user-gesture-required` starten.
+Browser spielen Videos mit Ton erst nach einem Klick auf der Seite ab. Solange der TV nicht im Vollbild ist (oder der Ton noch gesperrt), hüpft oben rechts eine rote Blase „Click here: fullscreen + sound 🔊“ und der Vollbild-Button pulsiert. Ein Klick darauf schaltet ins Vollbild und gibt den Ton frei. Im Laden (PC am TV) startet man stattdessen Chrome im Kiosk-Modus: dann läuft das Spiel ohne Klick im Vollbild mit Ton, und die Blase erscheint nicht.
+
+- Windows: `kiosk/santa-kiosk-windows.bat` (Autostart: Win+R → `shell:startup`, Verknüpfung hineinlegen)
+- Mac: `kiosk/santa-kiosk-mac.command` (Autostart: Systemeinstellungen → Allgemein → Anmeldeobjekte)
+
+Beide starten Chrome mit eigenem Profil, `--kiosk` und `--autoplay-policy=no-user-gesture-required`. Beenden: Alt+F4 bzw. Cmd+Q. Am PC Energiesparen/Bildschirmschoner ausschalten.
 
 ## Railway
 

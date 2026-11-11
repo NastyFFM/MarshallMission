@@ -89,6 +89,8 @@ function startEnd() {
 const ownPhones = () => settings?.deviceMode !== 'provided';
 
 const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+// a kiosk browser (e.g. chrome --kiosk) fills the screen without the Fullscreen API reporting it
+const fillsScreen = () => isFullscreen() || (innerWidth >= screen.availWidth && innerHeight >= screen.availHeight);
 const canFullscreen = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
 function toggleFullscreen(e) {
   e.currentTarget.blur(); // keep Enter/Space for the ?dev keyboard
@@ -396,9 +398,9 @@ function overlays(now) {
   const qrFree = phase === 'idle' || (phase === 'won' && endDone);
   show('qr', !replaced && !!sessionId && ((qrFree && (ownPhones() || !phone)) || now < qrUntil));
   // setup hint for whoever starts the TV: until fullscreen is on and the sound is unlocked
-  const setupNeeded = !replaced && ((canFullscreen && !isFullscreen()) || soundBlocked());
+  const setupNeeded = !replaced && ((canFullscreen && !fillsScreen()) || soundBlocked());
   show('fsHint', setupNeeded);
-  text('fsHint', canFullscreen && !isFullscreen() ? 'Click here: fullscreen + sound 🔊' : 'Click here once for sound 🔊');
+  text('fsHint', canFullscreen && !fillsScreen() ? 'Click here: fullscreen + sound 🔊' : 'Click here once for sound 🔊');
   $('fullscreen').classList.toggle('attention', setupNeeded);
 }
 
