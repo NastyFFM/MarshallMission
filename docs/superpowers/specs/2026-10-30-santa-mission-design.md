@@ -134,6 +134,18 @@ Passwortgeschützt (wie Tanzmatte, Passwort als Umgebungsvariable). Änderungen 
 - Hosting-Ziel AWS (Container) und Admin-Passwort (`KNOX_API_KEY` wie geplant).
 - Finale Texte, Sprache(n), Audio, Animationen.
 
+## Rollout in 20 Stores (Stand 13.11.2026)
+- **Termin:** Aufbau in 20 Stores am 1. Dezember 2026.
+- **Ausspielung in 4K (3840×2160)** über einen Windows-PC pro TV. Szene, Videos und UI müssen in 4K scharf und flüssig laufen. Gemessen wird auf dem Entwicklungsrechner, der dasselbe Modell wie im Store ist.
+- **Alle PCs sind gleich konfiguriert:** Chrome im Kiosk-Modus (`kiosk/santa-kiosk-windows.bat`) startet per Autostart immer dieselbe URL. Im Store werden nur Strom und HDMI angeschlossen.
+- **Automatische Updates (Pflicht):** Die Anwendung prüft selbst, ob es eine neue Version gibt, und lädt sie ohne Eingriff im Store. Ein Deploy erreicht so alle 20 TVs.
+  - Neu geladen wird nur, wenn gerade niemand spielt (Idle). Ein laufendes Spiel wird nie unterbrochen.
+  - Bereits geladene Assets bleiben im Cache, nur geänderte Dateien werden neu geladen.
+  - Nach einem Server-Neustart oder Verbindungsabbruch verbindet sich der TV selbst wieder und holt dabei die aktuelle Version.
+  - Ist beim Hochfahren noch kein Internet da, darf keine Chrome-Fehlerseite stehen bleiben: Der TV versucht es so lange erneut, bis der Server erreichbar ist.
+  - Stand heute umgesetzt: Versionsabgleich per WebSocket, Reload im Idle, Reconnect, Asset-Cache. Noch offen: Start ohne Netz.
+- **Tracking pro Store (optional, Entscheidung offen):** Sollen Stores getrennt ausgewertet werden, bekommt jeder PC eine Store-ID, z. B. als URL-Parameter im Startskript. Dann muss jeder PC einzeln konfiguriert und beschriftet werden. Ohne Store-ID gibt es nur eine Gesamtauswertung.
+
 ## Dem Builder überlassen
 - Raumaufteilung der Testszene, Position von Baum und Kamin (der Baum sollte nicht sofort sichtbar sein, sonst gibt es nichts zu „finden“).
 - Lärmformel und Startwerte, Glättung der Handy-Ausrichtung.
