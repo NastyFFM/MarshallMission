@@ -19,6 +19,7 @@ const ACTIONS = {
   phoneMessage: ['Handy-Nachricht', () => ({ kind: 'text', file: '', text: '', tvVideoOnOpen: '' })],
   call: ['Anruf', () => ({ file: '' })],
   hint: ['Hinweis', () => ({ text: '', seconds: 5 })],
+  done: ['Etappe geschafft', () => ({ text: '', seconds: 3 })],
   win: ['Gewonnen', () => ({})],
 };
 const TRIGGERS = { enter: 'Betreten', leave: 'Verlassen', action: 'ACTION-Knopf' };
@@ -72,6 +73,7 @@ export function zoneForm(box, zone, ctx) {
     if (a.type === 'tvVideo') row(card, 'Video', file(a, 'file', ['video']));
     if (a.type === 'call') row(card, 'Ton', file(a, 'file', ['audio']));
     if (a.type === 'wait') row(card, 'Sekunden', number(a, 'seconds', 0, 120));
+    if (a.type === 'done') { row(card, 'Text', text(a, 'text', 120)); row(card, 'Sekunden', number(a, 'seconds', 1, 20)); }
     if (a.type === 'hint') { row(card, 'Text', text(a, 'text', 200)); row(card, 'Sekunden', number(a, 'seconds', 0, 60)); }
     if (a.type === 'phoneMessage') {
       row(card, 'Art', options(KINDS, a.kind, (v) => { a.kind = v; a.file = ''; a.tvVideoOnOpen = ''; changed(); render(); }));

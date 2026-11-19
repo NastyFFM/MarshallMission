@@ -131,6 +131,11 @@ const ENDED_CAP_MS = 180000;
 const handlers = {
   tvVideo: (a, signal) => playAct(a.file, signal),
   wait: (a, signal) => sleep(a.seconds * 1000, signal),
+  // a part of the mission is done: big "Objective complete" on the TV, the sequence waits while it shows
+  done(a, signal) {
+    cheerFor('✅ Objective complete', a.text, a.seconds * 1000);
+    return sleep(a.seconds * 1000, signal);
+  },
   hint(a) {
     hintText = a.text;
     hintUntil = a.seconds > 0 ? performance.now() + a.seconds * 1000 : Infinity; // 0 = until the next zone fires

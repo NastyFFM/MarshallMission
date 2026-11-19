@@ -30,6 +30,7 @@ function action(a) {
     return { type: t, kind, file, text: str(a.text, 500), tvVideoOnOpen: kind === 'video' && file ? cleanFile(a.tvVideoOnOpen) : '' };
   }
   if (t === 'hint') return { type: t, text: str(a.text, 200), seconds: num(a.seconds, 5, 0, 60) };
+  if (t === 'done') return { type: t, text: str(a.text, 120), seconds: num(a.seconds, 3, 1, 20) };
   if (t === 'win') return { type: t };
   return null;
 }

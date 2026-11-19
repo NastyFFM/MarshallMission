@@ -83,3 +83,8 @@ test('tvVideoOnOpen only stays on a video message with a file', () => {
   assert.equal(a.tvVideoOnOpen, 'tv.mp4');
   for (const x of [b, c, d]) assert.equal(x.tvVideoOnOpen, '');
 });
+
+test('done action: text and seconds clamped', () => {
+  const z = sanitizeLayout({ zones: [{ id: 'z', actions: [{ type: 'done', text: 'Phone found', seconds: 99 }, { type: 'done' }] }] }).zones[0];
+  assert.deepEqual(z.actions, [{ type: 'done', text: 'Phone found', seconds: 20 }, { type: 'done', text: '', seconds: 3 }]);
+});

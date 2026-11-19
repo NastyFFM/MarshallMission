@@ -64,7 +64,8 @@
           "file": "Videos/02_unlockphone.mp4"
         },
         {
-          "type": "wait",
+          "type": "done",
+          "text": "You got the phone – and the code.",
           "seconds": 3
         },
         {
