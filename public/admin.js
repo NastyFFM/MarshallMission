@@ -79,5 +79,28 @@ $('save').onclick = async () => {
 };
 fetch('/api/files').then((r) => r.json()).then((fs) => {
   const names = fs.filter((f) => f.kind === 'image').map((f) => f.name);
-  for (const el of fileSelects) for (const n of names) if (![...el.options].some((o) => o.value === n)) el.add(new Option(n, n));
+  for (const el of [...fileSelects, $('pushImage')]) for (const n of names) if (![...el.options].some((o) => o.value === n)) el.add(new Option(n, n));
 }).catch(() => {}).then(() => fetch('/api/settings', { headers: { 'x-admin-key': $('pw').value } }).then((r) => r.json()).then(fill).catch(() => say('Einstellungen nicht ladbar', false)));
+
+// ---- Push: arrives on the phone as a Rico message (tap → /rico chat)
+function pushSay(msg, ok) { Object.assign($('pushStatus'), { textContent: msg, className: ok ? 'ok' : 'err' }); }
+const pushCount = () => fetch('/api/push/count', { headers: { 'x-admin-key': $('pw').value } })
+  .then((r) => (r.ok ? r.json() : null)).then((j) => { $('pushCount').textContent = j ? j.count : '–'; }).catch(() => {});
+$('pw').addEventListener('change', pushCount);
+$('pushSend').onclick = async () => {
+  try { sessionStorage.setItem('adminKey', $('pw').value); } catch {}
+  try {
+    const r = await fetch('/api/push/send', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-admin-key': $('pw').value },
+      body: JSON.stringify({ text: $('pushText').value, image: $('pushImage').value }),
+    });
+    if (r.status === 401) return pushSay('Falsches Passwort', false);
+    if (r.status === 400) return pushSay('Text oder Bild angeben', false);
+    if (!r.ok) return pushSay('Senden fehlgeschlagen (' + r.status + ')', false);
+    const { sent, removed } = await r.json();
+    pushSay(`Gesendet an ${sent}, ${removed} tote Abos entfernt`, true);
+  } catch { pushSay('Server nicht erreichbar', false); }
+  pushCount();
+};
+pushCount();

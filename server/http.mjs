@@ -4,7 +4,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { sanitize, publicSettings } from './settings.mjs';
 import { sanitizeLayout } from './layout.mjs';
 
-const PAGES = { '/': 'tv.html', '/control': 'control.html', '/admin': 'admin.html', '/editor': 'editor.html' };
+const PAGES = { '/': 'tv.html', '/control': 'control.html', '/rico': 'control.html', '/admin': 'admin.html', '/editor': 'editor.html' };
 
 // Version of the front-end = newest file change in the (flat) public folder. Pages reload when it changes.
 export function folderVersion(dir) {

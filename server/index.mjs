@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { createHub } from './hub.mjs';
 import { loadSettings, saveSettings } from './settings.mjs';
-import { loadLayout, saveLayout } from './layout.mjs';
+import { loadLayout, saveLayout, cleanFile } from './layout.mjs';
+import { createPush } from './push.mjs';
 import { listFiles, resolveAsset, cleanName } from './uploads.mjs';
 import { resolveStatic, handleApi, parseRange, folderVersion, assetValidators, notModified, keyOk } from './http.mjs';
 import { ensureCert, lanIp } from '../scripts/cert.mjs';
@@ -33,6 +34,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp4': 'video/mp4', '.m4a': 'audio/mp4', '.glb': 'model/gltf-binary',
   '.webm': 'video/webm', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 const MAX_BODY = 16 * 1024;
+const push = createPush({ file: path.join(ROOT, 'data', 'push.json'), vapidFile: path.join(ROOT, 'data', 'vapid.json') });
 
 let settings = loadSettings(SETTINGS_FILE);
 const scheme = useHttps ? 'https' : 'http';
@@ -67,14 +69,14 @@ function contentHash(file, st) {
   return hashes.get(file).hash;
 }
 
-function readBody(req, cb) {
+function readBody(req, cb, max = MAX_BODY) {
   const chunks = [];
   let size = 0;
   let over = false;
   req.on('data', (c) => {
     size += c.length;
     if (over) return; // drain the rest so the 413 can be delivered
-    if (size > MAX_BODY) { over = true; cb(413); } else chunks.push(c);
+    if (size > max) { over = true; cb(413); } else chunks.push(c);
   });
   req.on('end', () => { if (!over) cb(null, Buffer.concat(chunks).toString()); });
 }
@@ -114,10 +116,34 @@ function handleUpload(req, res, url) {
   });
 }
 
+// /api/push/*: key (public), subscribe (public, ≤4 KB, validated in push.mjs), count + send (admin)
+function handlePush(req, res, url) {
+  const route = `${req.method} ${url.pathname}`;
+  if (route === 'GET /api/push/key') return sendJson(res, 200, { key: push.publicKey });
+  const admin = route === 'GET /api/push/count' || route === 'POST /api/push/send';
+  if (!admin && route !== 'POST /api/push/subscribe') return sendJson(res, 404, { error: 'not-found' });
+  if (admin) {
+    if (!ctx.adminPassword) return sendJson(res, 503, { error: 'admin-disabled' });
+    if (!keyOk(req.headers['x-admin-key'], ctx.adminPassword)) return sendJson(res, 401, { error: 'unauthorized' });
+    if (req.method === 'GET') return sendJson(res, 200, { count: push.count() });
+  }
+  readBody(req, (err, raw) => {
+    if (err) return sendJson(res, err, { error: 'too-large' }, { Connection: 'close' });
+    let body;
+    try { body = JSON.parse(raw); } catch { return sendJson(res, 400, { error: 'bad-json' }); }
+    if (!admin) return push.subscribe(body) ? sendJson(res, 200, { ok: true }) : sendJson(res, 400, { error: 'bad-subscription' });
+    const text = typeof body?.text === 'string' ? body.text.slice(0, 300) : '';
+    const image = cleanFile(body?.image);
+    if (!text && !image) return sendJson(res, 400, { error: 'empty' });
+    push.send({ text, image }).then((r) => sendJson(res, 200, r), () => sendJson(res, 500, { error: 'send-failed' }));
+  }, 4096);
+}
+
 function onRequest(req, res) {
   let url;
   try { url = new URL(req.url, 'http://x'); } catch { return send(res, 400, 'bad request', 'text/plain'); }
   if (url.pathname === '/api/upload') return handleUpload(req, res, url);
+  if (url.pathname.startsWith('/api/push/')) return handlePush(req, res, url);
   if (url.pathname.startsWith('/api/')) {
     const run = (body) => {
       let r;

@@ -1,0 +1,13 @@
+{
+  "name": "Rico",
+  "short_name": "Rico",
+  "start_url": "/rico",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#000",
+  "theme_color": "#000",
+  "icons": [
+    { "src": "/assets/rico.jpg", "sizes": "192x192", "type": "image/jpeg" },
+    { "src": "/assets/rico.jpg", "sizes": "512x512", "type": "image/jpeg" }
+  ]
+}

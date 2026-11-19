@@ -3,6 +3,7 @@ import { preload } from './preload.js';
 const $ = (id) => document.getElementById(id);
 const text = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
 const sid = new URLSearchParams(location.search).get('s');
+const RICO = location.pathname === '/rico'; // installed web app: chat only, no TV session
 const LIVE = new Set(['calibrate', 'tutorial', 'play']);
 const TEXT = { intro: 'Get ready – look at the TV! 📺', timeout: 'Time’s up!', won: 'You did it! Look at the TV 📺' };
 
@@ -61,7 +62,7 @@ function btn(name) {
 }
 
 function connect() {
-  if (document.hidden || ws?.readyState <= WebSocket.OPEN) return;
+  if (RICO || document.hidden || ws?.readyState <= WebSocket.OPEN) return;
   if (!sid) { dead = 'Please scan the QR code again'; return render(); }
   $('status').textContent = 'Connecting …';
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?role=phone&s=${encodeURIComponent(sid)}&p=${encodeURIComponent(pid)}${fresh ? '&fresh=1' : ''}`);
@@ -136,6 +137,44 @@ function flush() {
   saveChat();
 }
 function opened(e) { if (!current(e) || e.opened) return false; e.opened = true; flush(); return true; }
+// a push the player tapped arrives as /rico?m={"text","image"}: untrusted, so text stays text and the image must be a plain asset name
+function takePush() {
+  const raw = new URLSearchParams(location.search).get('m');
+  if (raw == null) return;
+  window.history.replaceState(null, '', '/rico'); // a reload must not add it again
+  let m = {};
+  try { m = JSON.parse(raw) || {}; } catch {}
+  const text = typeof m.text === 'string' ? m.text.slice(0, 300) : '';
+  const image = typeof m.image === 'string' && /^[A-Za-z0-9._-][A-Za-z0-9._/-]{0,119}$/.test(m.image) && !m.image.includes('..') ? m.image : '';
+  if (text || image) addChat({ kind: image ? 'image' : 'text', file: image, text });
+}
+
+// ---- #ricoActions under "Keep my number": install the web app, allow push (only on a tap)
+let installEvt = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
+const hint = (t) => Object.assign($('ricoHint'), { textContent: t, hidden: false });
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('install').hidden = true;
+$('install').addEventListener('click', () => {
+  if (!installEvt) return hint('Tap Share → Add to Home Screen');
+  installEvt.prompt();
+  installEvt.userChoice.then((c) => { if (c.outcome === 'accepted') $('install').hidden = true; }).catch(() => {});
+  installEvt = null;
+});
+$('notify').addEventListener('click', async () => {
+  const b = $('notify');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return hint('Add Rico to your home screen first, then open him from there.');
+  b.disabled = true;
+  try {
+    if (await Notification.requestPermission() !== 'granted') { b.disabled = false; return hint('Notifications are blocked for this site.'); }
+    const reg = await navigator.serviceWorker.ready;
+    const { key } = await (await fetch('/api/push/key')).json();
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    const r = await fetch('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sub) });
+    if (!r.ok) throw new Error(r.status);
+    b.textContent = 'You\'ll hear from me.';
+  } catch { b.disabled = false; hint('That didn\'t work – try again later.'); }
+});
+
 function openChat() {
   chatOpen = true;
   $('banner').hidden = true;
@@ -295,6 +334,7 @@ function render() {
   if (reloadPending && view === 'idle' && !chatOpen && !viewing) return location.reload();
   for (const v of ['idle', 'calib', 'play', 'newGame', 'call']) $(v).hidden = v !== view;
   $('chat').hidden = !chatOpen;
+  $('chatBack').hidden = RICO;
   $('viewer').hidden = !viewing;
   const askSound = !!state.phoneAudio && !soundOn;
   $('soundOn').hidden = !askSound;
@@ -388,7 +428,7 @@ if (settings.ricoAvatar) { // round avatar everywhere; the initial "R" stays if 
   im.src = asset(settings.ricoAvatar);
 }
 const filmPaths = FILMS.map(filmUrl); // small; tried always, since each TV can switch to phone audio itself
-const assetUrl = await preload([...new Set([...SOUNDS.map(([, p]) => p), ...filmPaths])], (f) => { $('loaderBar').style.width = `${Math.round(f * 100)}%`; });
+const assetUrl = RICO ? (p) => p : await preload([...new Set([...SOUNDS.map(([, p]) => p), ...filmPaths])], (f) => { $('loaderBar').style.width = `${Math.round(f * 100)}%`; });
 for (const [audio, p] of SOUNDS) audio.src = assetUrl(p);
 { // the TV may name the film with or without extension; no preloaded .m4a → stream the film itself
   const path = filmUrl;
@@ -398,6 +438,7 @@ for (const [audio, p] of SOUNDS) audio.src = assetUrl(p);
 // surely exists – the ringtone; the first film message / call then swaps in the real track
 film.src = voice.src = assetUrl('/assets/PhoneRinging.m4a');
 $('loader').hidden = true;
+if (RICO) { takePush(); chatOpen = true; }
 renderChat();
 render();
 wakeLock();
