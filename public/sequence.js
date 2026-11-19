@@ -1,4 +1,6 @@
 // Runs a zone's actions in order. A failing or missing handler skips to the next action.
+// messageTimeoutMs is handed to phoneMessage as { openTimeoutMs }: it limits only the wait for the phone to
+// open the message, not a film playing afterwards, so the handler applies it.
 export async function runSequence(actions, handlers, { signal, messageTimeoutMs = 60000 } = {}) {
   for (const a of actions) {
     if (signal?.aborted) return 'cancelled';
@@ -6,12 +8,7 @@ export async function runSequence(actions, handlers, { signal, messageTimeoutMs 
     const h = handlers[a.type];
     if (!h) continue;
     try {
-      let p = Promise.resolve(h(a, signal));
-      if (a.type === 'phoneMessage') {
-        let t;
-        p = Promise.race([p, new Promise((r) => { t = setTimeout(r, messageTimeoutMs); })]).finally(() => clearTimeout(t));
-      }
-      await p;
+      await h(a, signal, { openTimeoutMs: messageTimeoutMs });
     } catch { /* skip */ }
   }
   return signal?.aborted ? 'cancelled' : 'done';

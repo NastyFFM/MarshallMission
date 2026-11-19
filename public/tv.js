@@ -38,8 +38,8 @@ const zones = layout.zones || [];
 const idleA = $('idleA'), idleB = $('idleB'), introVid = $('introVid'), actVid = $('actVid'), loseVid = $('loseVid');
 const vids = layout.videos || {};
 const roles = [[idleA, vids.idle], [idleB, vids.idle], [introVid, vids.intro], [loseVid, vids.lose]];
-const actionFiles = zones.flatMap((z) => z.actions.flatMap((a) => [a.type === 'tvVideo' ? a.file : '', a.type === 'phoneMessage' ? a.tvVideoOnOpen : '']));
-const files = [...new Set([...layout.models.map((m) => m.file), ...roles.map(([, f]) => f), ...actionFiles].filter(Boolean))].map(assetPath);
+const actionFiles = zones.flatMap((z) => (z.actions ?? []).flatMap((a) => [a.type === 'tvVideo' ? a.file : '', a.type === 'phoneMessage' ? a.tvVideoOnOpen : '']));
+const files = [...new Set([...(layout.models ?? []).map((m) => m.file), ...roles.map(([, f]) => f), ...actionFiles].filter(Boolean))].map(assetPath);
 const assetUrl = await preload(files, (f) => {
   $('loaderBar').style.width = `${Math.round(f * 100)}%`;
   $('loaderPct').textContent = `Loading … ${Math.round(f * 100)}%`;
@@ -63,7 +63,7 @@ function endIntro() {
 introVid.addEventListener('ended', endIntro);
 introVid.addEventListener('error', endIntro); // missing/broken file: go straight to the room
 // lose video: its last frame stays up behind "Busted" until the game goes back to idle
-let loseEnded = false;
+let loseEnded = false, loseFrom = 0;
 loseVid.addEventListener('ended', () => { loseEnded = true; });
 loseVid.addEventListener('error', () => { loseEnded = true; });
 const ownPhones = () => settings?.deviceMode !== 'provided';
@@ -132,15 +132,20 @@ const handlers = {
     if (!phone || !send({ t: 'call', file: a.file })) throw new Error('no phone');
     waitText = '📱 Rico is calling – answer your phone!';
     try { await when('btn', (m) => m.name === 'hangUp', signal); }
-    catch (e) { send({ t: 'callEnd' }); throw e; }
+    finally { send({ t: 'callEnd' }); } // hung up, aborted or skipped: the phone always closes the call screen
   },
-  async phoneMessage(a, signal) {
+  async phoneMessage(a, signal, { openTimeoutMs = 60000 } = {}) {
     const id = `m${Date.now().toString(36)}${++msgSeq}`, sync = !!a.tvVideoOnOpen;
     if (!phone || !send({ t: 'msg', id, kind: a.kind, file: a.file, text: a.text, sync })) throw new Error('no phone');
     lastMsgId = id;
     waitText = '📱 Rico texted you – check your phone!';
     const mine = (m) => m.id === id;
-    await when('opened', mine, signal);
+    // only the wait for `opened` times out (unread → skip); a film after it may run as long as it is
+    const openCtrl = new AbortController(), stopOpen = () => openCtrl.abort();
+    signal.addEventListener('abort', stopOpen, { once: true });
+    const timer = setTimeout(stopOpen, openTimeoutMs);
+    try { await when('opened', mine, openCtrl.signal); }
+    finally { clearTimeout(timer); signal.removeEventListener('abort', stopOpen); }
     if (!sync) {
       if (a.kind === 'video' && a.file) await when('ended', mine, signal);
       return;
@@ -156,8 +161,10 @@ const handlers = {
     try {
       const phoneEnded = when('ended', mine, local.signal);
       phoneEnded.catch(() => {});
-      // TV film over first: give the phone 2 s to report its end, then go on anyway
-      const tvEnded = playAct(a.tvVideoOnOpen, local.signal, { muted: true }).then(() => Promise.race([phoneEnded, sleep(2000, local.signal)]));
+      // TV film over first: give the phone 2 s to report its end, then go on anyway.
+      // TV film broken: the phone's clip still counts, so just wait for its end.
+      const tvEnded = playAct(a.tvVideoOnOpen, local.signal, { muted: true })
+        .then(() => Promise.race([phoneEnded, sleep(2000, local.signal)]), () => phoneEnded);
       tvEnded.catch(() => {});
       await Promise.race([phoneEnded, tvEnded]);
     } finally {
@@ -167,15 +174,15 @@ const handlers = {
     }
   },
 };
-// each action gets its own signal: aborted by the sequence, by the next action (after a phoneMessage timeout)
+// each action gets its own signal: aborted by the sequence, by the next action (safety net)
 // or by the phone going away (that action is skipped, the next one runs)
-const steps = Object.fromEntries(Object.entries(handlers).map(([type, h]) => [type, (a, signal) => {
+const steps = Object.fromEntries(Object.entries(handlers).map(([type, h]) => [type, (a, signal, opts) => {
   stepCtrl?.abort();
   const c = (stepCtrl = new AbortController());
   stepType = type;
   signal.addEventListener('abort', () => c.abort(), { once: true });
   waitText = '';
-  return h(a, c.signal);
+  return h(a, c.signal, opts);
 }]));
 
 function runZone(z) {
@@ -350,7 +357,9 @@ function frame(now) {
     if (Math.hypot(jx, jy) < s.deadzone) jx = jy = 0;
     const turn = turnRate(s.controlMode, aim.x, jx, s);
     if (live) scene.move(dt, s.controlMode === 'edge' ? jx : 0, jy, turn);
-    const losing = g.phase === 'timeout' && !loseVid.hidden && !loseEnded; // hold "timeout" until the lose film is over
+    // hold "timeout" until the lose film is over; capped in case it stalls (duration + 2 s, or 15 s if unknown)
+    const loseCap = Number.isFinite(loseVid.duration) ? loseVid.duration + 2 : 15;
+    const losing = g.phase === 'timeout' && !loseVid.hidden && !loseEnded && (now - loseFrom) / 1000 < loseCap;
     g = step(g, dt, { speed: live ? Math.min(1, Math.hypot(jx, jy)) : 0, turn: live ? turn : 0, forward: live ? -jy : 0,
       paused: (ACTIVE.has(g.phase) && !phone) || losing });
     zoneTriggers();
@@ -387,6 +396,7 @@ function sync() {
     if (g.phase !== 'intro' && !introVid.hidden) { introVid.pause(); introVid.hidden = true; }
     if (g.phase === 'timeout' && loseVid.dataset.file && !loseVid.error) {
       loseEnded = false;
+      loseFrom = performance.now();
       loseVid.currentTime = 0;
       loseVid.hidden = false;
       play(loseVid);

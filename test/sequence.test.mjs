@@ -38,9 +38,21 @@ test('abort mid-wait gives cancelled', async () => {
   assert.equal(await p, 'cancelled');
   assert.deepEqual(log, []);
 });
-test('phoneMessage that never resolves continues after the timeout', async () => {
+test('phoneMessage gets the open timeout; a long film after opening is not cut off', async () => {
   const log = [];
-  const h = rec(log, { phoneMessage: () => new Promise(() => {}) });
+  const h = rec(log, {
+    phoneMessage: async (a, s, { openTimeoutMs }) => {
+      log.push('open<=' + openTimeoutMs);
+      await new Promise((r) => setTimeout(r, 60)); // opened in time, then a film 3× longer than the timeout
+      log.push('film done');
+    },
+  });
+  assert.equal(await runSequence([{ type: 'phoneMessage' }, { type: 'hint' }], h, { messageTimeoutMs: 20 }), 'done');
+  assert.deepEqual(log, ['open<=20', 'film done', 'hint']);
+});
+test('phoneMessage that times out waiting for opened is skipped', async () => {
+  const log = [];
+  const h = rec(log, { phoneMessage: (a, s, { openTimeoutMs }) => new Promise((_, rej) => setTimeout(rej, openTimeoutMs)) });
   assert.equal(await runSequence([{ type: 'phoneMessage' }, { type: 'hint' }], h, { messageTimeoutMs: 20 }), 'done');
   assert.deepEqual(log, ['hint']);
 });
