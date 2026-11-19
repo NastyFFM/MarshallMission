@@ -16,11 +16,16 @@
       ]
     }
   ],
+  "videos": {
+    "idle": "Videos/00_idle.mp4",
+    "intro": "Videos/01_Intro.mp4",
+    "lose": "lose.mp4"
+  },
   "spawn": {
     "pos": [
-      -2.464,
-      1.081,
-      -0.042
+      -0.909,
+      1.084,
+      -0.802
     ],
     "yaw": 82.852
   },
@@ -34,19 +39,14 @@
       4.3
     ]
   },
-  "videos": {
-    "idle": "Videos/00_idle.mp4",
-    "intro": "Videos/01_Intro.mp4",
-    "lose": "lose.mp4"
-  },
   "zones": [
     {
       "id": "z1",
       "name": "Schreibtisch",
       "pos": [
-        2.45,
+        3.621,
         0,
-        0.12
+        -1.593
       ],
       "size": [
         1.5,
@@ -85,9 +85,9 @@
       "id": "z2",
       "name": "Hintertür",
       "pos": [
-        -3.684,
+        -1.322,
         0,
-        0.015
+        3.734
       ],
       "size": [
         1.5,
