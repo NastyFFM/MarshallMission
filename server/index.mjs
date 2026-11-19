@@ -116,12 +116,25 @@ function handleUpload(req, res, url) {
   });
 }
 
+// ponytail: in-memory per-IP limit for the public subscribe (10/min), reset when the map gets big; behind a proxy
+// (Railway) the last X-Forwarded-For entry is the one the proxy added, the rest is client-controlled
+const subHits = new Map();
+function tooMany(req) {
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.socket.remoteAddress;
+  const now = Date.now();
+  if (subHits.size > 10000) subHits.clear();
+  const h = subHits.get(ip);
+  if (!h || now - h.t > 60000) { subHits.set(ip, { t: now, n: 1 }); return false; }
+  return ++h.n > 10;
+}
+
 // /api/push/*: key (public), subscribe (public, ≤4 KB, validated in push.mjs), count + send (admin)
 function handlePush(req, res, url) {
   const route = `${req.method} ${url.pathname}`;
   if (route === 'GET /api/push/key') return sendJson(res, 200, { key: push.publicKey });
   const admin = route === 'GET /api/push/count' || route === 'POST /api/push/send';
   if (!admin && route !== 'POST /api/push/subscribe') return sendJson(res, 404, { error: 'not-found' });
+  if (!admin && tooMany(req)) return sendJson(res, 429, { error: 'too-many' });
   if (admin) {
     if (!ctx.adminPassword) return sendJson(res, 503, { error: 'admin-disabled' });
     if (!keyOk(req.headers['x-admin-key'], ctx.adminPassword)) return sendJson(res, 401, { error: 'unauthorized' });
@@ -131,7 +144,10 @@ function handlePush(req, res, url) {
     if (err) return sendJson(res, err, { error: 'too-large' }, { Connection: 'close' });
     let body;
     try { body = JSON.parse(raw); } catch { return sendJson(res, 400, { error: 'bad-json' }); }
-    if (!admin) return push.subscribe(body) ? sendJson(res, 200, { ok: true }) : sendJson(res, 400, { error: 'bad-subscription' });
+    if (!admin) {
+      const r = push.subscribe(body);
+      return r === 'ok' ? sendJson(res, 200, { ok: true }) : sendJson(res, r === 'full' ? 503 : 400, { error: r === 'full' ? 'full' : 'bad-subscription' });
+    }
     const text = typeof body?.text === 'string' ? body.text.slice(0, 300) : '';
     const image = cleanFile(body?.image);
     if (!text && !image) return sendJson(res, 400, { error: 'empty' });

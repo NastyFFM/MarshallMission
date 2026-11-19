@@ -103,8 +103,10 @@ function renderChat() {
   const list = $('chatList');
   const actions = $('ricoActions') || Object.assign(document.createElement('div'), { id: 'ricoActions' }); // keep what Task 8 put in
   const all = [...history.map((h) => ({ ...h, kind: h.image ? 'image' : 'text', file: h.image || '' })), ...chat];
-  const last = all.findLastIndex((e) => e.actions);
+  let last = all.findLastIndex((e) => e.actions);
+  if (last < 0 && RICO) last = all.length - 1; // web app on a fresh phone (empty localStorage): buttons still reachable
   list.replaceChildren();
+  if (!all.length && RICO) list.append(actions);
   all.forEach((e, i) => {
     const me = e.from === 'me' ? ' me' : '';
     const b = Object.assign(document.createElement('div'), { className: `bubble${me}` });
@@ -144,12 +146,19 @@ function takePush() {
   window.history.replaceState(null, '', '/rico'); // a reload must not add it again
   let m = {};
   try { m = JSON.parse(raw) || {}; } catch {}
+  addPush(m);
+}
+// also posted by sw.js when /rico is already open
+function addPush(m) {
+  m = m && typeof m === 'object' ? m : {};
   const text = typeof m.text === 'string' ? m.text.slice(0, 300) : '';
   const image = typeof m.image === 'string' && /^[A-Za-z0-9._-][A-Za-z0-9._/-]{0,119}$/.test(m.image) && !m.image.includes('..') ? m.image : '';
   if (text || image) addChat({ kind: image ? 'image' : 'text', file: image, text });
 }
 
 // ---- #ricoActions under "Keep my number": install the web app, allow push (only on a tap)
+// service worker only for the web app and after the win, not during the TV game
+const regSw = () => navigator.serviceWorker?.register('/sw.js').catch(() => {});
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
 const hint = (t) => Object.assign($('ricoHint'), { textContent: t, hidden: false });
@@ -166,9 +175,11 @@ $('notify').addEventListener('click', async () => {
   b.disabled = true;
   try {
     if (await Notification.requestPermission() !== 'granted') { b.disabled = false; return hint('Notifications are blocked for this site.'); }
+    regSw();
     const reg = await navigator.serviceWorker.ready;
     const { key } = await (await fetch('/api/push/key')).json();
-    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    const applicationServerKey = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
     const r = await fetch('/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sub) });
     if (!r.ok) throw new Error(r.status);
     b.textContent = 'You\'ll hear from me.';
@@ -204,6 +215,7 @@ function onVoucher({ image, text }) {
     addChat({ text: "Keep my number. I'll text you when there's a new job.", actions: true });
   }
   if (!seen || !voucherShown) openChat();
+  regSw();
   voucherShown = true;
 }
 
@@ -438,7 +450,12 @@ for (const [audio, p] of SOUNDS) audio.src = assetUrl(p);
 // surely exists – the ringtone; the first film message / call then swaps in the real track
 film.src = voice.src = assetUrl('/assets/PhoneRinging.m4a');
 $('loader').hidden = true;
-if (RICO) { takePush(); chatOpen = true; }
+if (RICO) {
+  takePush();
+  chatOpen = true;
+  regSw();
+  navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.t === 'push') { addPush(e.data); openChat(); } });
+}
 renderChat();
 render();
 wakeLock();

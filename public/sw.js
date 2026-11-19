@@ -9,5 +9,11 @@ self.addEventListener('push', (e) => {
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  e.waitUntil(clients.openWindow('/rico?m=' + encodeURIComponent(JSON.stringify(e.notification.data || {}))));
+  const data = e.notification.data || {};
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const open = list.find((c) => new URL(c.url).pathname === '/rico'); // already open: hand it over instead of a 2nd window
+    if (!open) return clients.openWindow('/rico?m=' + encodeURIComponent(JSON.stringify(data)));
+    open.postMessage({ t: 'push', ...data });
+    return open.focus();
+  }));
 });
