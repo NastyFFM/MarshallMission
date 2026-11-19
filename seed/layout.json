@@ -66,7 +66,8 @@
         {
           "type": "done",
           "text": "You got the phone – and the code.",
-          "seconds": 3
+          "seconds": 3,
+          "title": ""
         },
         {
           "type": "phoneMessage",
@@ -103,6 +104,12 @@
       "once": true,
       "glow": true,
       "actions": [
+        {
+          "type": "done",
+          "title": "🏆 Mission complete",
+          "text": "You made it out – Rico is waiting.",
+          "seconds": 3
+        },
         {
           "type": "tvVideo",
           "file": "Videos/04_outro.mp4"

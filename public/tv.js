@@ -100,7 +100,7 @@ const sleep = (ms, signal) => new Promise((resolve, reject) => {
   signal.addEventListener('abort', abort, { once: true });
 });
 // fullscreen film on actVid; resolves when it ends, rejects on error/missing file/abort, hidden afterwards
-function playAct(file, signal, { muted = false, hold = false } = {}) {
+function playAct(file, signal, { muted = false, hold = false, keep = false } = {}) {
   if (!file || signal.aborted) return fail();
   return new Promise((resolve, reject) => {
     const done = (ok) => () => {
@@ -108,7 +108,7 @@ function playAct(file, signal, { muted = false, hold = false } = {}) {
       actVid.removeEventListener('error', onErr);
       signal.removeEventListener('abort', onErr);
       actVid.pause();
-      actVid.hidden = true;
+      if (!keep) actVid.hidden = true; // keep: the caller hides it once the screen is black
       actSynced = false;
       ok ? resolve() : reject(new Error('video'));
     };
@@ -128,12 +128,29 @@ function playAct(file, signal, { muted = false, hold = false } = {}) {
 
 // ponytail: fixed cap on waiting for a phone video's end; use the clip's duration if films get longer than this
 const ENDED_CAP_MS = 180000;
+// zone films go through black: scene → black → film → black → scene (videos() animates filmBlack)
+const FILM_FADE_MS = 700;
+let filmBlack = 0, filmBlackShown = 0, lastVideosAt = 0;
+async function playFilm(file, signal) {
+  if (!file || signal.aborted) return fail();
+  filmBlack = 1;
+  try {
+    await sleep(FILM_FADE_MS, signal);
+    filmBlack = 0;
+    await playAct(file, signal, { keep: true });
+    filmBlack = 1; // last frame stays while it goes black
+    await sleep(FILM_FADE_MS, signal);
+  } finally {
+    actVid.hidden = true;
+    filmBlack = 0;
+  }
+}
 const handlers = {
-  tvVideo: (a, signal) => playAct(a.file, signal),
+  tvVideo: (a, signal) => playFilm(a.file, signal),
   wait: (a, signal) => sleep(a.seconds * 1000, signal),
   // a part of the mission is done: big "Objective complete" on the TV, the sequence waits while it shows
   done(a, signal) {
-    cheerFor('✅ Objective complete', a.text, a.seconds * 1000);
+    cheerFor(a.title || '✅ Objective complete', a.text, a.seconds * 1000);
     return sleep(a.seconds * 1000, signal);
   },
   hint(a) {
@@ -537,6 +554,10 @@ function videos(now) {
     if (black <= 0) sceneFadeFrom = 0;
   }
   if (ricoNotice()) black = Math.max(black, NOTICE_DIM);
+  const step = Math.min(1, (now - (lastVideosAt || now)) / FILM_FADE_MS), d = filmBlack - filmBlackShown;
+  filmBlackShown += Math.sign(d) * Math.min(Math.abs(d), step);
+  lastVideosAt = now;
+  black = Math.max(black, filmBlackShown);
   syncPhoneAudio(now);
   const v = String(Math.max(0, Math.min(1, black)));
   if ($('black').style.opacity !== v) $('black').style.opacity = v;
