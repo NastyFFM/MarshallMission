@@ -72,7 +72,11 @@ function connect() {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (m.t === 'state') {
       // a message sequence just ended during play: back to the controller (a video does this itself on close)
-      if (state.busy && !m.busy && m.phase === 'play' && !viewing) chatOpen = false;
+      // ponytail: 5 s so Rico's last text can still be read; a new message, a viewer or a new sequence keeps it open
+      clearTimeout(chatCloseTimer);
+      if (state.busy && !m.busy && m.phase === 'play') chatCloseTimer = setTimeout(() => {
+        if (!viewing && !state.busy && state.phase === 'play') { chatOpen = false; render(); }
+      }, 5000);
       state = m;
       if (m.phase === 'idle' && call) endCall();
     }
@@ -98,7 +102,7 @@ const asset = (f) => `/assets/${encodeURI(f)}`;
 // ---- Rico chat: history from /api/chat (seed, read-only), then rico.chat in localStorage
 // rico.chat entries: { from: 'rico'|'me', text, kind: 'text'|'image'|'video', file, at } (+ id, sid, sync, opened/openedSent, ended/endedSent, stale for
 // TV messages of a running game; actions: true marks the message the #ricoActions buttons go under)
-let history = [], chat = [], chatOpen = false;
+let history = [], chat = [], chatOpen = false, chatCloseTimer = 0;
 try { chat = JSON.parse(localStorage.getItem('rico.chat')) || []; if (!Array.isArray(chat)) chat = []; } catch {}
 function saveChat() { try { localStorage.setItem('rico.chat', JSON.stringify(chat)); } catch {} }
 function addChat(e) { chat.push({ from: 'rico', text: '', kind: 'text', file: '', at: new Date().toISOString(), ...e }); saveChat(); renderChat(); }
