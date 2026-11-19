@@ -46,12 +46,13 @@ addEventListener('touchend', onRealTap, true);
 addEventListener('click', onRealTap, true);
 addEventListener('contextmenu', (e) => { if (!e.target.closest?.('#viewer')) e.preventDefault(); }); // viewer: long press = save
 
-const send = (m) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
+// true only if the message really went out (a closed or reconnecting socket drops it)
+const send = (m) => { if (ws?.readyState !== WebSocket.OPEN) return false; ws.send(JSON.stringify(m)); return true; };
 
 function btn(name) {
   if (name === 'start' || name === 'newGame') {
     try { sessionStorage.removeItem(VOUCHER_KEY); } catch {}
-    for (const e of chat) e.done = true; // messages of the last round can no longer be "opened" for the TV
+    for (const e of chat) e.stale = true; // messages of the last round no longer report opened/ended to the TV
     saveChat();
   }
   send({ t: 'btn', name });
@@ -65,7 +66,7 @@ function connect() {
   $('status').textContent = 'Connecting …';
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?role=phone&s=${encodeURIComponent(sid)}&p=${encodeURIComponent(pid)}${fresh ? '&fresh=1' : ''}`);
   fresh = false; // only the very first connect after opening the page counts as a new scan
-  ws.onopen = () => { $('status').textContent = ''; };
+  ws.onopen = () => { $('status').textContent = ''; flush(); }; // opened/ended that got lost while offline
   ws.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (m.t === 'state') { state = m; if (m.phase === 'idle' && call) endCall(); }
@@ -89,7 +90,7 @@ function connect() {
 const asset = (f) => `/assets/${encodeURI(f)}`;
 
 // ---- Rico chat: history from /api/chat (seed, read-only), then rico.chat in localStorage
-// rico.chat entries: { from: 'rico'|'me', text, kind: 'text'|'image'|'video', file, at } (+ id, sid, sync, done for
+// rico.chat entries: { from: 'rico'|'me', text, kind: 'text'|'image'|'video', file, at } (+ id, sid, sync, opened/openedSent, ended/endedSent, stale for
 // TV messages of a running game; actions: true marks the message the #ricoActions buttons go under)
 let history = [], chat = [], chatOpen = false;
 try { chat = JSON.parse(localStorage.getItem('rico.chat')) || []; if (!Array.isArray(chat)) chat = []; } catch {}
@@ -124,8 +125,17 @@ function renderChat() {
   toBottom();
 }
 // a TV message of this game that the TV still waits for
-const pending = (e) => e.id != null && e.sid === sid && !e.done;
-function opened(e) { if (!pending(e)) return false; e.done = true; saveChat(); send({ t: 'opened', id: e.id }); return true; }
+// opened/ended = it happened on the phone; *Sent = the TV got it. flush() (re)sends what's missing, also on reconnect.
+const current = (e) => e.id != null && e.sid === sid && !e.stale;
+function flush() {
+  for (const e of chat) {
+    if (!current(e)) continue;
+    if (e.opened && !e.openedSent) e.openedSent = send({ t: 'opened', id: e.id });
+    if (e.ended && !e.endedSent) e.endedSent = send({ t: 'ended', id: e.id });
+  }
+  saveChat();
+}
+function opened(e) { if (!current(e) || e.opened) return false; e.opened = true; flush(); return true; }
 function openChat() {
   chatOpen = true;
   $('banner').hidden = true;
@@ -163,7 +173,7 @@ const vid = $('viewerVid'), img = $('viewerImg');
 let viewing = null, avTimer = null, blobUrl = '', shareFile = null;
 function openViewer(e) {
   const isVid = e.kind === 'video';
-  viewing = { e, id: opened(e) ? e.id : null, ended: false };
+  viewing = { e, id: opened(e) && isVid ? e.id : null }; // id: a video of this round the TV waits for
   img.hidden = isVid; vid.hidden = !isVid; $('viewerTools').hidden = isVid;
   if (isVid) {
     vid.src = asset(e.file);
@@ -177,7 +187,7 @@ function openViewer(e) {
 }
 function endVideo() {
   clearInterval(avTimer);
-  if (viewing?.id != null && !viewing.ended) { viewing.ended = true; send({ t: 'ended', id: viewing.id }); }
+  if (viewing?.id != null && !viewing.e.ended) { viewing.e.ended = true; flush(); } // videos only
 }
 function closeViewer() {
   endVideo(); // closed early counts as ended, so the TV's sequence goes on
@@ -236,6 +246,7 @@ function silence() {
   buzz(0);
 }
 function startCall(file) {
+  if (viewing) closeViewer(); // a running video stops (and counts as ended) before the call shows
   silence();
   if (file) voice.src = asset(file);
   call = 'ringing';
