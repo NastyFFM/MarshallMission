@@ -117,3 +117,10 @@ body.embed #chatList { padding-inline: max(12px, calc(50% - 300px)); } /* landsc
 #viewerCard:empty { display: none; }
 #viewerCard .vTitle { font-size: 40px; }
 #viewerCard .vCode { font-size: 32px; }
+
+/* video message as a video call: Mute + red End at the bottom, running time in the header */
+#viewerCall { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 48px;
+  padding: 28px 0 max(28px, env(safe-area-inset-bottom)); background: linear-gradient(#0000, #000c); }
+#viewerCall .round { position: relative; display: flex; align-items: center; justify-content: center; font-size: 30px; padding: 18px; animation: none; }
+#viewerCall .round small { position: absolute; top: 100%; margin-top: 6px; font-size: 12px; font-weight: 400; color: #ddd; }
+.round.dark { background: #fff3; }

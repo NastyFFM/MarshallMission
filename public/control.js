@@ -258,7 +258,8 @@ let viewing = null, avTimer = null, blobUrl = '', shareFile = null;
 function openViewer(e) {
   const isVid = e.kind === 'video', isVoucher = e.kind === 'voucher';
   viewing = { e, id: opened(e) && isVid ? e.id : null }; // id: a video of this round the TV waits for
-  img.hidden = isVid || isVoucher; vid.hidden = !isVid; $('viewerTools').hidden = isVid || isVoucher; $('viewerProg').hidden = !isVid;
+  img.hidden = isVid || isVoucher; vid.hidden = !isVid; $('viewerTools').hidden = isVid || isVoucher; $('viewerProg').hidden = !isVid; $('viewerCall').hidden = !isVid;
+  vid.muted = false; $('viewerMute').firstChild.textContent = '🔊';
   $('viewerCard').replaceChildren(...(isVoucher ? [voucherCard(e)] : []));
   $('viewerSub').textContent = isVid ? 'Video message' : isVoucher ? 'Your cut' : 'Photo';
   $('viewerTime').textContent = hhmm(e.at);
@@ -288,7 +289,12 @@ function closeViewer() {
 vid.addEventListener('ended', closeViewer);
 // messenger-style player: tap pauses/plays, the bar shows the progress, ▶ while paused
 vid.addEventListener('click', () => (vid.paused ? vid.play().catch(() => {}) : vid.pause()));
-vid.addEventListener('timeupdate', () => { $('viewerBar').style.width = `${(vid.currentTime / vid.duration || 0) * 100}%`; });
+vid.addEventListener('timeupdate', () => {
+  $('viewerBar').style.width = `${(vid.currentTime / vid.duration || 0) * 100}%`;
+  if (viewing?.e.kind === 'video') text('viewerSub', `● Video message · ${mmss(vid.currentTime * 1000)}`); // call-style running time
+});
+$('viewerHangup').addEventListener('click', closeViewer);
+$('viewerMute').addEventListener('click', () => { vid.muted = !vid.muted; $('viewerMute').firstChild.textContent = vid.muted ? '🔇' : '🔊'; });
 for (const ev of ['play', 'pause', 'emptied']) vid.addEventListener(ev, () => { $('viewerPaused').hidden = !viewing || !vid.paused || vid.hidden; });
 $('viewerPaused').addEventListener('click', () => vid.play().catch(() => {}));
 vid.addEventListener('error', () => { if (viewing && vid.getAttribute('src')) closeViewer(); }); // failed video: skip it
@@ -358,8 +364,8 @@ function ringIn(e, info) {
   if (viewing) closeViewer();
   silence();
   incoming = e;
-  $('incomingInfo').textContent = info || (e.kind === 'video' ? 'sent you a video message' : 'sent you a photo');
-  $('incomingOpen').textContent = e.kind === 'video' ? '▶  Watch video message' : 'View';
+  $('incomingInfo').textContent = info || (e.kind === 'video' ? 'Incoming video message' : 'sent you a photo');
+  $('incomingOpen').textContent = e.kind === 'video' ? '📹  Accept video message' : 'View';
   ringing();
   incomingStop = setTimeout(silence, 30000); // ponytail: rings 30 s, the screen stays until tapped
   render();
