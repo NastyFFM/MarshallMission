@@ -1,19 +1,8 @@
 {
-  "models": {
-    "Tree.glb": {
-      "pos": [
-        2.913,
-        0.1,
-        -1.377
-      ],
-      "rotY": 0,
-      "scale": [
-        2.498,
-        2.498,
-        2.498
-      ]
-    },
-    "Walls.glb": {
+  "models": [
+    {
+      "id": "m1",
+      "file": "Walls.glb",
       "pos": [
         0,
         0,
@@ -26,7 +15,9 @@
         4.156
       ]
     },
-    "furniture.glb": {
+    {
+      "id": "m2",
+      "file": "furniture.glb",
       "pos": [
         0,
         -0.294,
@@ -39,7 +30,7 @@
         8
       ]
     }
-  },
+  ],
   "spawn": {
     "pos": [
       -2.464,
@@ -47,40 +38,6 @@
       -0.042
     ],
     "yaw": 82.852
-  },
-  "gifts": [
-    {
-      "pos": [
-        2.45,
-        0,
-        0.12
-      ],
-      "model": "GLB/buds.glb",
-      "rotY": 0,
-      "scale": 1
-    },
-    {
-      "pos": [
-        3.084,
-        0,
-        -0.287
-      ],
-      "model": "GLB/watch.glb",
-      "rotY": 0,
-      "scale": 1
-    }
-  ],
-  "fireplace": {
-    "pos": [
-      -3.684,
-      0.6,
-      0.015
-    ],
-    "size": [
-      1.408,
-      1.2,
-      0.869
-    ]
   },
   "bounds": {
     "min": [
@@ -91,5 +48,90 @@
       3.7,
       2.7
     ]
-  }
+  },
+  "videos": {
+    "idle": "IdleLoop.mp4",
+    "intro": "GameIntro.mp4",
+    "lose": "lose.mp4"
+  },
+  "zones": [
+    {
+      "id": "z1",
+      "name": "Schreibtisch",
+      "pos": [
+        2.45,
+        0,
+        0.12
+      ],
+      "size": [
+        1.5,
+        2,
+        1.5
+      ],
+      "trigger": "action",
+      "hint": "Press ACTION – grab the phone!",
+      "after": [],
+      "once": true,
+      "glow": true,
+      "actions": [
+        {
+          "type": "tvVideo",
+          "file": "steal_code.mp4"
+        },
+        {
+          "type": "phoneMessage",
+          "kind": "text",
+          "file": "",
+          "text": "Security's doing rounds. Back exit. Now!",
+          "tvVideoOnOpen": ""
+        },
+        {
+          "type": "hint",
+          "text": "Get to the back exit – Rico is waiting!",
+          "seconds": 5
+        }
+      ]
+    },
+    {
+      "id": "z2",
+      "name": "Hintertür",
+      "pos": [
+        -3.684,
+        0,
+        0.015
+      ],
+      "size": [
+        1.5,
+        2,
+        1.5
+      ],
+      "trigger": "action",
+      "hint": "Press ACTION – get out!",
+      "after": [
+        "z1"
+      ],
+      "once": true,
+      "glow": true,
+      "actions": [
+        {
+          "type": "tvVideo",
+          "file": "out_to_car.mp4"
+        },
+        {
+          "type": "phoneMessage",
+          "kind": "video",
+          "file": "escape_route.mp4",
+          "text": "Keep the camera on the road!",
+          "tvVideoOnOpen": "getaway_chase.mp4"
+        },
+        {
+          "type": "tvVideo",
+          "file": "extraction.mp4"
+        },
+        {
+          "type": "win"
+        }
+      ]
+    }
+  ]
 }
