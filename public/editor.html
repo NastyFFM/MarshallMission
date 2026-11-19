@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Santa Mission – Szenen-Editor</title>
+<title>GTA6 Mission – Szenen-Editor</title>
 <link rel="stylesheet" href="editor.css">
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
@@ -15,9 +15,18 @@
   <div class="row"><input id="pw" type="password" placeholder="Admin-Passwort" autocomplete="current-password"><button id="save" class="primary">Speichern</button></div>
   <p id="status"></p>
 
+  <h2>Dateien</h2>
+  <input id="upload" type="file" multiple accept=".glb,.mp4,.webm,.jpg,.jpeg,.png,.webp,.m4a,.mp3">
+  <p id="upStatus" class="help">Oder Dateien auf die Seite ziehen (max. 300 MB pro Datei).</p>
+  <div id="files"></div>
+
+  <h2>Videos</h2>
+  <div id="videos" class="form"></div>
+
   <h2>Objekte</h2>
   <div id="list"></div>
-  <div class="row"><button id="addGift">+ Geschenk-Platz</button><button id="removeGift">− entfernen</button></div>
+  <div class="row"><select id="glbPick"></select><button id="addModel">+ Modell</button></div>
+  <div class="row"><button id="addZone">+ Zone</button></div>
 
   <h2>Werkzeug</h2>
   <div class="row" id="modes">
@@ -25,12 +34,13 @@
     <button data-mode="rotate">Drehen (E)</button>
     <button data-mode="scale">Skalieren (R)</button>
   </div>
-  <div id="fields"></div>
+  <div id="fields" class="form"></div>
 
   <h2>Ansicht</h2>
   <div class="row"><button id="playerView">Spieler-Sicht</button></div>
-  <p class="help">Maus: links ziehen = drehen, rechts ziehen = schieben, Rad = zoomen. Klick auf ein Objekt wählt es aus.
-    Der Kamin ist die orange Klickzone vor dem Kamin. Der gelbe Rahmen ist der begehbare Bereich.</p>
+  <p class="help">Maus: links ziehen = drehen, rechts ziehen = schieben, Rad = zoomen. Klick auf ein Objekt wählt es aus,
+    Entf löscht ein gewähltes Modell oder eine Zone. Türkise Boxen sind Trigger-Zonen, der gelbe Rahmen ist der begehbare Bereich.
+    Neue Modelle und Zonen erscheinen am Drehpunkt der Kamera.</p>
 </aside>
 <canvas id="view"></canvas>
 </body>

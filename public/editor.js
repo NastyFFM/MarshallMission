@@ -1,16 +1,20 @@
-// Scene editor: arrange the GLB models, the player's spawn, the gift spots, the fireplace click zone and the
-// walkable area. Saves the layout to the server; open TVs pick it up the next time they are idle.
+// Scene editor: upload files, place GLB model instances, the player's spawn, the walkable area and the trigger
+// zones with their action lists, and pick the idle/intro/lose videos. Saves the layout to the server; open TVs
+// pick it up the next time they are idle.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
-import { loadModel, placeModel, makeMarker, makeGift, makeFireplaceZone, placeFireplaceZone, rad } from './world.js';
+import { loadModel, placeModel, makeZoneBox, placeZoneBox, rad } from './world.js';
+import { zoneForm, fileSelect } from './editor-zones.js';
 
 const $ = (id) => document.getElementById(id);
 const deg = THREE.MathUtils.radToDeg;
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const TILT = -0.2; // same as the game camera
+const MAX_UPLOAD = 300 * 1024 * 1024;
 
-let layout = await (await fetch('/api/layout')).json();
+const layout = await (await fetch('/api/layout')).json();
+let files = [];
 
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -28,15 +32,21 @@ const tc = new TransformControls(camera, canvas);
 scene.add(tc);
 
 // ---- editable items -------------------------------------------------------------------------------------------
-const items = []; // { kind, key, label, obj, modes }
+const items = []; // { kind, label, obj, modes, ...kind data }
 const add = (item) => { items.push(item); scene.add(item.obj); return item; };
+const byKind = (k) => items.filter((i) => i.kind === k);
+const nextId = (prefix) => { let n = 1; while (items.some((i) => i.id === prefix + n)) n++; return n; };
+// helpers (spawn, zones, area corners) are drawn on top of the models, so they stay visible and clickable
+// even inside a big room model
+const onTop = (o) => o.traverse((m) => { if (m.material) { m.material.depthTest = false; m.renderOrder = 10; } });
 
-for (const [file, m] of Object.entries(layout.models)) {
+function addModel(m) {
   const obj = new THREE.Group();
   placeModel(obj, m);
-  loadModel(file).then((model) => model && obj.add(model));
-  add({ kind: 'model', key: file, label: '📦 ' + file.replace(/\.glb$/i, ''), obj, modes: ['translate', 'rotate', 'scale'] });
+  loadModel(m.file).then((model) => model && obj.add(model));
+  return add({ kind: 'model', id: m.id, file: m.file, label: `📦 ${m.file.replace(/\.glb$/i, '')} (${m.id})`, obj, modes: ['translate', 'rotate', 'scale'] });
 }
+layout.models.forEach(addModel);
 
 // spawn: a red camera-ish marker at eye height, nose = viewing direction, with a post down to the floor
 const spawn = new THREE.Group();
@@ -48,65 +58,54 @@ const post = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1), new THR
 spawn.add(nose, head, post);
 spawn.position.fromArray(layout.spawn.pos);
 spawn.rotation.y = rad(layout.spawn.yaw);
-add({ kind: 'spawn', label: '🎅 Spieler-Start', obj: spawn, modes: ['translate', 'rotate'] });
-
-const fire = makeFireplaceZone();
-fire.material.opacity = 0.35;
-fire.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0xff8a1f })));
-placeFireplaceZone(fire, layout.fireplace);
-add({ kind: 'fireplace', label: '🔥 Kamin-Klickzone', obj: fire, modes: ['translate', 'scale'] });
-
-// gift spot: the group carries position, turn and size of the gift model; the floor marker keeps its size
-function addGiftItem(spot) {
-  const obj = new THREE.Group(), marker = makeMarker();
-  marker.material.depthTest = false;
-  marker.renderOrder = 10;
-  obj.add(marker);
-  obj.position.fromArray(spot.pos);
-  obj.rotation.y = rad(spot.rotY ?? 0);
-  obj.scale.setScalar(spot.scale ?? 1);
-  const item = add({ kind: 'gift', label: '', obj, marker, modes: ['translate', 'rotate', 'scale'] });
-  setGiftModel(item, spot.model ?? null);
-  return item;
-}
-function setGiftModel(item, model) {
-  if (item.gift) item.obj.remove(item.gift);
-  item.model = model;
-  item.gift = makeGift({ model });
-  item.obj.add(item.gift);
-}
-layout.gifts.forEach(addGiftItem);
+onTop(spawn);
+add({ kind: 'spawn', label: '📍 Spieler-Start', obj: spawn, modes: ['translate', 'rotate'] });
 
 // walkable area: two floor corners and the rectangle between them
 const corner = (xz) => {
   const m = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd400 }));
   m.position.set(xz[0], 0, xz[1]);
+  onTop(m);
   return m;
 };
 add({ kind: 'boundsMin', label: '⬚ Begehbar: Ecke 1', obj: corner(layout.bounds.min), modes: ['translate'] });
 add({ kind: 'boundsMax', label: '⬚ Begehbar: Ecke 2', obj: corner(layout.bounds.max), modes: ['translate'] });
 const rect = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffd400 }));
+onTop(rect);
 scene.add(rect);
 
-// helpers (spawn, gift spots, fireplace zone, area corners) are drawn on top of the models, so they stay
-// visible and clickable even inside a big room model
-for (const o of [...items.filter((i) => i.kind !== 'model' && i.kind !== 'gift').map((i) => i.obj), rect]) {
-  o.traverse((m) => { if (m.material) { m.material.depthTest = false; m.renderOrder = 10; } });
+// zone: translucent box with outline (the gizmo moves/scales the box), name as a sprite above it
+function labelSprite() {
+  const c = document.createElement('canvas'), tex = new THREE.CanvasTexture(c);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+  s.renderOrder = 11;
+  s.scale.set(1.6, 0.3, 1);
+  s.setText = (t) => {
+    c.width = 512; c.height = 96;
+    const g = c.getContext('2d');
+    g.font = 'bold 54px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 10; g.strokeStyle = '#000'; g.strokeText(t, 256, 48, 500);
+    g.fillStyle = '#19e6d4'; g.fillText(t, 256, 48, 500);
+    tex.needsUpdate = true;
+  };
+  return s;
 }
+function addZone(zone) {
+  const obj = makeZoneBox();
+  obj.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0x19e6d4 })));
+  onTop(obj);
+  placeZoneBox(obj, zone);
+  const sprite = labelSprite();
+  scene.add(sprite);
+  return add({ kind: 'zone', id: zone.id, zone, obj, sprite, label: '', modes: ['translate', 'scale'] });
+}
+layout.zones.forEach(addZone);
 
 // ---- objects → layout ------------------------------------------------------------------------------------------
-const byKind = (k) => items.filter((i) => i.kind === k);
 let dirty = false;
 function sync() {
-  for (const i of byKind('model')) {
-    layout.models[i.key] = { pos: i.obj.position.toArray().map(r3), rotY: r3(deg(i.obj.rotation.y)), scale: i.obj.scale.toArray().map(r3) };
-  }
+  layout.models = byKind('model').map((i) => ({ id: i.id, file: i.file, pos: i.obj.position.toArray().map(r3), rotY: r3(deg(i.obj.rotation.y)), scale: i.obj.scale.toArray().map(r3) }));
   layout.spawn = { pos: spawn.position.toArray().map(r3), yaw: r3(deg(spawn.rotation.y)) };
-  layout.fireplace = { pos: fire.position.toArray().map(r3), size: fire.scale.toArray().map(r3) };
-  layout.gifts = byKind('gift').map((i) => {
-    i.marker.scale.setScalar(1 / i.obj.scale.x);
-    return { pos: i.obj.position.toArray().map(r3), model: i.model, rotY: r3(deg(i.obj.rotation.y)), scale: r3(i.obj.scale.x) };
-  });
   for (const k of ['boundsMin', 'boundsMax']) byKind(k)[0].obj.position.y = 0;
   const a = byKind('boundsMin')[0].obj.position, b = byKind('boundsMax')[0].obj.position;
   layout.bounds = { min: [r3(Math.min(a.x, b.x)), r3(Math.min(a.z, b.z))], max: [r3(Math.max(a.x, b.x)), r3(Math.max(a.z, b.z))] };
@@ -114,13 +113,27 @@ function sync() {
   rect.geometry.setFromPoints([[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => new THREE.Vector3(x, 0.02, z)));
   post.scale.y = Math.max(0.01, spawn.position.y);
   post.position.y = -spawn.position.y / 2;
+  for (const i of byKind('zone')) {
+    const p = i.obj.position, s = i.obj.scale;
+    s.set(Math.max(0.05, Math.abs(s.x)), Math.max(0.05, Math.abs(s.y)), Math.max(0.05, Math.abs(s.z)));
+    i.zone.size = s.toArray().map(r3);
+    i.zone.pos = [r3(p.x), r3(p.y - s.y / 2), r3(p.z)];
+    i.sprite.position.set(p.x, p.y + s.y / 2 + 0.25, p.z);
+  }
+  labels();
+  layout.zones = byKind('zone').map((i) => i.zone);
+}
+function labels() {
+  for (const i of byKind('zone')) {
+    const name = i.zone.name || i.zone.id;
+    if (i.sprite.text !== name) { i.sprite.setText(name); i.sprite.text = name; }
+    i.label = '🟦 ' + name;
+  }
 }
 
 // ---- selection, gizmo, fields -----------------------------------------------------------------------------------
 let selected = null, mode = 'translate';
 function listUI() {
-  let n = 0;
-  for (const i of items) if (i.kind === 'gift') i.label = '🎁 Geschenk ' + ++n + (i.model ? ' · ' + i.model.replace(/^GLB\/|\.glb$/gi, '') : '');
   $('list').replaceChildren(...items.map((i) => {
     const b = document.createElement('button');
     b.textContent = i.label;
@@ -151,12 +164,13 @@ function applyMode() {
 }
 for (const b of $('modes').children) b.onclick = () => { if (!selected || selected.modes.includes(b.dataset.mode)) { mode = b.dataset.mode; applyMode(); } };
 
-let uniform = true, scaleBefore = new THREE.Vector3();
+let uniform = true;
+const scaleBefore = new THREE.Vector3();
 function fieldsUI() {
   const f = $('fields');
   f.replaceChildren();
   if (!selected) return;
-  const o = selected.obj;
+  const o = selected.obj, item = selected;
   const numIn = (value, onSet, step = 0.05) => {
     const el = document.createElement('input');
     el.type = 'number'; el.step = step; el.value = r3(value);
@@ -169,40 +183,47 @@ function fieldsUI() {
     l.append(label, ...inputs);
     f.append(l);
   };
-  const flat = selected.kind === 'boundsMin' || selected.kind === 'boundsMax';
-  const axes = flat ? ['x', 'z'] : ['x', 'y', 'z'];
-  row(selected.kind === 'spawn' ? 'Position (y = Augenhöhe)' : 'Position', ...axes.map((a) => numIn(o.position[a], (v) => { o.position[a] = v; })));
-  if (selected.modes.includes('rotate')) {
-    row(selected.kind === 'spawn' ? 'Blickrichtung °' : 'Drehung Y °', numIn(deg(o.rotation.y), (v) => { o.rotation.y = rad(v); }, 5));
+  if (item.kind === 'zone') {
+    const z = item.zone, set = (key, i, min) => (v) => { z[key][i] = Math.max(min, v); placeZoneBox(o, z); };
+    row('Position (Boden)', ...[0, 1, 2].map((i) => numIn(z.pos[i], set('pos', i, -100))));
+    row('Größe (m)', ...[0, 1, 2].map((i) => numIn(z.size[i], set('size', i, 0.05))));
+    const box = document.createElement('div');
+    f.append(box);
+    zoneForm(box, z, { zones: byKind('zone').map((i) => i.zone), files, changed: () => { labels(); listUI(); markDirty(); } });
+  } else {
+    const flat = item.kind === 'boundsMin' || item.kind === 'boundsMax';
+    const axes = flat ? ['x', 'z'] : ['x', 'y', 'z'];
+    row(item.kind === 'spawn' ? 'Position (y = Augenhöhe)' : 'Position', ...axes.map((a) => numIn(o.position[a], (v) => { o.position[a] = v; })));
+    if (item.modes.includes('rotate')) {
+      row(item.kind === 'spawn' ? 'Blickrichtung °' : 'Drehung Y °', numIn(deg(o.rotation.y), (v) => { o.rotation.y = rad(v); }, 5));
+    }
   }
-  if (selected.kind === 'gift') {
-    const sel = document.createElement('select');
-    for (const f of [...(layout.giftFiles ?? []), null]) sel.add(new Option(f ? f.replace(/^GLB\//, '') : 'rote Box', f ?? ''));
-    sel.value = selected.model ?? '';
-    const item = selected;
-    sel.onchange = () => { setGiftModel(item, sel.value || null); listUI(); changed(false); };
-    row('Modell', sel);
-    row('Größe (1 = 30 cm)', numIn(o.scale.x, (v) => { o.scale.setScalar(Math.max(0.05, v)); }, 0.1));
-  } else if (selected.modes.includes('scale')) {
+  if (item.kind === 'model') {
     const scaleInputs = ['x', 'y', 'z'].map((a) => numIn(o.scale[a], (v) => {
-      if (uniform && selected.kind === 'model') {
+      if (uniform) {
         o.scale.multiplyScalar(Math.max(0.01, v) / (o.scale[a] || 1));
         scaleInputs.forEach((el, i) => { if (i !== 'xyz'.indexOf(a)) el.value = r3(o.scale['xyz'[i]]); }); // keep the other fields in step
       } else o.scale[a] = Math.max(0.01, v);
     }));
-    row(selected.kind === 'fireplace' ? 'Größe (m)' : 'Skalierung', ...scaleInputs);
-    if (selected.kind === 'model') {
-      const cb = document.createElement('input');
-      cb.type = 'checkbox'; cb.checked = uniform;
-      cb.onchange = () => { uniform = cb.checked; };
-      row('Gleichmäßig', cb);
-    }
+    row('Skalierung', ...scaleInputs);
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = uniform;
+    cb.onchange = () => { uniform = cb.checked; };
+    row('Gleichmäßig', cb);
+  }
+  if (item.kind === 'model' || item.kind === 'zone') {
+    const del = document.createElement('button');
+    del.textContent = item.kind === 'zone' ? 'Zone löschen' : 'Modell löschen';
+    del.className = 'danger';
+    del.onclick = removeSelected;
+    f.append(del);
   }
 }
+function markDirty() { if (!dirty) { dirty = true; say('Ungespeicherte Änderungen', false); } }
 function changed(fromGizmo) {
   sync();
   if (fromGizmo) fieldsUI();
-  if (!dirty) { dirty = true; say('Ungespeicherte Änderungen', false); }
+  markDirty();
 }
 
 tc.addEventListener('dragging-changed', (e) => {
@@ -210,8 +231,8 @@ tc.addEventListener('dragging-changed', (e) => {
   if (e.value) scaleBefore.copy(tc.object.scale);
 });
 tc.addEventListener('objectChange', () => {
-  // uniform scaling with the gizmo: follow whichever axis was dragged
-  if (mode === 'scale' && ((uniform && selected?.kind === 'model') || selected?.kind === 'gift')) {
+  // uniform scaling of a model with the gizmo: follow whichever axis was dragged
+  if (mode === 'scale' && uniform && selected?.kind === 'model') {
     const s = tc.object.scale, f = ['x', 'y', 'z'].map((a) => s[a] / scaleBefore[a]);
     const k = f.reduce((best, v) => (Math.abs(v - 1) > Math.abs(best - 1) ? v : best), 1);
     s.copy(scaleBefore).multiplyScalar(k);
@@ -238,25 +259,32 @@ canvas.addEventListener('pointerup', (e) => {
   select(items.find((i) => i.obj === o) ?? null);
 });
 
-$('addGift').onclick = () => {
-  const last = byKind('gift').at(-1)?.obj.position;
-  const files = layout.giftFiles ?? [];
-  const item = addGiftItem({ pos: last ? [last.x + 0.5, last.y, last.z] : [orbit.target.x, 0, orbit.target.z], model: files[byKind('gift').length % files.length] ?? null });
-  sync(); changed(false); select(item);
+const target = () => orbit.target.toArray().map(r3);
+$('addModel').onclick = () => {
+  const file = $('glbPick').value;
+  if (!file) return say('Erst eine GLB-Datei hochladen', false);
+  const item = addModel({ id: 'm' + nextId('m'), file, pos: target(), rotY: 0, scale: [1, 1, 1] });
+  changed(false); select(item);
 };
-function removeGift() {
-  if (selected?.kind !== 'gift' || byKind('gift').length <= 1) return say('Erst einen Geschenk-Platz auswählen (mind. einer bleibt)', false);
+$('addZone').onclick = () => {
+  const n = nextId('z');
+  const item = addZone({ id: 'z' + n, name: 'Zone ' + n, pos: target(), size: [1.5, 2, 1.5], trigger: 'action', hint: 'Press ACTION', after: [], once: true, glow: true, actions: [] });
+  changed(false); select(item);
+};
+function removeSelected() {
+  if (selected?.kind !== 'model' && selected?.kind !== 'zone') return;
   scene.remove(selected.obj);
+  if (selected.sprite) scene.remove(selected.sprite);
   items.splice(items.indexOf(selected), 1);
-  select(null); sync(); changed(false);
+  if (selected.kind === 'zone') for (const i of byKind('zone')) i.zone.after = i.zone.after.filter((id) => id !== selected.id);
+  select(null); changed(false);
 }
-$('removeGift').onclick = removeGift;
 
 addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
   const m = { w: 'translate', e: 'rotate', r: 'scale' }[e.key.toLowerCase()];
   if (m && (!selected || selected.modes.includes(m))) { mode = m; applyMode(); }
-  if (e.key === 'Delete' || e.key === 'Backspace') removeGift();
+  if (e.key === 'Delete' || e.key === 'Backspace') removeSelected();
   if (e.key === 'Escape') select(null);
 });
 
@@ -282,17 +310,77 @@ $('playerView').onclick = () => {
   camera.updateProjectionMatrix();
 };
 
+// ---- files: list, upload (picker or drag & drop), delete uploads --------------------------------------------------
+const pw = () => { try { sessionStorage.setItem('adminKey', $('pw').value); } catch {} return $('pw').value; };
+const upSay = (t) => { $('upStatus').textContent = t; };
+const ERR = { 0: 'Server nicht erreichbar', 400: 'Dateityp nicht erlaubt', 401: 'Falsches Passwort', 413: 'zu groß (max. 300 MB)', 503: 'Kein Admin-Passwort am Server gesetzt' };
+
+async function refreshFiles() {
+  try { files = await (await fetch('/api/files')).json(); } catch { return upSay('Dateiliste nicht ladbar'); }
+  $('files').replaceChildren(...files.map((f) => {
+    const r = document.createElement('div');
+    r.className = 'file';
+    r.append(Object.assign(document.createElement('span'), { textContent: f.name, title: f.name }),
+      Object.assign(document.createElement('small'), { textContent: `${f.kind} · ${(f.size / 1048576).toFixed(1)} MB` }));
+    if (f.upload) r.append(Object.assign(document.createElement('button'), { textContent: '🗑', title: 'Upload löschen', onclick: () => removeFile(f.name) }));
+    return r;
+  }));
+  const pick = $('glbPick'), keep = pick.value;
+  pick.replaceChildren(...files.filter((f) => f.kind === 'glb').map((f) => new Option(f.name, f.name)));
+  if (keep) pick.value = keep;
+  videosUI();
+  fieldsUI(); // file selects in the zone form
+}
+// XHR rather than fetch: only XHR reports upload progress, which matters for big videos
+const putFile = (f) => new Promise((resolve) => {
+  const x = new XMLHttpRequest();
+  x.open('PUT', '/api/upload?name=' + encodeURIComponent(f.name));
+  x.setRequestHeader('x-admin-key', pw());
+  x.upload.onprogress = (e) => { if (e.lengthComputable) upSay(`${f.name}: ${Math.round((e.loaded / e.total) * 100)} %`); };
+  x.onload = () => resolve(x.status);
+  x.onerror = () => resolve(0);
+  x.send(f);
+});
+async function upload(list) {
+  const msgs = [];
+  for (const f of list) {
+    const status = f.size > MAX_UPLOAD ? 413 : await putFile(f);
+    msgs.push(status === 200 ? `✓ ${f.name}` : `✗ ${f.name}: ${ERR[status] ?? 'Fehler ' + status}`);
+    upSay(msgs.join(' · '));
+  }
+  refreshFiles();
+}
+async function removeFile(name) {
+  if (!confirm(`Upload „${name}“ löschen?`)) return;
+  const r = await fetch('/api/upload?name=' + encodeURIComponent(name), { method: 'DELETE', headers: { 'x-admin-key': pw() } }).catch(() => ({ status: 0 }));
+  upSay(r.status === 200 ? `${name} gelöscht` : `${name}: ${ERR[r.status] ?? 'Fehler ' + r.status}`);
+  refreshFiles();
+}
+$('upload').onchange = () => { upload([...$('upload').files]); $('upload').value = ''; };
+addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('drop'); });
+addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('drop'); });
+addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('drop'); upload([...e.dataTransfer.files]); });
+
+// ---- video slots ---------------------------------------------------------------------------------------------------
+function videosUI() {
+  $('videos').replaceChildren(...[['idle', 'Idle (Loop)'], ['intro', 'Intro'], ['lose', 'Verloren']].map(([k, label]) => {
+    const l = document.createElement('label');
+    l.className = 'one';
+    l.append(label, fileSelect(files, ['video'], layout.videos[k], (v) => { layout.videos[k] = v; markDirty(); }));
+    return l;
+  }));
+}
+
 // ---- save --------------------------------------------------------------------------------------------------------
 function say(msg, ok) { $('status').textContent = msg; $('status').className = ok ? 'ok' : 'err'; }
 try { $('pw').value = sessionStorage.getItem('adminKey') || ''; } catch {}
 $('save').onclick = async () => {
-  try { sessionStorage.setItem('adminKey', $('pw').value); } catch {}
+  sync();
   try {
-    const r = await fetch('/api/layout', { method: 'PUT', headers: { 'content-type': 'application/json', 'x-admin-key': $('pw').value }, body: JSON.stringify(layout) });
+    const r = await fetch('/api/layout', { method: 'PUT', headers: { 'content-type': 'application/json', 'x-admin-key': pw() }, body: JSON.stringify(layout) });
     if (r.status === 401) return say('Falsches Passwort', false);
     if (r.status === 503) return say('Kein Admin-Passwort am Server gesetzt (ADMIN_PASSWORD)', false);
     if (!r.ok) return say('Speichern fehlgeschlagen (' + r.status + ')', false);
-    layout = await r.json();
     dirty = false;
     say('Gespeichert – der TV übernimmt es beim nächsten Idle', true);
   } catch { say('Server nicht erreichbar', false); }
@@ -310,4 +398,6 @@ addEventListener('resize', fit);
 fit();
 sync();
 select(null);
+videosUI();
+refreshFiles();
 renderer.setAnimationLoop(() => { orbit.update(); renderer.render(scene, camera); });
