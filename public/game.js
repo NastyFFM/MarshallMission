@@ -1,29 +1,25 @@
 // Pure game state machine. No DOM, no imports; settings are passed in.
 export function newGame(settings) {
-  return { phase: 'idle', timeLeft: settings.totalSeconds, noise: 0, gifts: Array(settings.giftCount).fill(false),
-    light: false, phaseTime: 0, hint: null, sinceGifts: 0, called: false, settings };
+  return { phase: 'idle', timeLeft: settings.totalSeconds, light: false, phaseTime: 0, busy: false, settings };
 }
 const go = (g, phase, extra = {}) => ({ ...g, ...extra, phase, phaseTime: 0 });
 
-export const start = (g) => go(g, 'intro', { timeLeft: g.settings.totalSeconds, noise: 0, light: false, hint: null,
-  sinceGifts: 0, called: false, gifts: Array(g.settings.giftCount).fill(false) });
-// Santa's phone call, callAfterSeconds after the last gift is down: the game freezes in 'call' until the player hangs up
-export const hangUp = (g) => (g.phase === 'call' ? go(g, 'play') : g);
+export const start = (g) => go(g, 'intro', { timeLeft: g.settings.totalSeconds, light: false, busy: false });
 export const introDone = (g) => (g.phase === 'intro' ? go(g, 'calibrate') : g); // the TV calls this when the intro video ends
-// Light on: a short tutorial first; time, noise and the call wait for 'play'.
-// Step 1: turn (by aiming at the screen edge), step 2: walk forward, step 3: a few seconds explaining
-// that glowing things are the ones to click. On unless switched off (older servers don't send the setting).
-export const TUTORIAL = { turnDeg: 60, walkSeconds: 1, infoSeconds: 5 }; // walk: 1 s forward in one go, any speed
-export const calibrated = (g) => (g.phase !== 'calibrate' ? { ...g, gifts: [...g.gifts] }
+// Light on: a short tutorial first; the countdown waits for 'play'. On unless switched off.
+export const TUTORIAL = { turnDeg: 60, walkSeconds: 1, infoSeconds: 5 };
+export const calibrated = (g) => (g.phase !== 'calibrate' ? { ...g }
   : g.settings.tutorial !== false ? go(g, 'tutorial', { light: true, tut: { step: 1, turned: 0, ahead: 0, info: 0 } })
   : go(g, 'play', { light: true }));
 export const tutorialDone = (g) => (g.phase === 'tutorial' ? go(g, 'play') : g); // skip
-export const toggleLight = (g) => ({ ...g, gifts: [...g.gifts], light: !g.light });
-export const newGameRequested = (g) => go(g, 'idle', { gifts: [...g.gifts] });
+export const toggleLight = (g) => ({ ...g, light: !g.light });
+export const newGameRequested = (g) => go(g, 'idle', { busy: false });
+export const setBusy = (g, busy) => ({ ...g, busy: !!busy }); // an action sequence is running: countdown pauses
+export const win = (g) => (g.phase === 'play' ? go(g, 'won', { busy: false }) : g);
 
-// turn: how fast the view is turning (deg/s); forward: slider direction (+ ahead, − back). Only the tutorial uses them.
+// turn: view turn speed (deg/s); forward: slider direction. Only the tutorial uses them.
 export function step(g, dt, { speed = 0, paused = false, turn = 0, forward = 0 } = {}) {
-  g = { ...g, gifts: [...g.gifts] };
+  g = { ...g };
   if (paused) return g;
   const s = g.settings;
   g.phaseTime += dt;
@@ -37,36 +33,11 @@ export function step(g, dt, { speed = 0, paused = false, turn = 0, forward = 0 }
       return g;
     }
     case 'play':
-    case 'warning':
-    case 'rescued': {
+      if (g.busy || !(s.totalSeconds > 0)) return g;
       g.timeLeft -= dt;
-      if (g.timeLeft <= 0) return go(g, 'timeout', { timeLeft: 0 });
-      if (g.phase === 'rescued') return g.phaseTime >= s.rescueSeconds ? go(g, 'play') : g;
-      if (g.phase === 'play') {
-        if (g.gifts.every(Boolean)) g.sinceGifts += dt;
-        if (!g.called && s.callAfterSeconds > 0 && g.sinceGifts >= s.callAfterSeconds) return go(g, 'call', { called: true });
-        g.noise = Math.max(0, g.noise + (moving ? speed * s.noiseRise : 0) * dt - s.noiseFall * dt);
-        return g.noise >= s.noiseThreshold ? go(g, 'warning') : g;
-      }
-      if (g.phaseTime < s.reactSeconds) return g;
-      return !moving && !g.light
-        ? go(g, 'rescued', { timeLeft: g.timeLeft - s.penaltySeconds, noise: 0 })
-        : go(g, 'caught');
-    }
-    case 'caught':
+      return g.timeLeft <= 0 ? go(g, 'timeout', { timeLeft: 0 }) : g;
     case 'timeout': return g.phaseTime >= s.endSeconds ? go(g, 'idle') : g;
     case 'won': return g.phaseTime >= s.idleTimeoutSeconds ? go(g, 'idle') : g;
     default: return g;
   }
-}
-
-export function click(g, target) {
-  g = { ...g, gifts: [...g.gifts] };
-  if (g.phase !== 'play' || !g.light || !target) return g;
-  if (target.type === 'marker') {
-    const i = target.index;
-    if (Number.isInteger(i) && i >= 0 && i < g.gifts.length) { g.gifts[i] = true; g.hint = null; }
-  }
-  else if (target.type === 'fireplace') return g.gifts.every(Boolean) ? go(g, 'won', { hint: null }) : { ...g, hint: 'gifts' };
-  return g;
 }
