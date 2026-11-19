@@ -141,7 +141,8 @@ const handlers = {
     const id = `m${Date.now().toString(36)}${++msgSeq}`, sync = a.kind === 'video' && !!a.file && !!a.tvVideoOnOpen;
     if (!phone || !send({ t: 'msg', id, kind: a.kind, file: a.file, text: a.text, sync })) throw new Error('no phone');
     lastMsgId = id;
-    waitText = '📱 Rico texted you – check your phone!';
+    // no TV film for this message: the game dims and points at the phone (see videos() / overlays())
+    waitText = a.kind === 'video' ? '📱 New video message from Rico' : a.kind === 'image' ? '📱 Rico sent you a picture' : '📱 New message from Rico';
     const mine = (m) => m.id === id;
     // only the wait for `opened` times out (unread → skip); a film after it may run as long as it is
     const openCtrl = new AbortController(), stopOpen = () => openCtrl.abort();
@@ -467,10 +468,15 @@ function videos(now) {
     black = s.introSceneFadeSeconds > 0 ? 1 - (now - sceneFadeFrom) / 1000 / s.introSceneFadeSeconds : 0;
     if (black <= 0) sceneFadeFrom = 0;
   }
+  if (ricoNotice()) black = Math.max(black, NOTICE_DIM);
   syncPhoneAudio(now);
   const v = String(Math.max(0, Math.min(1, black)));
   if ($('black').style.opacity !== v) $('black').style.opacity = v;
 }
+
+// a Rico message or call is waiting on the phone (and no TV film runs): dim the game, say so big in the middle
+const NOTICE_DIM = 0.75;
+const ricoNotice = () => g?.phase === 'play' && g.busy && actVid.hidden && !!waitText;
 
 const text = (id, v) => { const el = $(id); if (el.textContent !== v) el.textContent = v; };
 const show = (id, on) => { const el = $(id); if (el.hidden === on) el.hidden = !on; };
@@ -489,7 +495,7 @@ function overlays(now) {
       ['2/3 · Walk', 'Push the slider up to walk forward – pull it down to walk back.'],
       ['3/3 · Find the glowing spots', 'Walk up to glowing spots and press ACTION.'],
     ][(g?.tut?.step ?? 1) - 1],
-    play: ['', playSub],
+    play: ricoNotice() ? [waitText, 'Check your phone.'] : ['', playSub],
     timeout: ['Busted. Time’s up.', ''],
     won: ['Check your phone!', 'Rico has sent you something.'],
   }[phase] ?? ['', ''];

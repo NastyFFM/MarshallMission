@@ -50,8 +50,8 @@
     ]
   },
   "videos": {
-    "idle": "IdleLoop.mp4",
-    "intro": "GameIntro.mp4",
+    "idle": "Videos/00_idle.mp4",
+    "intro": "Videos/01_Intro.mp4",
     "lose": "lose.mp4"
   },
   "zones": [
@@ -69,32 +69,36 @@
         1.5
       ],
       "trigger": "action",
-      "hint": "Press ACTION – grab the phone!",
+      "hint": "Press ACTION \u2013 grab the phone!",
       "after": [],
       "once": true,
       "glow": true,
       "actions": [
         {
           "type": "tvVideo",
-          "file": "steal_code.mp4"
+          "file": "Videos/02_unlockphone.mp4"
+        },
+        {
+          "type": "wait",
+          "seconds": 3
         },
         {
           "type": "phoneMessage",
-          "kind": "text",
-          "file": "",
-          "text": "Security's doing rounds. Back exit. Now!",
+          "kind": "video",
+          "file": "Videos/03_VideoMessage.mp4",
+          "text": "Got the code? Back exit. Now!",
           "tvVideoOnOpen": ""
         },
         {
           "type": "hint",
-          "text": "Get to the back exit – Rico is waiting!",
-          "seconds": 5
+          "text": "Get to the back exit \u2013 Rico is waiting!",
+          "seconds": 0
         }
       ]
     },
     {
       "id": "z2",
-      "name": "Hintertür",
+      "name": "Hintert\u00fcr",
       "pos": [
         -3.684,
         0,
@@ -106,7 +110,7 @@
         1.5
       ],
       "trigger": "action",
-      "hint": "Press ACTION – get out!",
+      "hint": "Press ACTION \u2013 get out!",
       "after": [
         "z1"
       ],
@@ -115,18 +119,7 @@
       "actions": [
         {
           "type": "tvVideo",
-          "file": "out_to_car.mp4"
-        },
-        {
-          "type": "phoneMessage",
-          "kind": "video",
-          "file": "escape_route.mp4",
-          "text": "Keep the camera on the road!",
-          "tvVideoOnOpen": "getaway_chase.mp4"
-        },
-        {
-          "type": "tvVideo",
-          "file": "extraction.mp4"
+          "file": "Videos/04_outro.mp4"
         },
         {
           "type": "win"
