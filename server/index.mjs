@@ -7,9 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { createHub } from './hub.mjs';
 import { loadSettings, saveSettings } from './settings.mjs';
-import { loadLayout, saveLayout, glbFilesIn, giftFilesIn } from './layout.mjs';
-import { createMailer } from './mail.mjs';
-import { resolveStatic, handleApi, parseRange, folderVersion, assetValidators, notModified } from './http.mjs';
+import { loadLayout, saveLayout } from './layout.mjs';
+import { listFiles, resolveAsset, cleanName } from './uploads.mjs';
+import { resolveStatic, handleApi, parseRange, folderVersion, assetValidators, notModified, keyOk } from './http.mjs';
 import { ensureCert, lanIp } from '../scripts/cert.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -17,6 +17,9 @@ const PUBLIC = path.join(ROOT, 'public');
 const ASSETS = path.join(ROOT, 'assets');
 const SETTINGS_FILE = path.join(ROOT, 'data', 'settings.json');
 const LAYOUT_FILE = path.join(ROOT, 'data', 'layout.json');
+const UPLOADS = path.join(ROOT, 'data', 'uploads');
+const CHAT_FILE = path.join(ROOT, 'seed', 'chat.json');
+const MAX_UPLOAD = 300 * 1024 * 1024;
 
 // A fresh server (e.g. a new Railway deploy without a volume) starts from the committed seed/ copies;
 // data/ itself is not in git. seed/ is never served: settings.json holds the voucher codes.
@@ -27,22 +30,21 @@ for (const f of ['layout.json', 'settings.json']) {
 const PORT = Number(process.env.PORT) || 8443;
 const useHttps = process.env.HTTPS === '1';
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp4': 'video/mp4', '.m4a': 'audio/mp4', '.glb': 'model/gltf-binary' };
+  '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp4': 'video/mp4', '.m4a': 'audio/mp4', '.glb': 'model/gltf-binary',
+  '.webm': 'video/webm', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 const MAX_BODY = 16 * 1024;
 
 let settings = loadSettings(SETTINGS_FILE);
 const scheme = useHttps ? 'https' : 'http';
 const publicUrl = (process.env.PUBLIC_URL || '').replace(/\/+$/, ''); // optional; see publicOrigin()
 const lanUrl = `${scheme}://${lanIp()}:${PORT}`;
-const sendMail = createMailer({ apiKey: process.env.RESEND_API_KEY, from: process.env.MAIL_FROM || 'Santa Mission <onboarding@resend.dev>' });
-const hub = createHub({ getSettings: () => settings, sendMail });
+const hub = createHub({ getSettings: () => settings });
 const ctx = {
   get settings() { return settings; },
-  // read from disk each time: small file, rarely fetched; new GLBs in assets/ and saves from another
-  // server instance show up without a restart
-  get layout() { return loadLayout(LAYOUT_FILE, glbFilesIn(ASSETS), giftFilesIn(ASSETS)); },
-  get glbFiles() { return glbFilesIn(ASSETS); },
-  get giftFiles() { return giftFilesIn(ASSETS); },
+  // read from disk each time: small file, rarely fetched; saves from another server instance show up without a restart
+  get layout() { return loadLayout(LAYOUT_FILE); },
+  get files() { return listFiles(ASSETS, UPLOADS); },
+  get chat() { try { return JSON.parse(fs.readFileSync(CHAT_FILE, 'utf8')); } catch { return []; } },
   adminPassword: process.env.ADMIN_PASSWORD || '',
   publicUrl,
   lanUrl,
@@ -76,9 +78,45 @@ function readBody(req, cb) {
   req.on('end', () => { if (!over) cb(null, Buffer.concat(chunks).toString()); });
 }
 
+// PUT /api/upload?name=x streams the raw body to data/uploads/x (via a temp file); DELETE removes it
+function handleUpload(req, res, url) {
+  if (!ctx.adminPassword) return sendJson(res, 503, { error: 'admin-disabled' });
+  if (!keyOk(req.headers['x-admin-key'], ctx.adminPassword)) return sendJson(res, 401, { error: 'unauthorized' });
+  const name = cleanName(url.searchParams.get('name'));
+  if (!name) return sendJson(res, 400, { error: 'bad-name' });
+  const dst = path.join(UPLOADS, name);
+  if (req.method === 'DELETE') {
+    try { fs.unlinkSync(dst); } catch { return sendJson(res, 404, { error: 'not-found' }); }
+    broadcast({ t: 'layout' });
+    return sendJson(res, 200, { name });
+  }
+  if (req.method !== 'PUT') return sendJson(res, 405, { error: 'method' });
+  fs.mkdirSync(UPLOADS, { recursive: true });
+  const tmp = path.join(UPLOADS, `.${name}.${process.pid}.tmp`);
+  const out = fs.createWriteStream(tmp);
+  let size = 0, over = false;
+  const fail = (status, error) => { out.destroy(); fs.rm(tmp, { force: true }, () => {}); if (!res.writableEnded) sendJson(res, status, { error }, { Connection: 'close' }); };
+  req.on('data', (c) => {
+    size += c.length;
+    if (!over && size > MAX_UPLOAD) { over = true; req.unpipe(out); req.resume(); fail(413, 'too-large'); }
+  });
+  req.on('aborted', () => fail(400, 'aborted'));
+  req.pipe(out);
+  out.on('error', () => fail(500, 'write-failed'));
+  out.on('finish', () => {
+    if (over) return;
+    fs.rename(tmp, dst, (err) => {
+      if (err) return fail(500, 'write-failed');
+      broadcast({ t: 'layout' });
+      sendJson(res, 200, { name });
+    });
+  });
+}
+
 function onRequest(req, res) {
   let url;
   try { url = new URL(req.url, 'http://x'); } catch { return send(res, 400, 'bad request', 'text/plain'); }
+  if (url.pathname === '/api/upload') return handleUpload(req, res, url);
   if (url.pathname.startsWith('/api/')) {
     const run = (body) => {
       let r;
@@ -99,7 +137,7 @@ function onRequest(req, res) {
     });
   }
   const asset = url.pathname.startsWith('/assets/');
-  const file = asset ? resolveStatic(url.pathname.slice('/assets'.length), ASSETS) : resolveStatic(url.pathname, PUBLIC);
+  const file = asset ? resolveAsset(url.pathname.slice('/assets'.length), ASSETS, UPLOADS) : resolveStatic(url.pathname, PUBLIC);
   if (!file) return send(res, 404, 'not found', 'text/plain');
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'not found', 'text/plain');
@@ -163,7 +201,6 @@ fs.watch(PUBLIC, () => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Santa Mission on ${publicUrl || lanUrl}`);
+  console.log(`GTA6 Mission on ${publicUrl || lanUrl}`);
   console.log(ctx.adminPassword ? 'Admin password: set' : 'Admin password: NOT set (ADMIN_PASSWORD) – admin page and editor cannot save');
-  console.log(process.env.RESEND_API_KEY ? 'Voucher mail: on' : 'Voucher mail: TEST MODE (RESEND_API_KEY not set) – mails are only logged');
 });

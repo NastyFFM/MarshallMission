@@ -99,13 +99,12 @@ test('replaced phone leaving does not mark tv disconnected', () => {
 test('won sends voucher to phone', () => {
   const { phone, tvH } = pair();
   tvH.message('{"t":"won"}');
-  assert.deepEqual(phone.msgs.at(-1), { t: 'voucher', code: DEFAULTS.voucherCode });
+  assert.deepEqual(phone.msgs.at(-1), { t: 'voucher', code: DEFAULTS.voucherCode, image: DEFAULTS.voucherImage, text: DEFAULTS.voucherText });
 });
 
 test('no voucher before won', () => {
   const { phone, phH } = pair();
   phH.message('{"t":"input","yaw":0,"pitch":0,"jx":0,"jy":0}');
-  phH.message('{"t":"fold","open":true}');
   phH.message('{"t":"btn","name":"click"}');
   assert.ok(!phone.types().includes('voucher'));
 });
@@ -115,7 +114,7 @@ test('reconnecting phone gets voucher again after won', () => {
   tvH.message('{"t":"won"}');
   const p2 = sock();
   hub.join('phone', 's1', p2.send, p2.close);
-  assert.deepEqual(p2.msgs.at(-1), { t: 'voucher', code: DEFAULTS.voucherCode });
+  assert.deepEqual(p2.msgs.at(-1), { t: 'voucher', code: DEFAULTS.voucherCode, image: DEFAULTS.voucherImage, text: DEFAULTS.voucherText });
 });
 
 test('start or newGame clears won', () => {
@@ -169,32 +168,8 @@ test('the same phone reconnecting keeps its voucher and is not a new player', ()
   hub.join('phone', 's1', a.send, a.close, 'player-a');
   tvH.message('{"t":"won"}');
   hub.join('phone', 's1', a2.send, a2.close, 'player-a');
-  assert.deepEqual(a2.msgs.at(-1), { t: 'voucher', code: DEFAULTS.voucherCode });
+  assert.deepEqual(a2.msgs.at(-1), { t: 'voucher', code: DEFAULTS.voucherCode, image: DEFAULTS.voucherImage, text: DEFAULTS.voucherText });
   assert.deepEqual(t.msgs.at(-1), { t: 'phone', connected: true });
-});
-
-test('only the winning phone can mail itself the voucher, with a valid address, at most 3 times', async () => {
-  const sent = [];
-  const hub = createHub({ getSettings: () => DEFAULTS, newId: () => 's1', sendMail: async (to, v) => { sent.push([to, v]); return { ok: true }; } });
-  const sock = () => { const s = { msgs: [] }; s.send = (o) => s.msgs.push(o); s.close = () => {}; return s; };
-  const t = sock(), a = sock(), b = sock();
-  const tvH = hub.join('tv', null, t.send, t.close);
-  const aH = hub.join('phone', 's1', a.send, a.close, 'player-a');
-  aH.message('{"t":"mail","email":"a@b.de"}');
-  assert.equal(sent.length, 0, 'not before winning');
-  tvH.message('{"t":"won"}');
-  aH.message('{"t":"mail","email":"not-an-address"}');
-  for (let i = 0; i < 4; i++) aH.message('{"t":"mail","email":"a@b.de"}');
-  await new Promise((r) => setImmediate(r));
-  assert.equal(sent.length, 3);
-  assert.deepEqual(sent[0], ['a@b.de', { code: DEFAULTS.voucherCode, redeemUrl: DEFAULTS.redeemUrl }]);
-  const mailed = a.msgs.filter((m) => m.t === 'mailed');
-  assert.equal(mailed.filter((m) => m.ok).length, 3);
-  assert.equal(mailed.filter((m) => !m.ok).length, 2, 'bad address and the 4th try are refused');
-  assert.ok(!t.msgs.some((m) => m.t === 'mail'), 'not relayed to the TV');
-  const bH = hub.join('phone', 's1', b.send, b.close, 'player-b');
-  bH.message('{"t":"mail","email":"b@b.de"}');
-  assert.equal(sent.length, 3, 'a new player has not won');
 });
 
 test('the same phone scanning the QR again after winning starts over instead of seeing the old gift', () => {
@@ -205,7 +180,7 @@ test('the same phone scanning the QR again after winning starts over instead of 
   tvH.message('{"t":"won"}');
   // display off / on: a reconnect (not fresh) keeps the voucher
   hub.join('phone', 's1', back.send, back.close, 'player-a', false);
-  assert.deepEqual(back.msgs.at(-1), { t: 'voucher', code: DEFAULTS.voucherCode });
+  assert.deepEqual(back.msgs.at(-1), { t: 'voucher', code: DEFAULTS.voucherCode, image: DEFAULTS.voucherImage, text: DEFAULTS.voucherText });
   // a fresh scan of the QR code: new round
   hub.join('phone', 's1', again.send, again.close, 'player-a', true);
   assert.ok(!again.types().includes('voucher'));
@@ -228,4 +203,23 @@ test('the TV\'s film position goes to the phone (phone audio mode)', () => {
   hub.join('phone', 's1', a.send, a.close, 'player-a');
   tvH.message('{"t":"av","file":"GameIntro","time":3.2}');
   assert.deepEqual(a.msgs.at(-1), { t: 'av', file: 'GameIntro', time: 3.2 });
+});
+
+test('phone opened/ended/av go to the TV; fold does not', () => {
+  const { tv, phH } = pair();
+  for (const m of [{ t: 'opened', id: 'a' }, { t: 'ended', id: 'a' }, { t: 'av', id: 'a', time: 1.5 }]) {
+    phH.message(JSON.stringify(m));
+    assert.deepEqual(tv.msgs.at(-1), m);
+  }
+  const n = tv.msgs.length;
+  phH.message('{"t":"fold","open":true}');
+  assert.equal(tv.msgs.length, n);
+});
+
+test('TV msg/call/callEnd go to the phone', () => {
+  const { phone, tvH } = pair();
+  for (const m of [{ t: 'msg', id: 'a', kind: 'text', file: '', text: 'hi', sync: false }, { t: 'call', file: 'c.m4a' }, { t: 'callEnd' }]) {
+    tvH.message(JSON.stringify(m));
+    assert.deepEqual(phone.msgs.at(-1), m);
+  }
 });

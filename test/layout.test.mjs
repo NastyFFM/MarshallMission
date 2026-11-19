@@ -3,58 +3,69 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { DEFAULT_LAYOUT, sanitizeLayout, loadLayout, saveLayout, glbFilesIn } from '../server/layout.mjs';
+import { DEFAULT_LAYOUT, sanitizeLayout, loadLayout, saveLayout, cleanFile } from '../server/layout.mjs';
 
-test('empty input gives defaults with one model entry per GLB', () => {
-  const l = sanitizeLayout({}, ['Tree.glb', 'Walls.glb']);
-  assert.deepEqual(Object.keys(l.models), ['Tree.glb', 'Walls.glb']);
-  assert.deepEqual(l.models['Tree.glb'], { pos: [0, 0, 0], rotY: 0, scale: [1, 1, 1] });
+test('empty input gives the defaults', () => {
+  const l = sanitizeLayout({});
+  assert.deepEqual(l.models, []);
+  assert.deepEqual(l.zones, []);
+  assert.deepEqual(l.videos, { idle: 'IdleLoop.mp4', intro: 'GameIntro.mp4', lose: '' });
   assert.deepEqual(l.spawn, DEFAULT_LAYOUT.spawn);
-  assert.equal(l.gifts.length, 2);
+  assert.deepEqual(l.bounds, DEFAULT_LAYOUT.bounds);
 });
 
-test('gifts: old position-only spots get a model, models take turns, unknown models fall back', () => {
-  const files = ['GLB/buds.glb', 'GLB/watch.glb'];
-  const l = sanitizeLayout({ gifts: [[1, 0, 1], { pos: [2, 0, 2], model: 'GLB/watch.glb', rotY: 45, scale: 2 }, { pos: [3, 0, 3], model: 'x.glb' }] }, [], files);
-  assert.deepEqual(l.gifts[0], { pos: [1, 0, 1], model: 'GLB/buds.glb', rotY: 0, scale: 1 });
-  assert.deepEqual(l.gifts[1], { pos: [2, 0, 2], model: 'GLB/watch.glb', rotY: 45, scale: 2 });
-  assert.equal(l.gifts[2].model, 'GLB/buds.glb');
-  assert.equal(sanitizeLayout({ gifts: [[1, 0, 1]] }).gifts[0].model, null, 'no gift models → the plain box');
+test('old layout migrates: models object -> instances, gifts and fireplace gone', () => {
+  const l = sanitizeLayout({ models: { 'Walls.glb': { pos: [1, 0, 0], rotY: 90, scale: [2, 2, 2] } }, gifts: [[1, 0, 1]], fireplace: { pos: [0, 0, 0] } });
+  assert.deepEqual(l.models, [{ id: 'm1', file: 'Walls.glb', pos: [1, 0, 0], rotY: 90, scale: [2, 2, 2] }]);
+  assert.ok(!('gifts' in l) && !('fireplace' in l));
 });
 
-test('models for missing files are dropped, junk is clamped or replaced', () => {
-  const l = sanitizeLayout({
-    models: { 'Old.glb': { pos: [1, 2, 3] }, 'Tree.glb': { pos: [1, 'x', 999], scale: [0, 5, -1], rotY: 720 } },
-    spawn: { pos: [0, 1.7], yaw: 'north' },
-    gifts: Array(12).fill([1, 0, 1]),
-    fireplace: { size: [0, 1, 1] },
-    bounds: { min: [3, 3], max: [-3, -3] },
-    extra: 'dropped',
-  }, ['Tree.glb']);
-  assert.deepEqual(Object.keys(l.models), ['Tree.glb']);
-  assert.deepEqual(l.models['Tree.glb'], { pos: [1, 0, 100], rotY: 360, scale: [0.01, 5, 0.01] });
+test('zone fields: bad trigger, dangling after, unknown and out-of-range actions, bad files', () => {
+  const l = sanitizeLayout({ zones: [{ id: 'z1', trigger: 'bogus', after: ['z9', 'z1', 'z2'], actions: [
+    { type: 'nope' }, { type: 'wait', seconds: 999 }, { type: 'tvVideo', file: '../x.mp4' }, { type: 'hint', text: 'hi', seconds: 99 },
+    { type: 'phoneMessage', kind: 'image', file: 'a/b.jpg', text: 't', tvVideoOnOpen: '/abs.mp4' }, { type: 'win' }, null,
+  ] }, { id: 'z2' }] });
+  const z = l.zones[0];
+  assert.equal(z.trigger, 'enter');
+  assert.deepEqual(z.after, ['z2']);
+  assert.deepEqual(z.actions, [
+    { type: 'wait', seconds: 120 }, { type: 'tvVideo', file: '' }, { type: 'hint', text: 'hi', seconds: 60 },
+    { type: 'phoneMessage', kind: 'image', file: 'a/b.jpg', text: 't', tvVideoOnOpen: '' }, { type: 'win' },
+  ]);
+  assert.equal(z.once, true);
+  assert.equal(z.glow, true);
+  assert.deepEqual(l.zones[1].after, []);
+});
+
+test('limits: 50 zones, 20 actions; missing or clashing ids get unique ones', () => {
+  const l = sanitizeLayout({ zones: Array.from({ length: 60 }, (_, i) => ({ id: i === 0 ? 'z2' : undefined, actions: Array(30).fill({ type: 'win' }) })),
+    models: [{ file: 'a.glb' }, { id: 'm1', file: 'b.glb' }, { id: 'm1', file: 'c.glb' }] });
+  assert.equal(l.zones.length, 50);
+  assert.equal(l.zones[0].actions.length, 20);
+  assert.equal(new Set(l.zones.map((z) => z.id)).size, 50);
+  assert.deepEqual(l.models.map((m) => m.id), ['m2', 'm1', 'm3']);
+});
+
+test('videos and cleanFile', () => {
+  assert.deepEqual(sanitizeLayout({ videos: { idle: '', intro: 'x/../y.mp4', lose: 'L.mp4' } }).videos, { idle: '', intro: '', lose: 'L.mp4' });
+  assert.equal(cleanFile('a/b-c_1.mp4'), 'a/b-c_1.mp4');
+  for (const bad of ['/a.mp4', '../a', 'a b.mp4', 'x'.repeat(121), 5, null]) assert.equal(cleanFile(bad), '');
+});
+
+test('junk is clamped, bounds sorted', () => {
+  const l = sanitizeLayout({ models: [{ file: 'T.glb', pos: [1, 'x', 999], scale: [0, 5, -1], rotY: 720 }], spawn: { pos: [0, 1.7], yaw: 'north' }, bounds: { min: [3, 3], max: [-3, -3] }, extra: 1 });
+  assert.deepEqual(l.models[0], { id: 'm1', file: 'T.glb', pos: [1, 0, 100], rotY: 360, scale: [0.01, 5, 0.01] });
   assert.deepEqual(l.spawn, { pos: [0, 1.7, 1.9], yaw: 0 });
-  assert.equal(l.gifts.length, 8);
-  assert.deepEqual(l.fireplace.size, [0.05, 1, 1]);
   assert.deepEqual(l.bounds, { min: [-3, -3], max: [3, 3] });
   assert.ok(!('extra' in l));
 });
 
-test('no gifts falls back to the default spots', () => {
-  assert.equal(sanitizeLayout({ gifts: [] }).gifts.length, 2);
-});
-
-test('save/load roundtrip and GLB listing', () => {
+test('save/load roundtrip', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sm-layout-'));
-  fs.writeFileSync(path.join(dir, 'b.glb'), '');
-  fs.writeFileSync(path.join(dir, 'a.GLB'), '');
-  fs.writeFileSync(path.join(dir, 'clip.mp4'), '');
-  const files = glbFilesIn(dir);
-  assert.deepEqual(files, ['a.GLB', 'b.glb']);
   const file = path.join(dir, 'data', 'layout.json');
-  assert.deepEqual(loadLayout(file, files), sanitizeLayout({}, files));
-  const l = sanitizeLayout({ spawn: { pos: [1, 1.6, 2], yaw: 90 } }, files);
+  assert.deepEqual(loadLayout(file), sanitizeLayout({}));
+  const l = sanitizeLayout({ spawn: { pos: [1, 1.6, 2], yaw: 90 }, zones: [{ name: 'Desk', actions: [{ type: 'win' }] }] });
   saveLayout(file, l);
-  assert.deepEqual(loadLayout(file, files), l);
+  assert.deepEqual(loadLayout(file), l);
   fs.rmSync(dir, { recursive: true });
 });

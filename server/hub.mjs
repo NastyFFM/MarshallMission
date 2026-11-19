@@ -1,16 +1,14 @@
 import { randomBytes } from 'node:crypto';
 import { publicSettings } from './settings.mjs';
-import { validEmail } from './mail.mjs';
 
 const MAX_BYTES = 2048;
-const PHONE_TYPES = new Set(['input', 'btn', 'fold']);
+const PHONE_TYPES = new Set(['input', 'btn', 'opened', 'ended', 'av']);
+const TV_TYPES = new Set(['state', 'av', 'msg', 'call', 'callEnd']);
 const noop = { message() {}, leave() {} };
-const MAILS_PER_WIN = 3; // a typo can be fixed, but the stand can't be used to spam
 
-// sendMail(to, { code, redeemUrl }) -> Promise<{ ok, dry? }> mails the voucher to the winner
-export function createHub({ getSettings, newId = () => randomBytes(6).toString('base64url'), sendMail = async () => ({ ok: false }) }) {
+export function createHub({ getSettings, newId = () => randomBytes(6).toString('base64url') }) {
   // ponytail: in-memory, lost on server restart; the TV then gets a fresh session
-  const sessions = new Map(); // id -> { tv, phone, won, pid, mails }
+  const sessions = new Map(); // id -> { tv, phone, won, pid }
 
   const parse = (raw) => {
     if (typeof raw !== 'string' || Buffer.byteLength(raw) > MAX_BYTES) return null;
@@ -41,11 +39,10 @@ export function createHub({ getSettings, newId = () => randomBytes(6).toString('
         message(raw) {
           const m = parse(raw);
           if (!m || s.tv !== me) return;
-          if (m.t === 'state' || m.t === 'av') s.phone?.send(m); // av: film + position for phone audio
+          if (TV_TYPES.has(m.t)) s.phone?.send(m); // av: film + position for phone audio
           else if (m.t === 'won') {
             s.won = true;
-            s.mails = 0;
-            s.phone?.send({ t: 'voucher', code: getSettings().voucherCode });
+            s.phone?.send(voucher());
           }
         },
         leave() { if (s.tv === me) s.tv = null; },
@@ -64,19 +61,11 @@ export function createHub({ getSettings, newId = () => randomBytes(6).toString('
     s.pid = pid;
     if (newPlayer) s.won = false; // the voucher belongs to the previous player
     s.tv?.send(newPlayer ? { t: 'phone', connected: true, newPlayer: true } : { t: 'phone', connected: true });
-    if (s.won) send({ t: 'voucher', code: getSettings().voucherCode });
+    if (s.won) send(voucher());
     return {
       message(raw) {
         const m = parse(raw);
         if (!m || s.phone !== me) return;
-        if (m.t === 'mail') { // winner sends the voucher to their own address
-          if (!s.won) return;
-          if (!validEmail(m.email) || s.mails >= MAILS_PER_WIN) return send({ t: 'mailed', ok: false });
-          s.mails++;
-          const { voucherCode: code, redeemUrl } = getSettings();
-          sendMail(m.email, { code, redeemUrl }).then((r) => send({ t: 'mailed', ok: !!r.ok, dry: !!r.dry, email: m.email }));
-          return;
-        }
         if (!PHONE_TYPES.has(m.t)) return;
         if (m.t === 'btn' && (m.name === 'start' || m.name === 'newGame')) s.won = false;
         s.tv?.send(m);
@@ -89,6 +78,7 @@ export function createHub({ getSettings, newId = () => randomBytes(6).toString('
     };
   }
 
+  const voucher = () => { const { voucherCode: code, voucherImage: image, voucherText: text } = getSettings(); return { t: 'voucher', code, image, text }; };
   const tvSettings = () => publicSettings(getSettings());
 
   function broadcastSettings() {

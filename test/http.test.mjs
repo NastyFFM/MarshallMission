@@ -49,7 +49,7 @@ const put = (headers, body) => ({ method: 'PUT', path: '/api/settings', headers,
 test('GET info and settings', () => {
   const { ctx } = mk('pw');
   assert.deepEqual(handleApi({ method: 'GET', path: '/api/info', headers: {} }, ctx), { status: 200, json: { publicUrl: 'https://x:1' } });
-  assert.equal(handleApi({ method: 'GET', path: '/api/settings', headers: {} }, ctx).json.giftCount, 3);
+  assert.equal(handleApi({ method: 'GET', path: '/api/settings', headers: {} }, ctx).json.totalSeconds, 90);
   assert.equal(handleApi({ method: 'GET', path: '/api/nope', headers: {} }, ctx).status, 404);
 });
 
@@ -75,23 +75,25 @@ test('PUT auth and sanitize', () => {
   assert.equal(handleApi(put({ 'x-admin-key': 'bad' }, {}), a.ctx).status, 401);
   assert.equal(handleApi(put({}, {}), a.ctx).status, 401);
   assert.equal(a.saved.length, 0);
-  const r = handleApi(put({ 'x-admin-key': 'pw' }, { giftCount: 9 }), a.ctx);
+  const r = handleApi(put({ 'x-admin-key': 'pw' }, { totalSeconds: 9999 }), a.ctx);
   assert.equal(r.status, 200);
-  assert.equal(r.json.giftCount, 4);
+  assert.equal(r.json.totalSeconds, 600);
   assert.equal(a.saved.length, 1);
 });
 
 test('layout: GET is public, PUT needs the admin key and is sanitized', () => {
   const saved = [];
-  const ctx = { settings: { ...DEFAULTS }, adminPassword: 'pw', layout: { gifts: [[1, 0, 1]] }, glbFiles: ['Tree.glb'],
+  const ctx = { settings: { ...DEFAULTS }, adminPassword: 'pw', layout: { zones: [] }, files: [{ name: 'a.mp4' }], chat: [{ from: 'rico', text: 'hi' }],
     saveLayout: (l) => saved.push(l) };
-  assert.deepEqual(handleApi({ method: 'GET', path: '/api/layout', headers: {} }, ctx), { status: 200, json: { gifts: [[1, 0, 1]], giftFiles: [] } });
+  assert.deepEqual(handleApi({ method: 'GET', path: '/api/layout', headers: {} }, ctx), { status: 200, json: { zones: [] } });
+  assert.deepEqual(handleApi({ method: 'GET', path: '/api/files', headers: {} }, ctx).json, [{ name: 'a.mp4' }]);
+  assert.deepEqual(handleApi({ method: 'GET', path: '/api/chat', headers: {} }, ctx).json, [{ from: 'rico', text: 'hi' }]);
   const put = (headers, body) => handleApi({ method: 'PUT', path: '/api/layout', headers, body }, ctx);
   assert.equal(put({}, {}).status, 401);
   assert.equal(handleApi({ method: 'PUT', path: '/api/layout', headers: {}, body: {} }, { ...ctx, adminPassword: '' }).status, 503);
-  const r = put({ 'x-admin-key': 'pw' }, { models: { 'Tree.glb': { scale: [2, 2, 2] } }, spawn: { yaw: 90 } });
+  const r = put({ 'x-admin-key': 'pw' }, { models: [{ file: 'Tree.glb', scale: [2, 2, 2] }], spawn: { yaw: 90 } });
   assert.equal(r.status, 200);
-  assert.deepEqual(r.json.models['Tree.glb'].scale, [2, 2, 2]);
+  assert.deepEqual(r.json.models[0].scale, [2, 2, 2]);
   assert.equal(r.json.spawn.yaw, 90);
   assert.deepEqual(saved, [r.json]);
 });

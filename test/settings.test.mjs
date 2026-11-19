@@ -10,12 +10,11 @@ test('sanitize({}) equals DEFAULTS', () => {
 });
 
 test('sanitize clamps and drops', () => {
-  const s = sanitize({ totalSeconds: -5, giftCount: 10, controlMode: 'x', voucherCode: '  ABC ', foo: 1, noiseRise: 'abc', invertPitch: 'yes' });
-  assert.equal(s.totalSeconds, 10);
-  assert.equal(s.giftCount, 4);
+  const s = sanitize({ totalSeconds: -5, controlMode: 'x', voucherCode: '  ABC ', foo: 1, walkSpeed: 'abc', invertPitch: 'yes' });
+  assert.equal(s.totalSeconds, 0);
   assert.equal(s.controlMode, 'edge');
   assert.equal(s.voucherCode, 'ABC');
-  assert.equal(s.noiseRise, 0.6);
+  assert.equal(s.walkSpeed, 1.5);
   assert.equal(s.invertPitch, false);
   assert.ok(!('foo' in s));
 });
@@ -42,11 +41,6 @@ test('deviceMode defaults to own phones and only accepts own/provided', () => {
   assert.equal(sanitize({ deviceMode: 'tablet' }).deviceMode, 'own');
 });
 
-test('endMessageAtSeconds defaults to 8 and clamps', () => {
-  assert.equal(DEFAULTS.endMessageAtSeconds, 8);
-  assert.equal(sanitize({ endMessageAtSeconds: 99 }).endMessageAtSeconds, 60);
-});
-
 test('muted defaults to false and only accepts booleans', () => {
   assert.equal(DEFAULTS.muted, false);
   assert.equal(sanitize({ muted: true }).muted, true);
@@ -62,23 +56,9 @@ test('load missing -> DEFAULTS; save/load roundtrip', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sm-'));
   const file = path.join(dir, 'sub', 'settings.json');
   assert.deepEqual(loadSettings(file), DEFAULTS);
-  const s = sanitize({ totalSeconds: 99, foldSimulator: false });
+  const s = sanitize({ totalSeconds: 99, muted: true });
   saveSettings(file, s);
   assert.deepEqual(loadSettings(file), s);
-});
-
-test('redeemUrl must be an https link, else the default', () => {
-  assert.equal(DEFAULTS.redeemUrl, 'https://www.samsung.com/de/');
-  assert.equal(sanitize({ redeemUrl: ' https://samsung.de/x?v=1 ' }).redeemUrl, 'https://samsung.de/x?v=1');
-  for (const bad of ['javascript:alert(1)', 'http://x.de', '', 'https://a b', 5]) assert.equal(sanitize({ redeemUrl: bad }).redeemUrl, DEFAULTS.redeemUrl);
-});
-
-test('beacon lights at the targets: radius and brightness with defaults and limits', () => {
-  assert.equal(DEFAULTS.beaconRadius, 2);
-  assert.equal(DEFAULTS.beaconIntensity, 3);
-  const s = sanitize({ beaconRadius: 50, beaconIntensity: -2 });
-  assert.equal(s.beaconRadius, 10);
-  assert.equal(s.beaconIntensity, 0);
 });
 
 test('look up/down follows the flashlight: ±10° by default, limited', () => {
@@ -91,4 +71,25 @@ test('audioOutput is tv by default and only tv or phone', () => {
   assert.equal(DEFAULTS.audioOutput, 'tv');
   assert.equal(sanitize({ audioOutput: 'phone' }).audioOutput, 'phone');
   assert.equal(sanitize({ audioOutput: 'speaker' }).audioOutput, 'tv');
+});
+
+test('totalSeconds: 0 = no countdown, default 90, max 600', () => {
+  assert.equal(DEFAULTS.totalSeconds, 90);
+  assert.equal(sanitize({ totalSeconds: 0 }).totalSeconds, 0);
+  assert.equal(sanitize({ totalSeconds: 9999 }).totalSeconds, 600);
+});
+
+test('removed keys are gone', () => {
+  for (const k of ['noiseThreshold', 'noiseRise', 'noiseFall', 'penaltySeconds', 'reactSeconds', 'rescueSeconds', 'giftCount', 'callAfterSeconds',
+    'foldRatio', 'foldSimulator', 'redeemUrl', 'beaconRadius', 'beaconIntensity', 'endMessageAtSeconds']) assert.ok(!(k in DEFAULTS), k);
+  assert.ok(!('foldRatio' in sanitize({ foldRatio: 1 })));
+});
+
+test('voucher image, text and Rico avatar', () => {
+  assert.equal(DEFAULTS.voucherImage, 'voucher.png');
+  assert.equal(DEFAULTS.ricoAvatar, 'rico.jpg');
+  assert.equal(sanitize({ voucherText: 'x'.repeat(250) }).voucherText.length, 200);
+  assert.equal(sanitize({ voucherImage: '../x.png' }).voucherImage, 'voucher.png');
+  assert.equal(sanitize({ voucherImage: 'a/b.png' }).voucherImage, 'a/b.png');
+  assert.equal(sanitize({ voucherText: 5 }).voucherText, DEFAULTS.voucherText);
 });

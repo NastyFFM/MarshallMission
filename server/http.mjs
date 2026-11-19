@@ -43,7 +43,7 @@ export function parseRange(header, size) {
   return start <= end && start < size ? { start, end } : null;
 }
 
-function keyOk(given, expected) {
+export function keyOk(given, expected) {
   const a = Buffer.from(String(given ?? ''));
   const b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);
@@ -61,14 +61,16 @@ export function publicOrigin(headers, ctx) {
 
 export function handleApi({ method, path: p, headers, body }, ctx) {
   if (p === '/api/info' && method === 'GET') return { status: 200, json: { publicUrl: publicOrigin(headers, ctx) } };
-  if (p === '/api/layout' && method === 'GET') return { status: 200, json: { ...ctx.layout, giftFiles: ctx.giftFiles ?? [] } }; // giftFiles: choices for the editor
+  if (p === '/api/layout' && method === 'GET') return { status: 200, json: ctx.layout };
   if (p === '/api/layout' && method === 'PUT') {
     if (!ctx.adminPassword) return { status: 503, json: { error: 'admin-disabled' } };
     if (!keyOk(headers['x-admin-key'], ctx.adminPassword)) return { status: 401, json: { error: 'unauthorized' } };
-    const l = sanitizeLayout(body, ctx.glbFiles, ctx.giftFiles);
+    const l = sanitizeLayout(body);
     ctx.saveLayout(l);
     return { status: 200, json: l };
   }
+  if (p === '/api/chat' && method === 'GET') return { status: 200, json: ctx.chat };
+  if (p === '/api/files' && method === 'GET') return { status: 200, json: ctx.files };
   if (p === '/api/settings' && method === 'GET') {
     if (ctx.adminPassword && keyOk(headers['x-admin-key'], ctx.adminPassword)) return { status: 200, json: ctx.settings };
     return { status: 200, json: publicSettings(ctx.settings) };
