@@ -72,7 +72,22 @@ button:active, button.down { filter: brightness(1.4); }
 .time.me { align-self: flex-end; }
 #viewer { position: fixed; z-index: 5; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 #viewer img, #viewer video { max-width: 100%; max-height: 80vh; -webkit-touch-callout: default; } /* long press = save on iPhone */
-#viewerClose { position: absolute; top: 8px; right: 8px; min-height: 0; padding: 8px 14px; background: #222; z-index: 1; }
+/* messenger-style player: sender bar with progress on top, video fills the screen, tap = pause */
+#viewer header { position: absolute; z-index: 1; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 12px;
+  padding: 12px; padding-top: max(12px, env(safe-area-inset-top)); background: linear-gradient(#000c, #0000); font-weight: 400; }
+#viewer header > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; }
+#viewer header small { font-size: 13px; color: #bbb; }
+#viewerClose { min-height: 0; padding: 8px 14px; background: #fff2; border-radius: 50%; font-size: 18px; }
+#viewerProg { position: absolute; z-index: 1; top: 0; left: 0; right: 0; height: 3px; background: #fff3; }
+#viewerBar { display: block; height: 100%; width: 0; background: #fff; }
+#viewer video { width: 100%; height: 100%; max-height: none; object-fit: contain; }
+#viewerPaused { position: absolute; z-index: 1; width: 86px; height: 86px; min-height: 0; border-radius: 50%; background: #0008; font-size: 36px; }
+#incoming { position: fixed; z-index: 7; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: 12vh 24px 10vh; background: linear-gradient(#3a1d5e, #0b0f1a); text-align: center; }
+#incoming .who { font-size: 34px; font-weight: 500; }
+#incomingInfo { margin-top: 6px; font-size: 17px; font-weight: 400; opacity: .8; }
+#incoming .avatar { width: 150px; height: 150px; font-size: 70px; animation: ring 1s ease-in-out infinite; }
+#incomingOpen { width: 100%; max-width: 420px; min-height: 76px; border-radius: 40px; background: #1fbf4f; font-size: 22px; animation: ring 1s ease-in-out infinite; }
 #viewerTools { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; padding: 16px; }
 #viewerTools a, #viewerTools button { min-height: 0; padding: 12px 22px; border-radius: 22px; background: #3b6cf5; color: #fff; text-decoration: none; font-size: 17px; }
 #viewerTools p { width: 100%; text-align: center; font-size: 13px; font-weight: 400; color: #888; }
@@ -83,3 +98,22 @@ button:active, button.down { filter: brightness(1.4); }
 #ricoActions button { font: inherit; font-size: 15px; padding: 9px 14px; border: 0; border-radius: 20px; background: #3b6cf5; color: #fff; }
 #ricoActions button:disabled { opacity: .7; }
 #ricoActions p { flex-basis: 100%; margin: 0; font-size: 14px; color: #aaa; }
+
+/* embedded in the phone-only game (/?mode=solo): only chat, viewer and call; the game page shows or hides this frame */
+body.embed #controls, body.embed #msg, body.embed #status, body.embed #openChat, body.embed #sensorHint, body.embed #banner { display: none !important; }
+body.embed #chatList { padding-inline: max(12px, calc(50% - 300px)); } /* landscape: a phone-wide column in the middle */
+
+/* voucher card (chat bubble and viewer): Your cut + private code (tap = copy) + shop button */
+.voucher { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 14px; border-radius: 18px; text-align: center;
+  background: linear-gradient(135deg, #1b3a34, #0c1b2a); border: 2px solid #67e0cf; user-select: text; -webkit-user-select: text; }
+.vTitle { font-size: 30px; font-weight: 900; letter-spacing: .04em; }
+.vText { font-size: 15px; color: #cfe; }
+.vLabel { margin-top: 6px; font-size: 13px; color: #9bb; text-transform: uppercase; letter-spacing: .08em; }
+.vCode { min-height: 0; padding: 12px 22px; border: 2px dashed #67e0cf; border-radius: 14px; background: #0006; color: #67e0cf;
+  font: 800 26px/1.1 ui-monospace, monospace; letter-spacing: .08em; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.vCode small { font: 400 11px system-ui, sans-serif; color: #9bb; letter-spacing: 0; }
+.vShop { margin-top: 6px; padding: 14px 22px; border-radius: 28px; background: #1428a0; color: #fff; text-decoration: none; font-size: 17px; font-weight: 700; }
+#viewerCard { width: 100%; max-width: 420px; padding: 0 16px; }
+#viewerCard:empty { display: none; }
+#viewerCard .vTitle { font-size: 40px; }
+#viewerCard .vCode { font-size: 32px; }

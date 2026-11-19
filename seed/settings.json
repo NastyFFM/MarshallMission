@@ -20,6 +20,6 @@
   "muted": false,
   "audioOutput": "tv",
   "voucherImage": "voucher.png",
-  "voucherText": "Your cut. Don't spend it all at once.",
+  "voucherText": "Don't spend it all at once.",
   "ricoAvatar": "rico.jpg"
 }

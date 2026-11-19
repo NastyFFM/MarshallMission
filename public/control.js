@@ -4,6 +4,10 @@ const $ = (id) => document.getElementById(id);
 const text = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
 const sid = new URLSearchParams(location.search).get('s');
 const RICO = location.pathname === '/rico'; // installed web app: chat only, no TV session
+// embed: inside the phone-only game (/?mode=solo) as its phone – chat, viewer and call only; the game page sends the buttons
+const EMBED = new URLSearchParams(location.search).has('embed');
+document.body.classList.toggle('embed', EMBED);
+let embedShown = null;
 const LIVE = new Set(['calibrate', 'tutorial', 'play']);
 const TEXT = { intro: 'Get ready – look at the TV! 📺', timeout: 'Time’s up!', won: 'You did it! Look at the TV 📺' };
 
@@ -55,6 +59,8 @@ function btn(name) {
     try { sessionStorage.removeItem(VOUCHER_KEY); } catch {}
     for (const e of chat) e.stale = true; // messages of the last round no longer report opened/ended to the TV
     saveChat();
+    if (EMBED) chatOpen = false; // the new round's game shows, not last round's chat
+    if (incoming) { incoming = null; silence(); }
   }
   send({ t: 'btn', name });
   wakeLock();
@@ -97,7 +103,9 @@ function connect() {
   };
 }
 
-const asset = (f) => `/assets/${encodeURI(f)}`;
+// Rico's media (message videos/images, voucher) come preloaded as blob URLs once the page is ready, so they start without buffering
+let preloaded = (p) => p;
+const asset = (f) => preloaded(`/assets/${encodeURI(f)}`);
 
 // ---- Rico chat: history from /api/chat (seed, read-only), then rico.chat in localStorage
 // rico.chat entries: { from: 'rico'|'me', text, kind: 'text'|'image'|'video', file, at } (+ id, sid, sync, opened/openedSent, ended/endedSent, stale for
@@ -130,7 +138,8 @@ function renderChat() {
       wrap.addEventListener('click', () => openViewer(e));
       b.append(wrap);
     }
-    if (e.text) b.append(e.text);
+    if (e.kind === 'voucher') b.append(voucherCard(e));
+    else if (e.text) b.append(e.text);
     list.append(b, Object.assign(document.createElement('div'), { className: `time${me}`, textContent: hhmm(e.at) }));
     if (i === last) list.append(actions);
   });
@@ -207,21 +216,36 @@ function openChat() {
 function onMsg({ id, kind, file, text, sync }) {
   kind = file && (kind === 'image' || kind === 'video') ? kind : 'text';
   addChat({ id, sid, kind, file: kind === 'text' ? '' : file, text: text || '', sync: !!sync });
+  if (kind !== 'text') return ringIn(chat[chat.length - 1]); // video/picture: full-screen "incoming", tap plays it
   buzz(200);
   chime.currentTime = 0;
   chime.play().catch(() => {});
-  if (chatOpen) return openChat();
+  if (chatOpen || EMBED) return openChat(); // embedded: no banner, the chat comes up over the game right away
   $('bannerText').textContent = { video: 'New video', image: 'New image' }[kind] || 'New message';
   $('banner').hidden = false;
 }
 
 let voucherShown = false; // once per page load the voucher opens the chat, also when it was already in it
-function onVoucher({ image, text }) {
+// the voucher: "Your cut" card with the player's private code (tap = copy) and a button to the Samsung shop
+const SHOP = 'https://www.samsung.com/de/';
+function voucherCard(e) {
+  const el = (tag, cls, txt) => Object.assign(document.createElement(tag), { className: cls, textContent: txt });
+  const card = el('div', 'voucher');
+  const code = el('button', 'vCode', e.code);
+  code.append(el('small', '', 'tap to copy'));
+  code.addEventListener('click', () => navigator.clipboard?.writeText(e.code).then(() => { code.lastChild.textContent = 'copied ✓'; }).catch(() => {}));
+  const shop = Object.assign(el('a', 'vShop', 'Redeem now on samsung.de ›'), { href: SHOP, target: '_blank', rel: 'noopener' });
+  card.append(el('p', 'vTitle', 'YOUR CUT'), ...(e.text ? [el('p', 'vText', e.text)] : []), el('p', 'vLabel', 'Your private voucher code'), code, shop);
+  return card;
+}
+function onVoucher({ code, text }) {
   let seen = false;
   try { seen = sessionStorage.getItem(VOUCHER_KEY) === '1'; sessionStorage.setItem(VOUCHER_KEY, '1'); } catch {}
   if (!seen) {
-    if (image || text) addChat({ kind: image ? 'image' : 'text', file: image || '', text: text || '' });
+    if (code) addChat({ kind: 'voucher', code, text: text || '' });
+    const v = code && chat[chat.length - 1];
     addChat({ text: "Keep my number. I'll text you when there's a new job.", actions: true });
+    if (v) ringIn(v, 'sent you your cut 💰'); // the chat waits underneath for after the voucher
   }
   if (!seen || !voucherShown) openChat();
   regSw();
@@ -232,10 +256,14 @@ function onVoucher({ image, text }) {
 const vid = $('viewerVid'), img = $('viewerImg');
 let viewing = null, avTimer = null, blobUrl = '', shareFile = null;
 function openViewer(e) {
-  const isVid = e.kind === 'video';
+  const isVid = e.kind === 'video', isVoucher = e.kind === 'voucher';
   viewing = { e, id: opened(e) && isVid ? e.id : null }; // id: a video of this round the TV waits for
-  img.hidden = isVid; vid.hidden = !isVid; $('viewerTools').hidden = isVid;
-  if (isVid) {
+  img.hidden = isVid || isVoucher; vid.hidden = !isVid; $('viewerTools').hidden = isVid || isVoucher; $('viewerProg').hidden = !isVid;
+  $('viewerCard').replaceChildren(...(isVoucher ? [voucherCard(e)] : []));
+  $('viewerSub').textContent = isVid ? 'Video message' : isVoucher ? 'Your cut' : 'Photo';
+  $('viewerTime').textContent = hhmm(e.at);
+  if (isVoucher) { /* the card is all */ }
+  else if (isVid) {
     vid.src = asset(e.file);
     vid.play().catch(() => {}); // inside the tap, so sound is allowed
     if (e.sync && viewing.id != null) avTimer = setInterval(() => { if (!vid.paused) send({ t: 'av', id: viewing.id, time: vid.currentTime }); }, 500);
@@ -250,13 +278,19 @@ function endVideo() {
   if (viewing?.id != null && !viewing.e.ended) { viewing.e.ended = true; flush(); } // videos only
 }
 function closeViewer() {
+  const closing = viewing?.e;
   endVideo(); // closed early counts as ended, so the TV's sequence goes on
   vid.pause(); vid.removeAttribute('src'); vid.load();
   viewing = null;
-  if (state.phase === 'play') chatOpen = false; // back to the controller
+  if (state.phase === 'play' && closing?.kind !== 'voucher') chatOpen = false; // back to the controller; after the voucher the chat stays
   render();
 }
 vid.addEventListener('ended', closeViewer);
+// messenger-style player: tap pauses/plays, the bar shows the progress, ▶ while paused
+vid.addEventListener('click', () => (vid.paused ? vid.play().catch(() => {}) : vid.pause()));
+vid.addEventListener('timeupdate', () => { $('viewerBar').style.width = `${(vid.currentTime / vid.duration || 0) * 100}%`; });
+for (const ev of ['play', 'pause', 'emptied']) vid.addEventListener(ev, () => { $('viewerPaused').hidden = !viewing || !vid.paused || vid.hidden; });
+$('viewerPaused').addEventListener('click', () => vid.play().catch(() => {}));
 vid.addEventListener('error', () => { if (viewing && vid.getAttribute('src')) closeViewer(); }); // failed video: skip it
 async function prepImage(file) {
   const name = file.split('/').pop();
@@ -298,11 +332,11 @@ function syncFilm(av) {
   if (Math.abs(film.currentTime - (time + 0.05)) > 0.3) { try { film.currentTime = time + 0.05; } catch {} }
   if (film.paused) film.play().catch(() => {});
 }
-let call = null, callStart = 0, vibrate = null, ticker = null;
+let call = null, callStart = 0, vibrate = null, ticker = null, incomingStop = 0;
 const buzz = (p) => { if (navigator.userActivation?.hasBeenActive ?? true) navigator.vibrate?.(p); }; // Chrome blocks it before a real tap
 function silence() {
   ring.pause(); voice.pause();
-  clearInterval(vibrate); clearInterval(ticker);
+  clearInterval(vibrate); clearInterval(ticker); clearTimeout(incomingStop);
   buzz(0);
 }
 function startCall(file) {
@@ -310,11 +344,33 @@ function startCall(file) {
   silence();
   if (file) voice.src = asset(file);
   call = 'ringing';
+  ringing();
+}
+function ringing() {
   ring.currentTime = 0;
   ring.play().catch(() => {}); // the earlier START tap counts as user activation, so this normally plays
   buzz([800, 400]);
   vibrate = setInterval(() => buzz([800, 400]), 1200);
 }
+// ---- incoming video/picture/voucher: rings and vibrates full screen until the player taps it, then plays/shows it
+let incoming = null;
+function ringIn(e, info) {
+  if (viewing) closeViewer();
+  silence();
+  incoming = e;
+  $('incomingInfo').textContent = info || (e.kind === 'video' ? 'sent you a video message' : 'sent you a photo');
+  $('incomingOpen').textContent = e.kind === 'video' ? '▶  Watch video message' : 'View';
+  ringing();
+  incomingStop = setTimeout(silence, 30000); // ponytail: rings 30 s, the screen stays until tapped
+  render();
+}
+$('incomingOpen').addEventListener('click', () => {
+  if (!incoming) return;
+  silence();
+  const e = incoming;
+  incoming = null;
+  openViewer(e); // inside the tap, so the video starts with sound
+});
 function endCall() { silence(); call = null; }
 $('answer').addEventListener('pointerdown', (e) => {
   e.preventDefault();
@@ -352,11 +408,12 @@ function render() {
   else if (p === 'won') { view = 'newGame'; msg = TEXT.won; }
   else msg = TEXT[p] ?? '';
   text('msg', msg);
-  if (reloadPending && view === 'idle' && !chatOpen && !viewing) return location.reload();
+  if (reloadPending && view === 'idle' && !chatOpen && !viewing && !incoming) return location.reload();
   for (const v of ['idle', 'calib', 'play', 'newGame', 'call']) $(v).hidden = v !== view;
   $('chat').hidden = !chatOpen;
   $('chatBack').hidden = RICO;
   $('viewer').hidden = !viewing;
+  $('incoming').hidden = !incoming || call === 'ringing' || call === 'talking';
   const askSound = !!state.phoneAudio && !soundOn;
   $('soundOn').hidden = !askSound;
   $('start').hidden = askSound;
@@ -366,7 +423,14 @@ function render() {
   $('lamp').classList.toggle('on', !!state.light);
   $('action').classList.toggle('glow', !!state.actionable); // an action zone can be triggered right now
   $('lampLabel').textContent = state.light ? 'Light off' : 'Light on';
+  const shown = chatOpen || !!viewing || !!incoming || call === 'ringing' || call === 'talking';
+  if (EMBED && shown !== embedShown) { embedShown = shown; parent.postMessage({ show: shown }, location.origin); }
 }
+if (EMBED) addEventListener('message', (e) => {
+  if (e.source !== parent || e.origin !== location.origin) return;
+  if (typeof e.data?.btn === 'string') btn(e.data.btn);
+  if (e.data?.open) openChat();
+});
 
 for (const b of document.querySelectorAll('[data-btn]')) {
   b.addEventListener('pointerdown', (e) => { e.preventDefault(); btn(b.dataset.btn); });
@@ -412,7 +476,7 @@ pad.addEventListener('pointerup', padUp);
 pad.addEventListener('pointercancel', padUp);
 
 function sendInput(now) {
-  if (!orient || !LIVE.has(state.phase) || ws?.readyState !== WebSocket.OPEN) return;
+  if (EMBED || !orient || !LIVE.has(state.phase) || ws?.readyState !== WebSocket.OPEN) return;
   lastSent = now;
   send({ t: 'input', yaw: orient.yaw, pitch: orient.pitch, jx, jy });
 }
@@ -440,7 +504,8 @@ $('soundOn').addEventListener('click', () => {
 });
 
 const get = (u) => fetch(u, { signal: AbortSignal.timeout(3000) }).then((r) => r.json());
-const [s, h] = await Promise.all([get('/api/settings').catch(() => ({})), get('/api/chat').catch(() => [])]);
+const [s, h, layout] = await Promise.all([get('/api/settings').catch(() => ({})), get('/api/chat').catch(() => []),
+  RICO ? null : get('/api/layout').catch(() => null)]);
 settings = { ...settings, ...s };
 history = Array.isArray(h) ? h : [];
 if (settings.ricoAvatar) { // round avatar everywhere; the initial "R" stays if the image fails
@@ -449,7 +514,11 @@ if (settings.ricoAvatar) { // round avatar everywhere; the initial "R" stays if 
   im.src = asset(settings.ricoAvatar);
 }
 const filmPaths = FILMS.map(filmUrl); // small; tried always, since each TV can switch to phone audio itself
-const assetUrl = RICO ? (p) => p : await preload([...new Set([...SOUNDS.map(([, p]) => p), ...filmPaths])], (f) => { $('loaderBar').style.width = `${Math.round(f * 100)}%`; });
+// the files Rico sends during the game (phoneMessage actions) and the voucher, as asset() names them
+const ricoFiles = [...(layout?.zones ?? []).flatMap((z) => (z.actions ?? []).map((a) => (a.type === 'phoneMessage' && a.kind !== 'text' ? a.file : ''))),
+  settings.voucherImage].filter(Boolean).map((f) => `/assets/${encodeURI(f)}`);
+const assetUrl = RICO ? (p) => p : await preload([...new Set([...SOUNDS.map(([, p]) => p), ...filmPaths, ...ricoFiles])], (f) => { $('loaderBar').style.width = `${Math.round(f * 100)}%`; });
+preloaded = assetUrl;
 for (const [audio, p] of SOUNDS) audio.src = assetUrl(p);
 { // the TV may name the film with or without extension; no preloaded .m4a → stream the film itself
   const path = filmUrl;

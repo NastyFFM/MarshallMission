@@ -103,3 +103,28 @@ body.tutorial #msg { top: 11%; font-size: 3vw; color: #ffd84a; } /* keep the mid
 /* small QR right next to the bottom hint ("Scan the QR code …"), low enough to keep the video's title free */
 #qr { flex: none; padding: .6vw; background: #fff; border-radius: .6vw; }
 #qrCode svg { display: block; width: 10vw; height: 10vw; }
+
+/* ---- solo: the game on the phone itself, landscape. Stick bottom left, LIGHT + ACTION bottom right ---- */
+body.solo { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body.solo #audioOut { display: none; }
+#solo.busy { opacity: .3; pointer-events: none; } /* an action sequence runs */
+#stick { position: fixed; z-index: 12; left: max(5vw, env(safe-area-inset-left)); bottom: 7vh; width: 36vh; height: 36vh; border-radius: 50%;
+  background: rgba(255, 255, 255, .08); border: 2px solid rgba(255, 255, 255, .3); touch-action: none; }
+#stickKnob { position: absolute; left: 50%; top: 50%; width: 40%; height: 40%; margin: -20% 0 0 -20%; border-radius: 50%;
+  background: rgba(255, 43, 214, .85); box-shadow: 0 0 3vh rgba(255, 43, 214, .6); pointer-events: none; }
+#soloBtns { position: fixed; z-index: 12; right: max(5vw, env(safe-area-inset-right)); bottom: 7vh; display: flex; align-items: flex-end; gap: 4vh; }
+#soloBtns button, #soloStart { border: 0; color: #fff; font: 800 3.6vh/1 system-ui, sans-serif; touch-action: none; cursor: pointer; }
+#soloLight { width: 17vh; height: 17vh; border-radius: 50%; background: rgba(60, 60, 60, .75); }
+#soloLight.on { background: #e8c400; color: #000; }
+#soloAction { width: 28vh; height: 28vh; border-radius: 50%; background: rgba(223, 0, 0, .85); }
+#soloAction.glow { background: #ff2a1f; box-shadow: 0 0 0 .7vh #fff, 0 0 5vh #ff2a1f; animation: tap 1s ease-in-out infinite; }
+#soloStart { position: fixed; z-index: 12; left: 50%; bottom: 10vh; transform: translateX(-50%); padding: 3.5vh 12vh; border-radius: 8vh;
+  background: #df0000; font-size: 5.5vh; box-shadow: 0 0 5vh rgba(223, 0, 0, .6); }
+#soloChat { position: fixed; z-index: 16; top: 11vh; right: max(2vh, env(safe-area-inset-right)); /* under the corner icons, clear of the timer */ padding: 1vh 2vh; border: 0; border-radius: 2vh;
+  background: rgba(0, 0, 0, .55); font-size: 4.5vh; cursor: pointer; }
+#phoneFrame { position: fixed; z-index: 30; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+#rotate { display: none; }
+@media (orientation: portrait) {
+  body.solo #rotate { display: flex; position: fixed; z-index: 25; inset: 0; align-items: center; justify-content: center; padding: 10vw;
+    background: #000; text-align: center; font-size: 6vw; }
+}

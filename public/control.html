@@ -33,14 +33,25 @@
 
 <!-- fullscreen image/video from a chat bubble -->
 <section id="viewer" hidden>
-  <button id="viewerClose" aria-label="Close">✕</button>
+  <header><span class="ava"></span><span><b>Rico</b><small id="viewerSub">Video message</small></span><small id="viewerTime"></small>
+    <button id="viewerClose" aria-label="Close">✕</button></header>
+  <div id="viewerProg"><i id="viewerBar"></i></div>
+  <button id="viewerPaused" aria-label="Play" hidden>▶</button>
   <img id="viewerImg" alt="">
+  <div id="viewerCard"></div>
   <video id="viewerVid" playsinline></video>
   <div id="viewerTools">
     <a id="save" download>Save</a>
     <button id="share" hidden>Share</button>
     <p>iPhone: Share → Save Image</p>
   </div>
+</section>
+
+<!-- incoming video/picture/voucher: rings until tapped, then the viewer plays it -->
+<section id="incoming" hidden>
+  <div class="caller"><p class="who">Rico</p><p id="incomingInfo">sent you a video message</p></div>
+  <div class="avatar ava"></div>
+  <button id="incomingOpen">▶  Watch video message</button>
 </section>
 
 <section id="call" class="view" hidden>

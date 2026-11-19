@@ -17,7 +17,7 @@ export const DEFAULTS = {
   invertPitch: false,
   voucherCode: 'XMAS-DEMO',
   voucherImage: 'voucher.png',
-  voucherText: "Your cut. Don't spend it all at once.",
+  voucherText: "Don't spend it all at once.",
   ricoAvatar: 'rico.jpg',
   ambientLight: 0.03,
   lampIntensity: 40,

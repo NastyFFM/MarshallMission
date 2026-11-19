@@ -17,6 +17,11 @@ const DARK = new Set(['idle', 'intro', 'calibrate']);
 const KEY = 'santa.tv.session';
 const SMOOTH = 0.5; // per 60 fps frame
 const DEV = new URLSearchParams(location.search).has('dev');
+// solo: the game runs on the phone itself (landscape, on-screen stick + buttons) – the default on touch devices.
+// ?mode=remote forces TV + QR phone controller, ?mode=solo the phone-only game (also for testing on a laptop).
+const MODE = new URLSearchParams(location.search).get('mode');
+const SOLO = MODE ? MODE === 'solo' : matchMedia('(pointer: coarse) and (hover: none)').matches;
+document.body.classList.toggle('solo', SOLO);
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 
 let ws, replaced = false, phone = false, settings = null, g = null, scene = null;
@@ -194,7 +199,16 @@ const steps = Object.fromEntries(Object.entries(handlers).map(([type, h]) => [ty
   return h(a, c.signal, opts);
 }]));
 
+// the voucher reaches the phone VOUCHER_AT s into the film right before "win" (the outro), not only after it.
+// ponytail: fixed 8 s; a per-action field in the editor if other zones need other timings
+const VOUCHER_AT = 8;
+let voucherFilm = '';
+actVid.addEventListener('timeupdate', () => {
+  if (voucherFilm && actVid.dataset.file === voucherFilm && actVid.currentTime >= VOUCHER_AT && send({ t: 'won' })) voucherFilm = '';
+});
 function runZone(z) {
+  const w = z.actions.findIndex((a) => a.type === 'win');
+  voucherFilm = w > 0 && z.actions[w - 1].type === 'tvVideo' ? z.actions[w - 1].file : '';
   fired = { ...fired, [z.id]: true };
   g = setBusy(g, true);
   hintText = '';
@@ -210,6 +224,7 @@ function runZone(z) {
 // start / new game / new player: stop whatever runs, every zone is fresh again
 function resetZones() {
   seqCtrl?.abort();
+  voucherFilm = '';
   seqCtrl = null;
   fired = {};
   prevIn = new Set();
@@ -237,7 +252,7 @@ try { tvMuted = localStorage.getItem('santa.tv.muted') === '1'; } catch {}
 // where the films' sound plays: the admin setting, unless this TV's toggle chose otherwise (remembered per browser)
 let audioOut = null;
 try { audioOut = localStorage.getItem('santa.tv.audioOut'); } catch {}
-const phoneAudio = () => (audioOut ?? settings?.audioOutput) === 'phone';
+const phoneAudio = () => !SOLO && (audioOut ?? settings?.audioOutput) === 'phone';
 function applyMute() {
   setMuted(tvMuted || !!settings?.muted || phoneAudio()); // phone audio: the films' sound plays on the phone instead
   $('audioOut').classList.toggle('on', phoneAudio());
@@ -262,6 +277,50 @@ applyMute();
 $('fsHint').addEventListener('click', (e) => { if (!isFullscreen()) toggleFullscreen(e); else e.currentTarget.blur(); });
 
 fetch('/api/info').then((r) => r.json()).then((i) => { publicUrl = i.publicUrl || publicUrl; drawQr(); }).catch(() => {});
+
+// ---- solo: the phone page (Rico's chat, video messages, call, voucher) runs in an iframe as this session's phone,
+// so the server and the message flow stay the same as with a real phone. It says when it has something to show.
+const phoneFrame = $('phoneFrame');
+function loadPhoneFrame() {
+  const src = `/control?s=${encodeURIComponent(sessionId)}&embed`;
+  if (phoneFrame.getAttribute('src') !== src) phoneFrame.src = src;
+}
+const toPhone = (m) => phoneFrame.contentWindow?.postMessage(m, location.origin);
+addEventListener('message', (e) => { if (e.source === phoneFrame.contentWindow && typeof e.data?.show === 'boolean') phoneFrame.hidden = !e.data.show; });
+// left stick: up/down = walk, left/right = turn (read every frame); LIGHT and ACTION go through the phone page like real buttons
+const stick = { x: 0, y: 0, id: null };
+if (SOLO) {
+  const pad = $('stick'), knob = $('stickKnob');
+  const moveStick = (e) => {
+    const r = pad.getBoundingClientRect(), half = r.width / 2;
+    let x = (e.clientX - r.left - half) / half, y = (e.clientY - r.top - half) / half;
+    const len = Math.hypot(x, y);
+    if (len > 1) { x /= len; y /= len; }
+    Object.assign(stick, { x, y });
+    knob.style.transform = `translate(${x * half * 0.6}px, ${y * half * 0.6}px)`;
+  };
+  pad.addEventListener('pointerdown', (e) => { e.preventDefault(); stick.id = e.pointerId; pad.setPointerCapture(e.pointerId); moveStick(e); });
+  pad.addEventListener('pointermove', (e) => { if (e.pointerId === stick.id) moveStick(e); });
+  const release = (e) => { if (e.pointerId !== stick.id) return; Object.assign(stick, { x: 0, y: 0, id: null }); knob.style.transform = ''; };
+  pad.addEventListener('pointerup', release);
+  pad.addEventListener('pointercancel', release);
+  $('soloAction').addEventListener('pointerdown', (e) => { e.preventDefault(); toPhone({ btn: 'action' }); });
+  $('soloLight').addEventListener('pointerdown', (e) => { e.preventDefault(); toPhone({ btn: 'light' }); });
+  $('soloChat').addEventListener('click', () => toPhone({ open: true }));
+  // START is a real tap: fullscreen, screen sideways and awake (where the browser allows it), and the films may play
+  // with sound later – iPhone only allows that for elements started once inside a tap
+  $('soloStart').addEventListener('click', () => {
+    const el = document.documentElement;
+    const fs = !isFullscreen() && (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
+    Promise.resolve(fs).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+    navigator.wakeLock?.request('screen').catch(() => {});
+    for (const v of [introVid, actVid, loseVid].filter((x) => x.src)) {
+      v.muted = true;
+      v.play().then(() => { v.pause(); v.currentTime = 0; v.muted = false; }).catch(() => { v.muted = false; });
+    }
+    toPhone({ btn: 'start' }); // also after a win: start works from any phase
+  });
+}
 
 function connect() {
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
@@ -297,6 +356,7 @@ function handle(m) {
       try { localStorage.setItem(KEY, m.id); } catch {}
       sentState = '';
       drawQr();
+      if (SOLO) loadPhoneFrame();
       break;
     case 'settings':
       settings = m.settings;
@@ -357,15 +417,17 @@ function frame(now) {
   last = now;
   if (g) {
     if (keys.size) keyboardInput(dt);
+    if (SOLO) { lastInputAt = now; input = { yaw: 0, pitch: 0, jx: stick.x, jy: stick.y }; } // light stays in the middle
     const s = g.settings, live = ACTIVE.has(g.phase) && phone && !g.busy; // no walking while a sequence runs
+    const mode = SOLO ? 'joystick' : s.controlMode; // solo turns with the stick, there is no flashlight to aim
     const raw = aimToScreen(input, calib, s), a = 1 - Math.pow(1 - SMOOTH, dt * 60);
     aim.x += (raw.x - aim.x) * a;
     aim.y += (raw.y - aim.y) * a;
     if (performance.now() - lastInputAt > 300) input.jx = input.jy = 0;
     let { jx, jy } = input;
     if (Math.hypot(jx, jy) < s.deadzone) jx = jy = 0;
-    const turn = turnRate(s.controlMode, aim.x, jx, s);
-    if (live) scene.move(dt, s.controlMode === 'edge' ? jx : 0, jy, turn);
+    const turn = turnRate(mode, aim.x, jx, s);
+    if (live) scene.move(dt, mode === 'edge' ? jx : 0, jy, turn);
     // hold "timeout" until the lose film is over; capped in case it stalls (duration + 2 s, or 15 s if unknown)
     const loseCap = Number.isFinite(loseVid.duration) ? loseVid.duration + 2 : 15;
     const losing = g.phase === 'timeout' && !loseVid.hidden && !loseEnded && (now - loseFrom) / 1000 < loseCap;
@@ -395,6 +457,7 @@ const activeHint = () => (performance.now() < hintUntil ? hintText : '');
 const currentHint = () => (g.phase === 'play' && !g.busy && hintZone(zones, nowIn, fired)?.hint) || activeHint();
 
 function sync() {
+  if (SOLO && g.phase === 'calibrate') { recalibrate(); g = calibrated(g); } // nothing to point: straight on, light on
   if (g.phase !== lastPhase) {
     if (g.phase !== 'play' && seqCtrl) { seqCtrl.abort(); seqCtrl = null; } // safety net: a sequence only runs in play
     if (g.phase !== 'intro') preIntroFrom = 0;
@@ -486,18 +549,20 @@ function overlays(now) {
   const actionable = phase === 'play' && !g.busy && !!actionableZone(zones, nowIn, fired);
   const playSub = phase !== 'play' ? '' : !g.busy ? currentHint() || 'Find the glowing spot.' : actVid.hidden ? waitText || activeHint() : '';
   const [msg, sub] = {
-    idle: ['', !phone ? 'Scan the QR code with your phone.' // the idle video carries the pitch
+    idle: ['', SOLO ? (phone ? '' : 'Connecting …') : !phone ? 'Scan the QR code with your phone.' // the idle video carries the pitch
       : ownPhones() ? 'Scan the QR code – or press START on your phone.' : 'Press START on the phone.'],
     intro: preIntroFrom && now - preIntroFrom >= PRE_FADE * 1000 ? ['Get ready.', 'Rico is counting on you.'] : ['', ''],
     calibrate: ['', 'Point your phone at the cross and switch on the flashlight'],
-    tutorial: [
+    tutorial: (SOLO ? [
+      ['1/3 · Look around', 'Push the stick left or right to turn.'],
+      ['2/3 · Walk', 'Push the stick up to walk forward – pull it down to walk back.'],
+    ] : [
       ['1/3 · Look around', 'Point your flashlight at the left or right edge of the screen to turn.'],
       ['2/3 · Walk', 'Push the slider up to walk forward – pull it down to walk back.'],
-      ['3/3 · Find the glowing spots', 'Walk up to glowing spots and press ACTION.'],
-    ][(g?.tut?.step ?? 1) - 1],
-    play: ricoNotice() ? [waitText, 'Check your phone.'] : ['', playSub],
+    ]).concat([['3/3 · Find the glowing spots', 'Walk up to glowing spots and press ACTION.']])[(g?.tut?.step ?? 1) - 1],
+    play: ricoNotice() ? [waitText, SOLO ? '' : 'Check your phone.'] : ['', playSub],
     timeout: ['Busted. Time’s up.', ''],
-    won: ['Check your phone!', 'Rico has sent you something.'],
+    won: SOLO ? ['Mission complete!', 'Your cut is in the chat with Rico 💬'] : ['Check your phone!', 'Rico has sent you something.'],
   }[phase] ?? ['', ''];
   // praise first, then the usual instructions
   const cheering = !!cheer && (phase === 'tutorial' || phase === 'play') && now - cheer.from < cheer.ms;
@@ -512,7 +577,7 @@ function overlays(now) {
   document.body.classList.toggle('tutorial', phase === 'tutorial');
   // tutorial pictures on the right: the phone for turning and walking, a glowing spot for step 3
   const tutStep = phase === 'tutorial' && !cheering ? g.tut.step : 0;
-  show('tutPhone', tutStep === 1 || tutStep === 2);
+  show('tutPhone', !SOLO && (tutStep === 1 || tutStep === 2));
   show('tutGlow', tutStep === 3);
   if (tutStep) $('tutPhone').dataset.step = tutStep;
   show('cross', phase === 'calibrate');
@@ -526,14 +591,23 @@ function overlays(now) {
   const hud = ACTIVE.has(phase) && g.settings.totalSeconds > 0 && actVid.hidden;
   show('hud', hud);
   if (hud) text('time', `${Math.max(0, Math.ceil(g.timeLeft))} s`);
-  const status = replaced ? 'This TV page is now active in another window.' : !phone && phase !== 'idle' ? 'Phone disconnected' : '';
+  const status = replaced ? 'This TV page is now active in another window.' : !phone && phase !== 'idle' ? (SOLO ? 'Connection lost …' : 'Phone disconnected') : '';
   text('status', status);
   show('status', !!status);
   // own phones: the QR is always up on idle (and on the end screen) so the next player can scan right away
   const qrFree = phase === 'idle' || phase === 'won';
-  show('qr', !replaced && !!sessionId && ((qrFree && (ownPhones() || !phone)) || now < qrUntil));
-  // setup hint for whoever starts the TV: until fullscreen is on and the sound is unlocked
-  const setupNeeded = !replaced && ((canFullscreen && !fillsScreen()) || soundBlocked());
+  show('qr', !SOLO && !replaced && !!sessionId && ((qrFree && (ownPhones() || !phone)) || now < qrUntil));
+  if (SOLO) {
+    show('solo', ACTIVE.has(phase));
+    $('solo').classList.toggle('busy', !!g?.busy);
+    $('soloAction').classList.toggle('glow', actionable);
+    $('soloLight').classList.toggle('on', !!g?.light);
+    show('soloStart', phone && qrFree);
+    text('soloStart', phase === 'won' ? 'PLAY AGAIN' : 'START');
+    show('soloChat', phoneFrame.hidden && !!phoneFrame.getAttribute('src'));
+  }
+  // setup hint for whoever starts the TV: until fullscreen is on and the sound is unlocked (solo: START does both)
+  const setupNeeded = !SOLO && !replaced && ((canFullscreen && !fillsScreen()) || soundBlocked());
   show('fsHint', setupNeeded);
   text('fsHint', canFullscreen && !fillsScreen() ? 'Click here: fullscreen + sound 🔊' : 'Click here once for sound 🔊');
   $('fullscreen').classList.toggle('attention', setupNeeded);
