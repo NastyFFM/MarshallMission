@@ -4,33 +4,32 @@ const AUDIO_OUTPUTS = [['tv', 'TV / Laptop'], ['phone', 'Handy des Spielers (Ton
 const FIELDS = [
   ['deviceMode', 'Handy-Modus', DEVICE_MODES],
   ['controlMode', 'Steuerung', MODES],
-  ['totalSeconds', 'Spielzeit (s)'], ['penaltySeconds', 'Strafzeit (s)'],
-  ['reactSeconds', 'Reaktionszeit (s)'], ['rescueSeconds', 'Rettungszeit (s)'],
+  ['totalSeconds', 'Spielzeit (s, 0 = aus)'],
   ['endSeconds', 'Endscreen (s)'],
   ['idleTimeoutSeconds', 'Inaktiv-Timeout (s)'],
-  ['noiseThreshold', 'Rausch-Schwelle'], ['noiseRise', 'Rausch-Anstieg (/s)'], ['noiseFall', 'Rausch-Abbau (/s)'],
   ['deadzone', 'Deadzone (0–0,9)'], ['walkSpeed', 'Gehtempo (m/s)'], ['turnSpeed', 'Drehtempo (°/s)'],
   ['aimRangeDeg', 'Zielbereich (°)'], ['edgeZone', 'Bildrand-Zone (0,3–0,99)'],
   ['lookPitchDeg', 'Blick hoch/runter mit der Lampe (± °)'],
   ['invertPitch', 'Neigung invertieren'], // number of gifts = gift spots in the scene editor
-  ['voucherCode', 'Gutscheincode'], ['redeemUrl', 'Einlöse-Link (Button nach dem Mailen)'], ['foldRatio', 'Fold-Verhältnis (0,3–1)'], ['foldSimulator', 'Fold-Simulator'],
+  ['voucherCode', 'Gutscheincode'], ['voucherText', 'Gutschein-Text'], ['voucherImage', 'Gutschein-Bild', 'file'], ['ricoAvatar', 'Rico-Avatar', 'file'],
   ['ambientLight', 'Raumlicht (0–1)'], ['lampIntensity', 'Taschenlampe Helligkeit (0–500)'],
   ['lampAngleDeg', 'Taschenlampe Größe (°, 5–60)'],
-  ['beaconRadius', 'Leuchtpunkte Radius (m)'], ['beaconIntensity', 'Leuchtpunkte Helligkeit (0–50)'],
   ['idleCrossfadeSeconds', 'Idle-Loop Überblendung (s)'], ['introVideoFadeSeconds', 'Intro-Film Blende auf Schwarz (s)'],
   ['introSceneFadeSeconds', 'Blende Schwarz → 3D (s)'], ['muted', 'Ton aus (TV)'], ['audioOutput', 'Ton-Ausgabe der Filme', AUDIO_OUTPUTS],
-  ['callAfterSeconds', 'Santa ruft an: s nach dem letzten Geschenk (0 = aus)'], ['tutorial', 'Tutorial am Anfang (Drehen, Laufen, Blinken)'],
-  ['endMessageAtSeconds', 'End-Film: Nachricht aufs Handy bei (s)'],
+  ['tutorial', 'Tutorial am Anfang (Drehen, Laufen, Blinken)'],
 ];
 const $ = (id) => document.getElementById(id);
 const inputs = {};
 let types = {};
-
+const fileSelects = [];
 for (const [key, label, kind] of FIELDS) {
   const row = document.createElement('label');
   row.append(label);
   let el;
-  if (Array.isArray(kind)) {
+  if (kind === 'file') {
+    el = document.createElement('select');
+    fileSelects.push(el);
+  } else if (Array.isArray(kind)) {
     el = document.createElement('select');
     for (const [v, t] of kind) el.add(new Option(t, v));
   } else {
@@ -40,7 +39,6 @@ for (const [key, label, kind] of FIELDS) {
   row.append(el);
   $('form').append(row);
 }
-
 function fill(s) {
   for (const [key, , kind] of FIELDS) {
     const v = s[key];
@@ -48,6 +46,7 @@ function fill(s) {
     types[key] = typeof v;
     const el = inputs[key];
     if (typeof v === 'boolean') { el.type = 'checkbox'; el.checked = v; }
+    else if (kind === 'file') { if (![...el.options].some((o) => o.value === v)) el.add(new Option(v, v)); el.value = v; }
     else if (!Array.isArray(kind)) { el.type = typeof v === 'number' ? 'number' : 'text'; el.step = 'any'; el.value = v; }
     else el.value = v;
   }
@@ -62,9 +61,7 @@ function collect() {
   return o;
 }
 function say(msg, ok) { const s = $('status'); s.textContent = msg; s.className = ok ? 'ok' : 'err'; }
-
 try { $('pw').value = sessionStorage.getItem('adminKey') || ''; } catch {}
-
 $('save').onclick = async () => {
   try { sessionStorage.setItem('adminKey', $('pw').value); } catch {}
   try {
@@ -80,5 +77,7 @@ $('save').onclick = async () => {
     say('Gespeichert – gilt ab nächstem Spiel', true);
   } catch { say('Server nicht erreichbar', false); }
 };
-
-fetch('/api/settings', { headers: { 'x-admin-key': $('pw').value } }).then((r) => r.json()).then(fill).catch(() => say('Einstellungen nicht ladbar', false));
+fetch('/api/files').then((r) => r.json()).then((fs) => {
+  const names = fs.filter((f) => f.kind === 'image').map((f) => f.name);
+  for (const el of fileSelects) for (const n of names) if (![...el.options].some((o) => o.value === n)) el.add(new Option(n, n));
+}).catch(() => {}).then(() => fetch('/api/settings', { headers: { 'x-admin-key': $('pw').value } }).then((r) => r.json()).then(fill).catch(() => say('Einstellungen nicht ladbar', false)));
