@@ -49,7 +49,9 @@ test('limits: 50 zones, 20 actions; missing or clashing ids get unique ones', ()
 test('videos and cleanFile', () => {
   assert.deepEqual(sanitizeLayout({ videos: { idle: '', intro: 'x/../y.mp4', lose: 'L.mp4' } }).videos, { idle: '', intro: '', lose: 'L.mp4' });
   assert.equal(cleanFile('a/b-c_1.mp4'), 'a/b-c_1.mp4');
-  for (const bad of ['/a.mp4', '../a', 'a b.mp4', 'x'.repeat(121), 5, null]) assert.equal(cleanFile(bad), '');
+  assert.equal(cleanFile('3dModels/modern living room 3d model.glb'), '3dModels/modern living room 3d model.glb'); // names as dropped into assets/
+  assert.equal(cleanFile(' a.mp4'), '');
+  for (const bad of ['/a.mp4', '../a', 'x'.repeat(121), 5, null]) assert.equal(cleanFile(bad), '');
 });
 
 test('junk is clamped, bounds sorted', () => {

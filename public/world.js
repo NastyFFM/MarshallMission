@@ -1,8 +1,9 @@
 // Scene pieces shared by the TV and the editor, so both place everything from the layout the same way.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-const loader = new GLTFLoader();
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); // models compressed with EXT_meshopt_compression (e.g. the Tripo living room)
 export const rad = THREE.MathUtils.degToRad;
 
 export const assetPath = (file) => '/assets/' + file.split('/').map(encodeURIComponent).join('/'); // keeps GLB/x.glb's slash

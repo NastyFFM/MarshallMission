@@ -16,7 +16,7 @@ const vec = (v, def, min, max) => def.map((d, i) => num(Array.isArray(v) ? v[i] 
 const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 
 // relative asset path or ''
-export const cleanFile = (v) => (typeof v === 'string' && /^[A-Za-z0-9._-][A-Za-z0-9._/-]{0,119}$/.test(v) && !v.includes('..') ? v : '');
+export const cleanFile = (v) => (typeof v === 'string' && /^[A-Za-z0-9._-][A-Za-z0-9._/ -]{0,119}$/.test(v) && !v.includes('..') ? v : '');
 
 const TRIGGERS = ['enter', 'leave', 'action'];
 

@@ -2,32 +2,17 @@
   "models": [
     {
       "id": "m1",
-      "file": "Walls.glb",
+      "file": "3dModels/modern living room 3d model.glb",
       "pos": [
         0,
-        0,
-        -0.243
-      ],
-      "rotY": 89.442,
-      "scale": [
-        4.156,
-        4.156,
-        4.156
-      ]
-    },
-    {
-      "id": "m2",
-      "file": "furniture.glb",
-      "pos": [
-        0,
-        -0.294,
+        2.335,
         0
       ],
       "rotY": 0,
       "scale": [
-        8,
-        8,
-        8
+        11,
+        11,
+        11
       ]
     }
   ],
@@ -41,12 +26,12 @@
   },
   "bounds": {
     "min": [
-      -3.7,
-      -2.7
+      -5.1,
+      -4.3
     ],
     "max": [
-      3.7,
-      2.7
+      5.1,
+      4.3
     ]
   },
   "videos": {
@@ -69,7 +54,7 @@
         1.5
       ],
       "trigger": "action",
-      "hint": "Press ACTION \u2013 grab the phone!",
+      "hint": "Press ACTION – grab the phone!",
       "after": [],
       "once": true,
       "glow": true,
@@ -91,14 +76,14 @@
         },
         {
           "type": "hint",
-          "text": "Get to the back exit \u2013 Rico is waiting!",
+          "text": "Get to the back exit – Rico is waiting!",
           "seconds": 0
         }
       ]
     },
     {
       "id": "z2",
-      "name": "Hintert\u00fcr",
+      "name": "Hintertür",
       "pos": [
         -3.684,
         0,
@@ -110,7 +95,7 @@
         1.5
       ],
       "trigger": "action",
-      "hint": "Press ACTION \u2013 get out!",
+      "hint": "Press ACTION – get out!",
       "after": [
         "z1"
       ],
