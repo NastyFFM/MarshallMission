@@ -1,46 +1,24 @@
-import { isOpen } from './fold.js';
 import { preload } from './preload.js';
 
 const $ = (id) => document.getElementById(id);
 const text = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
 const sid = new URLSearchParams(location.search).get('s');
-const LIVE = new Set(['calibrate', 'tutorial', 'play', 'warning', 'rescued']);
-const TEXT = {
-  intro: 'Get ready – look at the TV! 📺', caught: 'Caught!', timeout: 'Time’s up!',
-  won: 'You did it! Look at the TV 📺', // until Santa's message (= voucher) arrives
-};
+const LIVE = new Set(['calibrate', 'tutorial', 'play']);
+const TEXT = { intro: 'Get ready – look at the TV! 📺', timeout: 'Time’s up!', won: 'You did it! Look at the TV 📺' };
 
-let settings = { foldRatio: 0.6, foldSimulator: true, deviceMode: 'own' };
+let settings = { deviceMode: 'own', ricoAvatar: 'rico.jpg' };
 let state = { phase: 'idle', light: false };
-let voucher = null, simOpen = false, open = false, dead = null;
-// own phones: no folding — "Geschenk öffnen" reveals the voucher. provided: the stand's Fold is unfolded.
-const ownPhone = () => settings.deviceMode !== 'provided';
-let giftOpened = false;
-let mailing = false;
+let dead = null;
 // pid tells the server whether a reconnect is this phone again or a new player (who must not get the old voucher)
 let pid = '';
 try { pid = localStorage.getItem('santa.pid') || ''; if (!pid) localStorage.setItem('santa.pid', pid = crypto.randomUUID()); } catch {}
 if (!pid) pid = Math.random().toString(36).slice(2);
-// opened by scanning the QR (not a reload, e.g. when a Fold unfolds): a winner scanning again plays a new round
+// opened by scanning the QR (not a reload): a winner scanning again plays a new round
 let fresh = performance.getEntriesByType?.('navigation')[0]?.type !== 'reload';
 let ws = null, orient = null, jx = 0, jy = 0, lastSent = 0;
 let version = '', reloadPending = false; // new front-end on the server → reload on the START screen
-// voucherSeen: customer has unfolded and seen the code; survives reload (sessionStorage, keyed by session)
-const SEEN_KEY = `voucherSeen:${sid}`;
-let voucherSeen = false;
-try { voucherSeen = sessionStorage.getItem(SEEN_KEY) === '1'; } catch {}
-function setSeen(v) {
-  voucherSeen = v;
-  try { v ? sessionStorage.setItem(SEEN_KEY, '1') : sessionStorage.removeItem(SEEN_KEY); } catch {}
-}
-// mailedTo: the address the voucher went to; then the "To samsung.de" button shows (survives reload like voucherSeen)
-const MAILED_KEY = `voucherMailed:${sid}`;
-let mailedTo = '';
-try { mailedTo = sessionStorage.getItem(MAILED_KEY) || ''; } catch {}
-function setMailed(v) {
-  mailedTo = v;
-  try { v ? sessionStorage.setItem(MAILED_KEY, v) : sessionStorage.removeItem(MAILED_KEY); } catch {}
-}
+// the server resends the voucher on every reconnect after a win; it goes into the chat only once (survives reload)
+const VOUCHER_KEY = `voucherSeen:${sid}`;
 
 if (!isSecureContext || !('DeviceOrientationEvent' in window)) $('sensorHint').hidden = false;
 addEventListener('deviceorientation', (e) => { if (e.alpha != null) orient = { yaw: e.alpha, pitch: e.beta }; });
@@ -66,12 +44,16 @@ function onRealTap() {
 }
 addEventListener('touchend', onRealTap, true);
 addEventListener('click', onRealTap, true);
-addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('contextmenu', (e) => { if (!e.target.closest?.('#viewer')) e.preventDefault(); }); // viewer: long press = save
 
 const send = (m) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
 
 function btn(name) {
-  if (name === 'start' || name === 'newGame') { voucher = null; setMailed(''); $('email').value = $('mailInfo').textContent = ''; setSeen(false); giftOpened = false; updateFold(); }
+  if (name === 'start' || name === 'newGame') {
+    try { sessionStorage.removeItem(VOUCHER_KEY); } catch {}
+    for (const e of chat) e.done = true; // messages of the last round can no longer be "opened" for the TV
+    saveChat();
+  }
   send({ t: 'btn', name });
   wakeLock();
   render();
@@ -83,18 +65,15 @@ function connect() {
   $('status').textContent = 'Connecting …';
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?role=phone&s=${encodeURIComponent(sid)}&p=${encodeURIComponent(pid)}${fresh ? '&fresh=1' : ''}`);
   fresh = false; // only the very first connect after opening the page counts as a new scan
-  ws.onopen = () => { $('status').textContent = ''; send({ t: 'fold', open }); };
+  ws.onopen = () => { $('status').textContent = ''; };
   ws.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
-    if (m.t === 'state') state = m;
-    else if (m.t === 'av') return syncFilm(m);
-    else if (m.t === 'voucher') voucher = m.code; // the message screen then rings and vibrates (syncChime)
-    else if (m.t === 'mailed') {
-      mailing = false;
-      if (m.ok) setMailed(m.email);
-      $('mailInfo').textContent = !m.ok ? 'Sorry, that didn’t work – please check the address.'
-        : m.dry ? `Test mode: not really sent to ${m.email}` : `Sent to ${m.email} ✓`;
-    }
+    if (m.t === 'state') { state = m; if (m.phase === 'idle' && call) endCall(); }
+    else if (m.t === 'av') return syncFilm(m); // TV → phone: { file, time } film sound
+    else if (m.t === 'msg') onMsg(m);
+    else if (m.t === 'call') startCall(m.file);
+    else if (m.t === 'callEnd') endCall();
+    else if (m.t === 'voucher') onVoucher(m);
     else if (m.t === 'version') { if (!version) version = m.v; else if (m.v !== version) reloadPending = true; }
     else if (m.t === 'replaced') dead = 'Another phone has taken over';
     else if (m.t === 'error') dead = 'Please scan the QR code again';
@@ -107,23 +86,137 @@ function connect() {
   };
 }
 
-const unfolded = () => (ownPhone() ? giftOpened : settings.foldSimulator ? simOpen : isOpen(innerWidth, innerHeight, settings));
-function updateFold() {
-  const now = unfolded();
-  if (now !== open) { open = now; send({ t: 'fold', open }); }
+const asset = (f) => `/assets/${encodeURI(f)}`;
+
+// ---- Rico chat: history from /api/chat (seed, read-only), then rico.chat in localStorage
+// rico.chat entries: { from: 'rico'|'me', text, kind: 'text'|'image'|'video', file, at } (+ id, sid, sync, done for
+// TV messages of a running game; actions: true marks the message the #ricoActions buttons go under)
+let history = [], chat = [], chatOpen = false;
+try { chat = JSON.parse(localStorage.getItem('rico.chat')) || []; if (!Array.isArray(chat)) chat = []; } catch {}
+function saveChat() { try { localStorage.setItem('rico.chat', JSON.stringify(chat)); } catch {} }
+function addChat(e) { chat.push({ from: 'rico', text: '', kind: 'text', file: '', at: new Date().toISOString(), ...e }); saveChat(); renderChat(); }
+const hhmm = (at) => { const d = new Date(at); return isNaN(d) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
+const toBottom = () => { if (chatOpen) $('chatList').scrollTop = $('chatList').scrollHeight; };
+function renderChat() {
+  const list = $('chatList');
+  const actions = $('ricoActions') || Object.assign(document.createElement('div'), { id: 'ricoActions' }); // keep what Task 8 put in
+  const all = [...history.map((h) => ({ ...h, kind: h.image ? 'image' : 'text', file: h.image || '' })), ...chat];
+  const last = all.findLastIndex((e) => e.actions);
+  list.replaceChildren();
+  all.forEach((e, i) => {
+    const me = e.from === 'me' ? ' me' : '';
+    const b = Object.assign(document.createElement('div'), { className: `bubble${me}` });
+    if (e.file && (e.kind === 'image' || e.kind === 'video')) {
+      const vid = e.kind === 'video';
+      const m = document.createElement(vid ? 'video' : 'img');
+      if (vid) Object.assign(m, { muted: true, playsInline: true, preload: 'metadata' });
+      m.addEventListener(vid ? 'loadedmetadata' : 'load', toBottom);
+      m.src = asset(e.file) + (vid ? '#t=0.1' : ''); // #t: iPhone shows the first frame as preview
+      const wrap = Object.assign(document.createElement('div'), { className: `media${vid ? ' vid' : ''}` });
+      wrap.append(m);
+      wrap.addEventListener('click', () => openViewer(e));
+      b.append(wrap);
+    }
+    if (e.text) b.append(e.text);
+    list.append(b, Object.assign(document.createElement('div'), { className: `time${me}`, textContent: hhmm(e.at) }));
+    if (i === last) list.append(actions);
+  });
+  toBottom();
+}
+// a TV message of this game that the TV still waits for
+const pending = (e) => e.id != null && e.sid === sid && !e.done;
+function opened(e) { if (!pending(e)) return false; e.done = true; saveChat(); send({ t: 'opened', id: e.id }); return true; }
+function openChat() {
+  chatOpen = true;
+  $('banner').hidden = true;
+  chime.pause();
+  for (const e of chat) if (e.kind === 'text') opened(e); // a text counts as opened once the chat shows it
   render();
+  toBottom();
 }
 
-// Santa's call: the TV switches to phase 'call'; the phone rings, the player answers (Santa's voice plays) and hangs up.
-// call: null | 'ringing' | 'talking' | 'ended' ('ended' until the TV has left the call, so it doesn't ring again)
+function onMsg({ id, kind, file, text, sync }) {
+  kind = file && (kind === 'image' || kind === 'video') ? kind : 'text';
+  addChat({ id, sid, kind, file: kind === 'text' ? '' : file, text: text || '', sync: !!sync });
+  buzz(200);
+  chime.currentTime = 0;
+  chime.play().catch(() => {});
+  if (chatOpen) return openChat();
+  $('bannerText').textContent = { video: 'New video', image: 'New image' }[kind] || 'New message';
+  $('banner').hidden = false;
+}
+
+let voucherShown = false; // once per page load the voucher opens the chat, also when it was already in it
+function onVoucher({ image, text }) {
+  let seen = false;
+  try { seen = sessionStorage.getItem(VOUCHER_KEY) === '1'; sessionStorage.setItem(VOUCHER_KEY, '1'); } catch {}
+  if (!seen) {
+    if (image || text) addChat({ kind: image ? 'image' : 'text', file: image || '', text: text || '' });
+    addChat({ text: "Keep my number. I'll text you when there's a new job.", actions: true });
+  }
+  if (!seen || !voucherShown) openChat();
+  voucherShown = true;
+}
+
+// ---- fullscreen viewer: image (Save/Share) or video (with sound; synced videos lead the TV via av)
+const vid = $('viewerVid'), img = $('viewerImg');
+let viewing = null, avTimer = null, blobUrl = '', shareFile = null;
+function openViewer(e) {
+  const isVid = e.kind === 'video';
+  viewing = { e, id: opened(e) ? e.id : null, ended: false };
+  img.hidden = isVid; vid.hidden = !isVid; $('viewerTools').hidden = isVid;
+  if (isVid) {
+    vid.src = asset(e.file);
+    vid.play().catch(() => {}); // inside the tap, so sound is allowed
+    if (e.sync && viewing.id != null) avTimer = setInterval(() => { if (!vid.paused) send({ t: 'av', id: viewing.id, time: vid.currentTime }); }, 500);
+  } else {
+    img.src = asset(e.file);
+    prepImage(e.file);
+  }
+  render();
+}
+function endVideo() {
+  clearInterval(avTimer);
+  if (viewing?.id != null && !viewing.ended) { viewing.ended = true; send({ t: 'ended', id: viewing.id }); }
+}
+function closeViewer() {
+  endVideo(); // closed early counts as ended, so the TV's sequence goes on
+  vid.pause(); vid.removeAttribute('src'); vid.load();
+  viewing = null;
+  if (state.phase === 'play') chatOpen = false; // back to the controller
+  render();
+}
+vid.addEventListener('ended', closeViewer);
+vid.addEventListener('error', () => { if (viewing && vid.getAttribute('src')) closeViewer(); }); // failed video: skip it
+async function prepImage(file) {
+  const name = file.split('/').pop();
+  Object.assign($('save'), { href: asset(file), download: name });
+  $('share').hidden = true;
+  try {
+    const blob = await (await fetch(asset(file))).blob();
+    if (viewing?.e.file !== file) return;
+    URL.revokeObjectURL(blobUrl);
+    $('save').href = blobUrl = URL.createObjectURL(blob);
+    const f = new File([blob], name, { type: blob.type });
+    if (navigator.canShare?.({ files: [f] })) { shareFile = f; $('share').hidden = false; }
+  } catch {}
+}
+$('share').addEventListener('click', () => navigator.share({ files: [shareFile] }).catch(() => {}));
+$('viewerClose').addEventListener('click', closeViewer);
+$('banner').addEventListener('click', openChat);
+$('openChat').addEventListener('click', openChat);
+$('chatBack').addEventListener('click', () => { chatOpen = false; render(); });
+
+// ---- Rico's call (call { file }): ringing → answer plays /assets/<file> → hang up; callEnd from the TV closes it
+// call: null | 'ringing' | 'talking' | 'ended' ('ended' until the TV sends callEnd)
 const ring = new Audio(), voice = new Audio(), chime = new Audio(); // sources set after preloading (bottom of the file)
-const SOUNDS = [[ring, '/assets/PhoneRinging.m4a'], [voice, '/assets/PhoneCallSanta.m4a'], [chime, '/assets/PhoneRinging.m4a']]; // gift message rings like the call
-ring.loop = chime.loop = true;
+const SOUNDS = [[ring, '/assets/PhoneRinging.m4a'], [chime, '/assets/PhoneRinging.m4a']]; // chime: new-message sound
+ring.loop = true;
 // phone audio mode: the TV reports which film runs and where ({ t: 'av', file, time }); the phone plays the film's
-// sound along: <file>.m4a if there is one (small, preloaded), else the soundtrack of the film itself (<file>.mp4, streamed)
+// sound along: <file>.m4a if there is one (small, preloaded), else the soundtrack of the film itself (streamed)
 const film = new Audio();
 const FILMS = ['IdleLoop', 'GameIntro', 'End'];
-let filmUrl = (f) => `/assets/${f}.m4a`; // after preloading: the .m4a's blob URL, or the .mp4
+let filmUrl = (f) => `/assets/${f}.m4a`; // after preloading: the .m4a's blob URL, or the film
 let lastAv = null, soundOn = false; // soundOn: the player confirmed sound in phone audio mode (once per page load)
 function syncFilm(av) {
   lastAv = av;
@@ -135,22 +228,6 @@ function syncFilm(av) {
   if (Math.abs(film.currentTime - (time + 0.05)) > 0.3) { try { film.currentTime = time + 0.05; } catch {} }
   if (film.paused) film.play().catch(() => {});
 }
-// gift message: the chime loops while "your gift is here" is on screen and stops once it is opened, like the ringing
-let chiming = false, chimeBuzz = null;
-function syncChime(on) {
-  if (on === chiming) return;
-  chiming = on;
-  clearInterval(chimeBuzz);
-  if (on) {
-    chime.currentTime = 0;
-    chime.play().catch(() => {});
-    buzz([800, 400]); // vibrates in step with the ringing until opened, like the call
-    chimeBuzz = setInterval(() => buzz([800, 400]), 1200);
-  } else {
-    chime.pause();
-    buzz(0);
-  }
-}
 let call = null, callStart = 0, vibrate = null, ticker = null;
 const buzz = (p) => { if (navigator.userActivation?.hasBeenActive ?? true) navigator.vibrate?.(p); }; // Chrome blocks it before a real tap
 function silence() {
@@ -158,15 +235,16 @@ function silence() {
   clearInterval(vibrate); clearInterval(ticker);
   buzz(0);
 }
-function syncCall() {
-  if (state.phase !== 'call') { if (call) { silence(); call = null; } return; }
-  if (call) return;
+function startCall(file) {
+  silence();
+  if (file) voice.src = asset(file);
   call = 'ringing';
   ring.currentTime = 0;
   ring.play().catch(() => {}); // the earlier START tap counts as user activation, so this normally plays
   buzz([800, 400]);
   vibrate = setInterval(() => buzz([800, 400]), 1200);
 }
+function endCall() { silence(); call = null; }
 $('answer').addEventListener('pointerdown', (e) => {
   e.preventDefault();
   if (call !== 'ringing') return;
@@ -187,14 +265,7 @@ $('hangup').addEventListener('pointerdown', (e) => {
 const mmss = (ms) => { const s = Math.floor(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 
 function render() {
-  $('foldToggle').hidden = ownPhone() || !settings.foldSimulator;
-  $('showQr').hidden = ownPhone(); // the QR is always on the TV in own-phone mode
-  $('openGift').hidden = !ownPhone();
-  $('unfoldHint').hidden = ownPhone();
-  $('notifText').textContent = ownPhone() ? 'Your gift is here – tap “Open gift”!'
-    : 'Unfold your phone to receive your gift!';
-  $('foldToggle').textContent = simOpen ? 'open' : 'closed';
-  syncCall();
+  $('showQr').hidden = settings.deviceMode !== 'provided'; // the QR is always on the TV in own-phone mode
   const p = state.phase;
   let view = null, msg = '';
   if (dead) msg = dead;
@@ -204,33 +275,24 @@ function render() {
     $('answer').hidden = call !== 'ringing';
     $('hangup').hidden = call !== 'talking';
   }
-  else if (p === 'call') msg = '…';
-  else if (open) msg = voucher ? '' : 'No gift yet! Fold your phone and finish the mission.';
-  else if (voucher && voucherSeen) view = 'newGame';
-  else if (voucher) view = 'message';
   else if (p === 'idle') view = 'idle';
   else if (p === 'calibrate') { view = 'calib'; msg = 'Point your phone at the cross'; }
   else if (LIVE.has(p)) view = 'play';
+  else if (p === 'won') { view = 'newGame'; msg = TEXT.won; }
   else msg = TEXT[p] ?? '';
-  $('voucher').hidden = !(open && voucher && !dead);
-  $('sendMail').disabled = mailing;
-  $('sendMail').textContent = mailing ? 'Sending …' : mailedTo ? 'Send again' : 'Send voucher';
-  $('redeem').hidden = !mailedTo;
-  $('redeem').href = settings.redeemUrl || 'https://www.samsung.com/de/';
-  $('code').textContent = voucher ?? '';
-  $('msg').hidden = !$('voucher').hidden;
-  $('msg').textContent = msg;
-  if (reloadPending && view === 'idle' && !open) return location.reload();
-  for (const v of ['idle', 'calib', 'play', 'newGame', 'call', 'message']) $(v).hidden = v !== view;
+  text('msg', msg);
+  if (reloadPending && view === 'idle' && !chatOpen && !viewing) return location.reload();
+  for (const v of ['idle', 'calib', 'play', 'newGame', 'call']) $(v).hidden = v !== view;
+  $('chat').hidden = !chatOpen;
+  $('viewer').hidden = !viewing;
   const askSound = !!state.phoneAudio && !soundOn;
   $('soundOn').hidden = !askSound;
   $('start').hidden = askSound;
   text('volume', state.phoneAudio ? '🔊 The sound plays on your phone – turn the volume up' : '🔊 Turn up the volume – on the TV/PC and on your phone');
-  syncChime(view === 'message');
-  if (open && voucher && !dead && !voucherSeen) setSeen(true);
-  if (view !== 'play' && padId !== null) resetPad();
+  $('controls').classList.toggle('busy', !!state.busy); // an action sequence runs: controls dimmed and off
+  if ((view !== 'play' || state.busy) && padId !== null) resetPad();
   $('lamp').classList.toggle('on', !!state.light);
-  $('klick').classList.toggle('hot', !!state.hot); // something clickable is under the TV cursor
+  $('action').classList.toggle('glow', !!state.actionable); // an action zone can be triggered right now
   $('lampLabel').textContent = state.light ? 'Light off' : 'Light on';
 }
 
@@ -298,38 +360,34 @@ document.addEventListener('visibilitychange', () => {
   else if (!dead) connect();
 });
 
-$('foldToggle').addEventListener('pointerdown', (e) => { e.preventDefault(); simOpen = !simOpen; updateFold(); });
-$('openGift').addEventListener('pointerdown', (e) => { e.preventDefault(); giftOpened = true; updateFold(); });
-
-// the server mails the code (only to the winning phone); the browser checks the address format first
-$('mail').addEventListener('submit', (e) => {
-  e.preventDefault();
-  mailing = true;
-  $('mailInfo').textContent = '';
-  send({ t: 'mail', email: $('email').value.trim() });
-  setTimeout(() => { if (mailing) { mailing = false; $('mailInfo').textContent = 'No answer – please try again.'; render(); } }, 15000);
-  render();
-});
 // a real tap (click): the sound unlock in onRealTap runs first, then the film's sound starts right here
 $('soundOn').addEventListener('click', () => {
   soundOn = true;
   if (lastAv) syncFilm(lastAv);
   render();
 });
-addEventListener('resize', updateFold);
 
-try { settings = { ...settings, ...(await (await fetch('/api/settings', { signal: AbortSignal.timeout(3000) })).json()) }; } catch {}
+const get = (u) => fetch(u, { signal: AbortSignal.timeout(3000) }).then((r) => r.json());
+const [s, h] = await Promise.all([get('/api/settings').catch(() => ({})), get('/api/chat').catch(() => [])]);
+settings = { ...settings, ...s };
+history = Array.isArray(h) ? h : [];
+if (settings.ricoAvatar) { // round avatar everywhere; the initial "R" stays if the image fails
+  const im = new Image();
+  im.onload = () => { for (const a of document.querySelectorAll('.ava')) { a.style.backgroundImage = `url("${im.src}")`; a.classList.add('img'); } };
+  im.src = asset(settings.ricoAvatar);
+}
 const filmPaths = FILMS.map(filmUrl); // small; tried always, since each TV can switch to phone audio itself
 const assetUrl = await preload([...new Set([...SOUNDS.map(([, p]) => p), ...filmPaths])], (f) => { $('loaderBar').style.width = `${Math.round(f * 100)}%`; });
 for (const [audio, p] of SOUNDS) audio.src = assetUrl(p);
-{ const path = filmUrl; filmUrl = (f) => { const u = assetUrl(path(f)); return u.startsWith('blob:') ? u : `/assets/${f}.mp4`; }; }
+{ // the TV may name the film with or without extension; no preloaded .m4a → stream the film itself
+  const path = filmUrl;
+  filmUrl = (f) => { const base = f.replace(/\.\w+$/, ''); const u = assetUrl(path(base)); return u.startsWith('blob:') ? u : `/assets/${base === f ? `${f}.mp4` : f}`; };
+}
 // iPhone only lets a sound play later if it was started once in a tap (START); that needs a source that
-// surely exists – the ringtone; the first film message then swaps in the real track
-film.src = assetUrl('/assets/PhoneRinging.m4a');
+// surely exists – the ringtone; the first film message / call then swaps in the real track
+film.src = voice.src = assetUrl('/assets/PhoneRinging.m4a');
 $('loader').hidden = true;
-giftOpened = voucherSeen; // own phone reloaded after opening: keep showing the voucher
-if (mailedTo) $('mailInfo').textContent = `Sent to ${mailedTo} ✓`;
-open = unfolded();
+renderChat();
 render();
 wakeLock();
 connect();
