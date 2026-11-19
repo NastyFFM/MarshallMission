@@ -95,7 +95,7 @@ const sleep = (ms, signal) => new Promise((resolve, reject) => {
   signal.addEventListener('abort', abort, { once: true });
 });
 // fullscreen film on actVid; resolves when it ends, rejects on error/missing file/abort, hidden afterwards
-function playAct(file, signal, { muted = false } = {}) {
+function playAct(file, signal, { muted = false, hold = false } = {}) {
   if (!file || signal.aborted) return fail();
   return new Promise((resolve, reject) => {
     const done = (ok) => () => {
@@ -116,11 +116,13 @@ function playAct(file, signal, { muted = false } = {}) {
     actVid.currentTime = 0;
     actVid.hidden = false;
     actSynced = muted;
-    play(actVid);
+    if (!hold) play(actVid); // hold: loaded and shown, the caller starts it
     actVid.volume = muted ? 0 : 1; // volume, not muted: video.js owns `muted` (autoplay fallback, admin mute)
   });
 }
 
+// ponytail: fixed cap on waiting for a phone video's end; use the clip's duration if films get longer than this
+const ENDED_CAP_MS = 180000;
 const handlers = {
   tvVideo: (a, signal) => playAct(a.file, signal),
   wait: (a, signal) => sleep(a.seconds * 1000, signal),
@@ -135,7 +137,8 @@ const handlers = {
     finally { send({ t: 'callEnd' }); } // hung up, aborted or skipped: the phone always closes the call screen
   },
   async phoneMessage(a, signal, { openTimeoutMs = 60000 } = {}) {
-    const id = `m${Date.now().toString(36)}${++msgSeq}`, sync = !!a.tvVideoOnOpen;
+    // a TV film only along a phone video: that clip carries the sound and sends `ended`
+    const id = `m${Date.now().toString(36)}${++msgSeq}`, sync = a.kind === 'video' && !!a.file && !!a.tvVideoOnOpen;
     if (!phone || !send({ t: 'msg', id, kind: a.kind, file: a.file, text: a.text, sync })) throw new Error('no phone');
     lastMsgId = id;
     waitText = '📱 Rico texted you – check your phone!';
@@ -147,23 +150,28 @@ const handlers = {
     try { await when('opened', mine, openCtrl.signal); }
     finally { clearTimeout(timer); signal.removeEventListener('abort', stopOpen); }
     if (!sync) {
-      if (a.kind === 'video' && a.file) await when('ended', mine, signal);
+      if (a.kind === 'video' && a.file) await Promise.race([when('ended', mine, signal), sleep(ENDED_CAP_MS, signal)]);
       return;
     }
     // the phone plays the clip with sound and reports its time; the TV shows its film muted and follows
     waitText = '';
     const local = new AbortController(), stop = () => local.abort();
     signal.addEventListener('abort', stop, { once: true });
+    // the TV film waits (held) until the phone's clip really plays (first time > 0), so buffering on the phone
+    // doesn't make the TV jump back to 0 again and again
     const follow = ({ detail: m }) => {
-      if (m.id === id && Number.isFinite(m.time) && Math.abs(actVid.currentTime - m.time) > 0.3) actVid.currentTime = m.time;
+      if (m.id !== id || !Number.isFinite(m.time) || m.time <= 0 || actVid.hidden) return;
+      if (Math.abs(actVid.currentTime - m.time) > 0.3) actVid.currentTime = m.time;
+      if (actVid.paused) play(actVid);
     };
     bus.addEventListener('av', follow);
     try {
-      const phoneEnded = when('ended', mine, local.signal);
+      // cap: a stalled phone clip or a lost `ended` must not hang the sequence
+      const phoneEnded = Promise.race([when('ended', mine, local.signal), sleep(ENDED_CAP_MS, local.signal)]);
       phoneEnded.catch(() => {});
       // TV film over first: give the phone 2 s to report its end, then go on anyway.
       // TV film broken: the phone's clip still counts, so just wait for its end.
-      const tvEnded = playAct(a.tvVideoOnOpen, local.signal, { muted: true })
+      const tvEnded = playAct(a.tvVideoOnOpen, local.signal, { muted: true, hold: true })
         .then(() => Promise.race([phoneEnded, sleep(2000, local.signal)]), () => phoneEnded);
       tvEnded.catch(() => {});
       await Promise.race([phoneEnded, tvEnded]);

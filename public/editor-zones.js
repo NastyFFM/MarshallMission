@@ -74,10 +74,11 @@ export function zoneForm(box, zone, ctx) {
     if (a.type === 'wait') row(card, 'Sekunden', number(a, 'seconds', 0, 120));
     if (a.type === 'hint') { row(card, 'Text', text(a, 'text', 200)); row(card, 'Sekunden', number(a, 'seconds', 0, 60)); }
     if (a.type === 'phoneMessage') {
-      row(card, 'Art', options(KINDS, a.kind, (v) => { a.kind = v; a.file = ''; changed(); render(); }));
+      row(card, 'Art', options(KINDS, a.kind, (v) => { a.kind = v; a.file = ''; a.tvVideoOnOpen = ''; changed(); render(); }));
       if (a.kind !== 'text') row(card, KINDS[a.kind], file(a, 'file', [a.kind]));
       row(card, 'Text', text(a, 'text', 500));
-      row(card, 'TV-Video beim Öffnen', file(a, 'tvVideoOnOpen', ['video']));
+      // only a phone video can lead a TV film (the server drops it otherwise)
+      if (a.kind === 'video') row(card, 'TV-Video beim Öffnen', file(a, 'tvVideoOnOpen', ['video']));
     }
     box.append(card);
   });

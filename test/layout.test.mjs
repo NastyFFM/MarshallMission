@@ -74,3 +74,10 @@ test('duplicate ids in after are removed', () => {
   const l = sanitizeLayout({ zones: [{ id: 'z1', after: ['z2', 'z2', 'z2'] }, { id: 'z2' }] });
   assert.deepEqual(l.zones[0].after, ['z2']);
 });
+
+test('tvVideoOnOpen only stays on a video message with a file', () => {
+  const msg = (kind, file) => ({ type: 'phoneMessage', kind, file, text: '', tvVideoOnOpen: 'tv.mp4' });
+  const [a, b, c, d] = sanitizeLayout({ zones: [{ actions: [msg('video', 'p.mp4'), msg('video', ''), msg('text', ''), msg('image', 'p.jpg')] }] }).zones[0].actions;
+  assert.equal(a.tvVideoOnOpen, 'tv.mp4');
+  for (const x of [b, c, d]) assert.equal(x.tvVideoOnOpen, '');
+});

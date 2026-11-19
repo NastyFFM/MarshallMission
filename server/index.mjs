@@ -177,7 +177,7 @@ function onRequest(req, res) {
       let body;
       try { body = JSON.parse(raw); } catch { return sendJson(res, 400, { error: 'bad-json' }); }
       run(body);
-    });
+    }, url.pathname === '/api/layout' ? 256 * 1024 : MAX_BODY); // a layout with many zones and long texts passes 16 KB
   }
   const asset = url.pathname.startsWith('/assets/');
   const file = asset ? resolveAsset(url.pathname.slice('/assets'.length), ASSETS, UPLOADS) : resolveStatic(url.pathname, PUBLIC);

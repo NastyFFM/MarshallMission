@@ -32,6 +32,8 @@ Fold-Simulator: Schalter „zu / auf“ oben rechts am Handy (Admin-Einstellung 
 - `/control?s=<id>` Handy (kommt per QR)
 - `/admin` Einstellungen; Änderungen gelten ab dem nächsten Spiel, Licht und Video-Blenden sofort. Ohne `ADMIN_PASSWORD` lehnt der Server Speichern mit 503 ab. Werte werden in `data/settings.json` abgelegt.
 - `/assets/…` Videos aus `assets/` (`IdleLoop.mp4` im Idle mit Überblendung in sich selbst, `GameIntro.mp4` nach START).
+  Uploads aus dem Editor liegen in `data/uploads/` und gewinnen bei gleichem Namen.
+- `/editor` Szene, Zonen und Aktionen; `/rico` Ricos Chat als Web-App (Push-Nachrichten nach dem Gewinn).
 
 ## Vollbild und Ton auf dem TV
 
@@ -49,6 +51,9 @@ Beide starten Chrome mit eigenem Profil, `--kiosk` und `--autoplay-policy=no-use
   unter der die TV-Seite geöffnet wurde (hinter Railway aus den Proxy-Headern). Setzen, wenn der TV über eine andere Adresse läuft als die Handys nutzen sollen.
 - `data/` (Einstellungen, Szenen-Layout, Geschenk-Links) ist nicht im Git. Ein neuer Server startet mit den Kopien aus `seed/`.
   Ohne Volume gehen Änderungen aus Admin/Editor und **alle Geschenk-Links** bei jedem Redeploy verloren → Volume auf `/app/data` mounten.
+- Push: `VAPID_PUBLIC_KEY` und `VAPID_PRIVATE_KEY` setzen (einmal erzeugen: `npx web-push generate-vapid-keys`), optional `VAPID_SUBJECT`.
+  Ohne sie und ohne Volume entstehen bei jedem Deploy neue Schlüssel und alle bisherigen Push-Abos sind tot.
+  Abos und Uploads liegen ebenfalls in `data/` (Volume).
 - Nach Änderungen im Admin/Editor, die bleiben sollen: `data/layout.json` bzw. `data/settings.json` nach `seed/` kopieren und committen.
 
 ## Tests

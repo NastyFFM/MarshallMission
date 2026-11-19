@@ -25,8 +25,9 @@ function action(a) {
   if (t === 'tvVideo' || t === 'call') return { type: t, file: cleanFile(a.file) };
   if (t === 'wait') return { type: t, seconds: num(a.seconds, 1, 0, 120) };
   if (t === 'phoneMessage') {
-    return { type: t, kind: ['text', 'image', 'video'].includes(a.kind) ? a.kind : 'text', file: cleanFile(a.file),
-      text: str(a.text, 500), tvVideoOnOpen: cleanFile(a.tvVideoOnOpen) };
+    const kind = ['text', 'image', 'video'].includes(a.kind) ? a.kind : 'text', file = cleanFile(a.file);
+    // a TV film on open only for a phone video (the phone's clip carries the sound and reports its end)
+    return { type: t, kind, file, text: str(a.text, 500), tvVideoOnOpen: kind === 'video' && file ? cleanFile(a.tvVideoOnOpen) : '' };
   }
   if (t === 'hint') return { type: t, text: str(a.text, 200), seconds: num(a.seconds, 5, 0, 60) };
   if (t === 'win') return { type: t };

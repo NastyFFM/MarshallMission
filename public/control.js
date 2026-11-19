@@ -70,7 +70,12 @@ function connect() {
   ws.onopen = () => { $('status').textContent = ''; flush(); }; // opened/ended that got lost while offline
   ws.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
-    if (m.t === 'state') { state = m; if (m.phase === 'idle' && call) endCall(); }
+    if (m.t === 'state') {
+      // a message sequence just ended during play: back to the controller (a video does this itself on close)
+      if (state.busy && !m.busy && m.phase === 'play' && !viewing) chatOpen = false;
+      state = m;
+      if (m.phase === 'idle' && call) endCall();
+    }
     else if (m.t === 'av') return syncFilm(m); // TV → phone: { file, time } film sound
     else if (m.t === 'msg') onMsg(m);
     else if (m.t === 'call') startCall(m.file);
@@ -164,7 +169,7 @@ addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt 
 const hint = (t) => Object.assign($('ricoHint'), { textContent: t, hidden: false });
 if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('install').hidden = true;
 $('install').addEventListener('click', () => {
-  if (!installEvt) return hint('Tap Share → Add to Home Screen');
+  if (!installEvt) return hint(/iPhone|iPad/.test(navigator.userAgent) ? 'Tap Share → Add to Home Screen' : 'Open the browser menu → Add to Home screen');
   installEvt.prompt();
   installEvt.userChoice.then((c) => { if (c.outcome === 'accepted') $('install').hidden = true; }).catch(() => {});
   installEvt = null;
@@ -175,7 +180,7 @@ $('notify').addEventListener('click', async () => {
   b.disabled = true;
   try {
     if (await Notification.requestPermission() !== 'granted') { b.disabled = false; return hint('Notifications are blocked for this site.'); }
-    regSw();
+    await navigator.serviceWorker.register('/sw.js'); // a failed registration (e.g. untrusted cert) must throw, or `ready` never comes
     const reg = await navigator.serviceWorker.ready;
     const { key } = await (await fetch('/api/push/key')).json();
     const applicationServerKey = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));

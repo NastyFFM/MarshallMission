@@ -115,7 +115,8 @@ function sync() {
   post.position.y = -spawn.position.y / 2;
   for (const i of byKind('zone')) {
     const p = i.obj.position, s = i.obj.scale;
-    s.set(Math.max(0.05, Math.abs(s.x)), Math.max(0.05, Math.abs(s.y)), Math.max(0.05, Math.abs(s.z)));
+    const c = (v) => Math.min(20, Math.max(0.05, Math.abs(v))); // the server keeps 0.05–20 m
+    s.set(c(s.x), c(s.y), c(s.z));
     i.zone.size = s.toArray().map(r3);
     i.zone.pos = [r3(p.x), r3(p.y - s.y / 2), r3(p.z)];
     i.sprite.position.set(p.x, p.y + s.y / 2 + 0.25, p.z);
@@ -251,6 +252,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (!click || playerView) return;
   const r = canvas.getBoundingClientRect();
   const ray = new THREE.Raycaster();
+  ray.params.Line.threshold = 0.05; // zone outlines are lines; the 1 m default steals clicks from nearby models
   ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
   const objs = (models) => items.filter((i) => (i.kind === 'model') === models).map((i) => i.obj);
   const hit = ray.intersectObjects(objs(false), true)[0] ?? ray.intersectObjects(objs(true), true)[0]; // helpers win over the room
@@ -281,10 +283,10 @@ function removeSelected() {
 }
 
 addEventListener('keydown', (e) => {
-  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName)) return;
   const m = { w: 'translate', e: 'rotate', r: 'scale' }[e.key.toLowerCase()];
   if (m && (!selected || selected.modes.includes(m))) { mode = m; applyMode(); }
-  if (e.key === 'Delete' || e.key === 'Backspace') removeSelected();
+  if ((e.key === 'Delete' || e.key === 'Backspace') && (selected?.kind !== 'zone' || confirm(`Zone „${selected.zone.name || selected.id}“ mit allen Aktionen löschen?`))) removeSelected();
   if (e.key === 'Escape') select(null);
 });
 
