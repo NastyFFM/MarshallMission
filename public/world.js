@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const loader = new GLTFLoader();
 export const rad = THREE.MathUtils.degToRad;
 
-export const assetPath = (file) => '/assets/' + encodeURIComponent(file);
+export const assetPath = (file) => '/assets/' + file.split('/').map(encodeURIComponent).join('/'); // keeps GLB/x.glb's slash
 let resolveAsset = (path) => path;
 export const useAssetUrls = (fn) => { resolveAsset = fn; }; // the TV hands in its preloaded blob URLs
 
@@ -18,6 +18,17 @@ export function placeModel(obj, m) {
   obj.scale.fromArray(m.scale);
 }
 
+// trigger zone: a translucent unit box scaled to zone.size, standing on zone.pos (pos[1] is the floor of the box)
+export function makeZoneBox() {
+  return new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshBasicMaterial({ color: 0x19e6d4, transparent: true, opacity: 0.25, depthWrite: false }));
+}
+export function placeZoneBox(mesh, zone) {
+  mesh.position.set(zone.pos[0], zone.pos[1] + zone.size[1] / 2, zone.pos[2]);
+  mesh.scale.fromArray(zone.size);
+}
+
+// ponytail: the gift/marker/fireplace helpers below stay only until editor.js (their last user) is rewritten
 // gift spot on the floor; the gift box sits on it once placed
 export function makeMarker() {
   const m = new THREE.Mesh(new THREE.CircleGeometry(0.22, 32), new THREE.MeshLambertMaterial({ color: 0xffd84a, emissive: 0xffb400, emissiveIntensity: 0 }));

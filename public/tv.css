@@ -4,12 +4,12 @@ canvas { display: block; position: fixed; inset: 0; }
 /* isolation keeps the idle videos' z-index swap inside #idle, so overlays later in the DOM stay on top */
 #idle { position: fixed; inset: 0; isolation: isolate; pointer-events: none; }
 video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
-/* after the end video the idle loop runs blurred and dark behind "Check your phone" */
+/* after the win the idle loop runs blurred and dark behind "Check your phone" */
 #idle.dim { filter: blur(6px) brightness(.55); }
 #loader { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vw; background: #000; }
 #loader .title { font-size: 4vw; }
 #loader .bar { width: 40vw; height: .8vw; border-radius: 1vw; background: #333; overflow: hidden; }
-#loaderBar { display: block; height: 100%; width: 0; background: #df0000; transition: width .2s; }
+#loaderBar { display: block; height: 100%; width: 0; background: #ff2bd6; transition: width .2s; }
 #loaderPct { font-size: 1.6vw; opacity: .8; }
 #black { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 /* setup hint: a bouncing bubble pointing at the fullscreen button until fullscreen is on and sound unlocked */
@@ -19,7 +19,7 @@ video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover;
 #fsHint::before { content: ''; position: absolute; right: 1.6vw; top: -1.4vw; border: .8vw solid transparent; border-bottom: .8vw solid #df0000; border-top: 0; }
 @keyframes bob { 50% { transform: translateY(-.8vw); } }
 #msg { position: fixed; left: 10%; right: 10%; top: 38%; text-align: center; font-size: 3.6vw; text-shadow: 0 0 12px #000; pointer-events: none; }
-/* praise in the middle: tutorial steps done, last gift placed (duration set from tv.js) */
+/* praise in the middle: tutorial steps done (duration set from tv.js) */
 #congrats { position: fixed; left: 5%; right: 5%; top: 50%; transform: translateY(-50%); text-align: center; pointer-events: none;
   color: #ffd84a; font-size: 3vw; text-shadow: 0 0 1.5vw #000, 0 0 3vw rgba(255, 170, 40, .6); animation: congrats 3.5s ease-out both; }
 #congrats .big { font-size: 7vw; line-height: 1.1; font-weight: 800; color: #fff; }
@@ -74,10 +74,6 @@ body.tutorial #msg { top: 11%; font-size: 3vw; color: #ffd84a; } /* keep the mid
 #sub:empty { display: none; } /* a QR on its own stays centred too */
 #hud { position: fixed; top: 3%; left: 3%; display: flex; align-items: center; gap: 1.2vw; }
 #time { font-size: 3vw; min-width: 6vw; }
-#noise { width: 20vw; height: 1.4vw; border: 2px solid #fff; border-radius: 1vw; overflow: hidden; }
-#noiseFill { height: 100%; width: 0; background: #5c5; }
-#noise.MID #noiseFill { background: #eb3; }
-#noise.HIGH #noiseFill { background: #e33; }
 #cross { position: fixed; left: 50%; top: 50%; width: 6vw; height: 6vw; transform: translate(-50%, -50%);
   background: linear-gradient(#fff, #fff) center / 100% 3px no-repeat, linear-gradient(#fff, #fff) center / 3px 100% no-repeat; }
 /* aim cursor: a ring with a centre dot; .hot = something clickable in reach */
@@ -107,5 +103,3 @@ body.tutorial #msg { top: 11%; font-size: 3vw; color: #ffd84a; } /* keep the mid
 /* small QR right next to the bottom hint ("Scan the QR code …"), low enough to keep the video's title free */
 #qr { flex: none; padding: .6vw; background: #fff; border-radius: .6vw; }
 #qrCode svg { display: block; width: 10vw; height: 10vw; }
-body.warning::after { content: ''; position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 8vw #c00; animation: pulse .5s alternate infinite; }
-@keyframes pulse { to { box-shadow: inset 0 0 2vw #c00; } }

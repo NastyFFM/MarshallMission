@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Santa Mission – TV</title>
+  <title>Heist – TV</title>
   <link rel="stylesheet" href="tv.css">
   <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
@@ -12,35 +12,35 @@
 </head>
 <body>
   <!-- shown from the very first paint until tv.js has preloaded all videos and models -->
-  <div id="loader"><p class="title">🎅 Santa Mission</p><div class="bar"><i id="loaderBar"></i></div><p id="loaderPct">Loading …</p></div>
+  <div id="loader"><p class="title">Heist</p><div class="bar"><i id="loaderBar"></i></div><p id="loaderPct">Loading …</p></div>
   <canvas id="scene"></canvas>
   <div id="idle">
-    <video id="idleA" data-file="IdleLoop.mp4" playsinline preload="auto" hidden></video>
-    <video id="idleB" data-file="IdleLoop.mp4" playsinline preload="auto" hidden></video>
+    <video id="idleA" playsinline preload="auto" hidden></video>
+    <video id="idleB" playsinline preload="auto" hidden></video>
   </div>
-  <video id="introVid" data-file="GameIntro.mp4" playsinline preload="auto" hidden></video>
-  <video id="endVid" data-file="End.mp4" playsinline preload="auto" hidden></video>
+  <!-- files come from layout.videos (idle, intro, lose); actVid plays the zones' tvVideo / tvVideoOnOpen films -->
+  <video id="introVid" playsinline preload="auto" hidden></video>
+  <video id="actVid" playsinline preload="auto" hidden></video>
+  <video id="loseVid" playsinline preload="auto" hidden></video>
   <div id="black"></div>
   <div id="hud" hidden>
     <div id="time"></div>
-    <div id="noise"><div id="noiseFill"></div></div>
-    <div id="noiseLabel"></div>
   </div>
   <div id="cross" hidden></div>
-  <div id="reticle" hidden><span>CLICK!</span></div>
+  <div id="reticle" hidden><span>ACTION!</span></div>
   <!-- tutorial: a small animated copy of the phone controller showing what to do in each step -->
   <div id="tutPhone" hidden data-step="1">
     <span class="arrow left">⟵</span>
     <div class="phone"><div class="controls">
-      <span class="lamp">Light</span><span class="slider"><i></i></span><span class="click">CLICK</span>
+      <span class="lamp">Light</span><span class="slider"><i></i></span><span class="click">ACTION</span>
     </div></div>
     <span class="arrow right">⟶</span>
   </div>
-  <!-- tutorial step 3: a glowing spot lighting up its surroundings (even behind a sofa), the cursor finds it -->
+  <!-- tutorial step 3: a glowing spot lighting up its surroundings (even behind a sofa) -->
   <div id="tutGlow" hidden>
     <div class="room">
       <i class="halo"></i><i class="disc"></i><i class="sofa"></i>
-      <i class="cursor"><b>CLICK!</b></i>
+      <i class="cursor"><b>ACTION!</b></i>
     </div>
   </div>
   <div id="msg"></div>
