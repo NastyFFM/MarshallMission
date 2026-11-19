@@ -258,7 +258,7 @@ let viewing = null, avTimer = null, blobUrl = '', shareFile = null;
 function openViewer(e) {
   const isVid = e.kind === 'video', isVoucher = e.kind === 'voucher';
   viewing = { e, id: opened(e) && isVid ? e.id : null }; // id: a video of this round the TV waits for
-  img.hidden = isVid || isVoucher; vid.hidden = !isVid; $('viewerTools').hidden = isVid || isVoucher; $('viewerProg').hidden = !isVid; $('viewerCall').hidden = !isVid;
+  img.hidden = isVid || isVoucher; vid.hidden = !isVid; $('viewerTools').hidden = isVid || isVoucher; $('viewerProg').hidden = !isVid; $('viewerCall').hidden = !isVid; $('viewerBadge').hidden = !isVid;
   vid.muted = false; $('viewerMute').firstChild.textContent = '🔊';
   $('viewerCard').replaceChildren(...(isVoucher ? [voucherCard(e)] : []));
   $('viewerSub').textContent = isVid ? 'Video message' : isVoucher ? 'Your cut' : 'Photo';

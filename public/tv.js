@@ -487,8 +487,8 @@ function sync() {
   // game over and the phone is gone (display off, page closed): straight back to idle for the next player.
   // The server keeps the win, so that phone still gets its voucher when it comes back.
   if (g.phase === 'won' && wonSent && !phone) g = newGameRequested(g);
-  // available zones glow from the tutorial's last step on (it explains them), and while nothing is running
-  const glowOn = (g.phase === 'play' && !g.busy) || (g.phase === 'tutorial' && g.tut.step === 3);
+  // available zones glow as soon as the room shows (calibration, every tutorial step), and in play while nothing runs
+  const glowOn = (g.phase === 'play' && !g.busy) || g.phase === 'tutorial' || g.phase === 'calibrate';
   scene.setZoneGlow(Object.fromEntries(zones.map((z) => [z.id, glowOn && z.glow !== false && available(z, fired)])));
   const tutStep = g.phase === 'tutorial' ? g.tut.step : 0;
   if (tutStep > lastTutStep && TUT_CHEERS[tutStep]) cheerFor(...TUT_CHEERS[tutStep], 2000);
