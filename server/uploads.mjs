@@ -40,7 +40,7 @@ export function listFiles(assetsDir, uploadsDir) {
 export function resolveAsset(urlPath, assetsDir, uploadsDir) {
   let p;
   try { p = decodeURIComponent(String(urlPath).split('?')[0]); } catch { return null; }
-  if (p.includes('\0')) return null;
+  if (p.includes('\0') || p.split('/').some((seg) => seg.startsWith('.'))) return null; // also hides in-progress .tmp uploads
   for (const root of [uploadsDir, assetsDir]) {
     const base = path.resolve(root);
     const file = path.resolve(base, '.' + (p.startsWith('/') ? p : '/' + p));

@@ -1,7 +1,7 @@
 import http from 'node:http';
 import https from 'node:https';
 import fs from 'node:fs';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
@@ -61,6 +61,7 @@ const sendJson = (res, status, json, extra) => send(res, status, JSON.stringify(
 // content hash per asset, computed once per file version (assets are ~10 MB, so a sync read takes a few ms)
 const hashes = new Map();
 function contentHash(file, st) {
+  if (file.startsWith(UPLOADS + path.sep)) return undefined; // big uploads: size+mtime ETag, no synchronous full read
   const key = `${st.size}-${st.mtimeMs}`;
   if (hashes.get(file)?.key !== key) hashes.set(file, { key, hash: createHash('sha1').update(fs.readFileSync(file)).digest('base64url').slice(0, 16) });
   return hashes.get(file).hash;
@@ -92,13 +93,13 @@ function handleUpload(req, res, url) {
   }
   if (req.method !== 'PUT') return sendJson(res, 405, { error: 'method' });
   fs.mkdirSync(UPLOADS, { recursive: true });
-  const tmp = path.join(UPLOADS, `.${name}.${process.pid}.tmp`);
+  const tmp = path.join(UPLOADS, `.${name}.${randomBytes(6).toString('hex')}.tmp`);
   const out = fs.createWriteStream(tmp);
   let size = 0, over = false;
   const fail = (status, error) => { out.destroy(); fs.rm(tmp, { force: true }, () => {}); if (!res.writableEnded) sendJson(res, status, { error }, { Connection: 'close' }); };
   req.on('data', (c) => {
     size += c.length;
-    if (!over && size > MAX_UPLOAD) { over = true; req.unpipe(out); req.resume(); fail(413, 'too-large'); }
+    if (!over && size > MAX_UPLOAD) { over = true; req.unpipe(out); res.once('finish', () => req.destroy()); fail(413, 'too-large'); }
   });
   req.on('aborted', () => fail(400, 'aborted'));
   req.pipe(out);

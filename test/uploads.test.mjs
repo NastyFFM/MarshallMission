@@ -44,3 +44,10 @@ test('resolveAsset prefers uploads and refuses traversal', () => {
   assert.equal(resolveAsset('/%2e%2e/assets/a.mp4', a, u), null);
   assert.equal(resolveAsset('/missing.mp4', a, u), null);
 });
+
+test('resolveAsset hides dot segments (temp uploads)', () => {
+  const { a, u } = dirs();
+  assert.equal(resolveAsset('/.x.tmp', a, u), null);
+  assert.equal(resolveAsset('/GLB/.w.glb', a, u), null);
+  assert.equal(resolveAsset('/.hidden.mp4', a, u), null);
+});

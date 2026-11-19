@@ -69,3 +69,8 @@ test('save/load roundtrip', () => {
   assert.deepEqual(loadLayout(file), l);
   fs.rmSync(dir, { recursive: true });
 });
+
+test('duplicate ids in after are removed', () => {
+  const l = sanitizeLayout({ zones: [{ id: 'z1', after: ['z2', 'z2', 'z2'] }, { id: 'z2' }] });
+  assert.deepEqual(l.zones[0].after, ['z2']);
+});
