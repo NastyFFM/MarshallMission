@@ -53,6 +53,7 @@ const assetUrl = await preload(files, (f) => {
 for (const [v, f] of roles) if (f) { v.dataset.file = f; v.src = assetUrl(assetPath(f)); }
 const bgm = $('bgm');
 bgm.src = assetUrl(assetPath(BGM));
+bgm.dataset.file = BGM;
 bgm.volume = 0;
 useAssetUrls(assetUrl);
 $('loader').hidden = true;
@@ -530,13 +531,15 @@ function sync() {
 // A synced phone message is the other way round: the phone leads, so the TV stays quiet about it.
 let avKey = '', avSentAt = 0;
 function syncPhoneAudio(now) {
+  // the idle video is silent (the background music plays instead), so the phone gets the music there too
   const el = !phoneAudio() ? null : !introVid.hidden ? introVid : !actVid.hidden ? (actSynced ? null : actVid)
-    : !loseVid.hidden ? loseVid : idleLoop.current();
+    : !loseVid.hidden ? loseVid : bgm;
   const playing = !!el && !el.paused && !el.ended;
-  const file = playing ? el.dataset.file.replace(/\.\w+$/, '') : null;
-  const key = `${file}`;
+  const file = playing ? el.dataset.file : null; // with extension, so the phone fetches exactly this file
+  const vol = el === bgm ? Math.round(bgm.volume * 20) / 20 : 1; // music fades and ducks on the phone like on the TV
+  const key = `${file}|${vol}`;
   if (key === avKey && (!playing || now - avSentAt < 1000)) return;
-  if (send({ t: 'av', file, time: playing ? el.currentTime : 0 })) { avKey = key; avSentAt = now; }
+  if (send({ t: 'av', file, time: playing ? el.currentTime : 0, vol })) { avKey = key; avSentAt = now; }
 }
 
 // Idle loop crossfade; intro: picture fades to black in its last seconds (sound keeps playing), then black → 3D.

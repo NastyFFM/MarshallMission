@@ -323,15 +323,16 @@ const ring = new Audio(), voice = new Audio(), chime = new Audio(); // sources s
 const SOUNDS = [[ring, '/assets/PhoneRinging.m4a'], [chime, '/assets/PhoneRinging.m4a']]; // chime: new-message sound
 ring.loop = true;
 // phone audio mode: the TV reports which film runs and where ({ t: 'av', file, time }); the phone plays the film's
-// sound along: <file>.m4a if there is one (small, preloaded), else the soundtrack of the film itself (streamed)
+// sound along: <file>.m4a if there is one (small, preloaded), else the file itself (streamed); also the background music
 const film = new Audio();
 const FILMS = ['IdleLoop', 'GameIntro', 'End'];
 let filmUrl = (f) => `/assets/${f}.m4a`; // after preloading: the .m4a's blob URL, or the film
 let lastAv = null, soundOn = false; // soundOn: the player confirmed sound in phone audio mode (once per page load)
 function syncFilm(av) {
   lastAv = av;
-  const { file, time } = av;
+  const { file, time, vol = 1 } = av;
   if (!file) return film.pause();
+  film.volume = Math.max(0, Math.min(1, vol));
   const src = filmUrl(file);
   if (film.dataset.file !== file) { film.dataset.file = file; film.src = src; }
   // the message took a moment to arrive; jump only when clearly off, small drift is not audible
