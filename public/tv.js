@@ -535,13 +535,13 @@ function syncPhoneAudio(now) {
 }
 
 // Idle loop crossfade; intro: picture fades to black in its last seconds (sound keeps playing), then black → 3D.
-// Background music while the player is in the 3D room (calibration, tutorial, play): fades in and out, quieter while
+// Background music on the idle screen and while the player is in the 3D room: fades in and out, quieter while
 // Rico's message waits on the phone, off during zone films. Starts from the top for every new round.
 // ponytail: fixed levels; admin sliders if they need tuning on site
 const BGM_VOL = 0.5, BGM_DUCK = 0.12, BGM_FADE_S = 1.5;
 let bgmAt = 0;
 function backgroundMusic(now) {
-  const room = ['calibrate', 'tutorial', 'play'].includes(g.phase) && actVid.hidden && filmBlack === 0;
+  const room = ['idle', 'won', 'calibrate', 'tutorial', 'play'].includes(g.phase) && actVid.hidden && filmBlack === 0;
   const target = !room ? 0 : ricoNotice() ? BGM_DUCK : BGM_VOL;
   const step = Math.min(1, (now - (bgmAt || now)) / 1000 / BGM_FADE_S) * BGM_VOL;
   bgmAt = now;
@@ -553,6 +553,7 @@ function backgroundMusic(now) {
 function videos(now) {
   const s = settings; // live values, so the fades can be tuned from the admin page without a new game
   if (g.phase === 'idle' || g.phase === 'won') idleLoop.tick(s.idleCrossfadeSeconds);
+  idleA.volume = idleB.volume = 0; // the idle video stays silent, the background music plays instead
   let black = 0;
   if (g.phase === 'intro' && preIntroFrom) {
     const t = (now - preIntroFrom) / 1000;
