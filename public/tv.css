@@ -100,8 +100,8 @@ body.tutorial #msg { top: 11%; font-size: 3vw; color: #ffd84a; } /* keep the mid
 #fullscreen .exit, :fullscreen #fullscreen .enter { display: none; }
 :fullscreen #fullscreen .exit { display: block; }
 #status { position: fixed; top: 3%; right: 5vw; padding: .4em .8em; background: #a22; border-radius: .4em; }
-/* QR big in the middle of the idle video: 60 % of the screen height, plain black on white, nothing see-through */
-#qr { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); height: 60vh; aspect-ratio: 1; padding: 2vh; background: #fff; opacity: 1; }
+/* QR big in the middle of the idle video: 45 % of the screen height, plain black on white, nothing see-through */
+#qr { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); height: 45vh; aspect-ratio: 1; padding: 2vh; background: #fff; opacity: 1; }
 #qrCode, #qrCode svg { display: block; width: 100%; height: 100%; }
 
 /* ---- solo: the game on the phone itself, landscape. Stick bottom left, LIGHT + ACTION bottom right ---- */
