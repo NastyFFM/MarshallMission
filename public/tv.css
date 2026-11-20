@@ -101,9 +101,9 @@ body.tutorial #msg { top: 11%; font-size: 3vw; color: #ffd84a; } /* keep the mid
 :fullscreen #fullscreen .exit { display: block; }
 #status { position: fixed; top: 3%; right: 5vw; padding: .4em .8em; background: #a22; border-radius: .4em; }
 /* QR big in the middle of the idle video: 23 % of the screen height, plain black on white, nothing see-through */
-#qr { position: fixed; left: 50%; top: 51.556%; /* just below the middle, tuned on the TV */ transform: translate(-50%, -50%); height: 23vh; aspect-ratio: 1; padding: 2vh; background: #8fd8ff; opacity: 1;
-  box-shadow: 0 0 2vh #8fd8ffaa, 0 0 5vh #4fb8ff66; } /* sky blue with a soft glow, black modules stay scannable */
-#qrCode svg rect { fill: #8fd8ff; } /* the QR's own white background */
+#qr { position: fixed; left: 50%; top: 51.556%; /* just below the middle, tuned on the TV */ transform: translate(-50%, -50%); height: 23vh; aspect-ratio: 1; padding: 2vh; background: linear-gradient(160deg, #f2fbff, #c4ecff 55%, #a6e1ff); opacity: 1;
+  box-shadow: 0 0 2vh #bfeaffcc, 0 0 5vh #7fd0ff77; } /* bright sky-blue gradient with a soft glow, black modules stay scannable */
+#qrCode svg rect { fill: transparent; } /* the QR's own white background: let the gradient show */
 #qrCode, #qrCode svg { display: block; width: 100%; height: 100%; }
 
 /* ---- solo: the game on the phone itself, landscape. Stick bottom left, LIGHT + ACTION bottom right ---- */
