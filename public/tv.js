@@ -596,7 +596,7 @@ function overlays(now) {
   const actionable = phase === 'play' && !g.busy && !!actionableZone(zones, nowIn, fired);
   const playSub = phase !== 'play' ? '' : !g.busy ? currentHint() || 'Find the glowing spot.' : actVid.hidden ? waitText || activeHint() : '';
   const [msg, sub] = {
-    idle: ['', SOLO ? (phone ? '' : 'Connecting …') : !phone ? 'Scan the QR code with your phone.' // the idle video carries the pitch
+    idle: ['', SOLO ? (phone ? '' : 'Connecting …') : !phone ? '' // the idle video carries the pitch and the "scan" call
       : ownPhones() ? 'Scan the QR code – or press START on your phone.' : 'Press START on the phone.'],
     intro: preIntroFrom && now - preIntroFrom >= PRE_FADE * 1000 ? ['Get ready.', 'Rico is counting on you.'] : ['', ''],
     calibrate: ['', 'Point your phone at the cross and switch on the flashlight'],
