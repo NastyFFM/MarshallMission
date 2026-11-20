@@ -18,7 +18,7 @@
   ],
   "videos": {
     "idle": "Videos/00_intro2.mp4",
-    "intro": "Videos/01_Intro.mp4",
+    "intro": "Videos/01_PreIntro_Intro.mp4",
     "lose": "lose.mp4"
   },
   "spawn": {
