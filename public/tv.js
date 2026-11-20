@@ -1,4 +1,4 @@
-import { newGame, start, introDone, calibrated, toggleLight, newGameRequested, step, setBusy, win } from './game.js';
+import { newGame, start, introDone, calibrated, toggleLight, newGameRequested, step, setBusy, win, tutorialDone } from './game.js';
 import { inside, available, nextTrigger, actionableZone, hintZone } from './zones.js';
 import { runSequence } from './sequence.js';
 import { aimToScreen, turnRate } from './aim.js';
@@ -472,9 +472,14 @@ function frame(now) {
 }
 
 function zoneTriggers() {
-  if (g.phase !== 'play' || g.busy) return;
+  if (!(g.phase === 'play' || g.phase === 'tutorial') || g.busy) return;
   const p = scene.playerPos();
   nowIn = new Set(zones.filter((z) => inside(z, p.x, p.z)).map((z) => z.id));
+  // the spots glow during the tutorial already: ACTION on one ends the tutorial and fires it with that same press
+  if (g.phase === 'tutorial') {
+    if (!(actionPressed && actionableZone(zones, nowIn, fired))) { prevIn = nowIn; return; }
+    g = tutorialDone(g);
+  }
   const z = nextTrigger(zones, prevIn, nowIn, fired, actionPressed);
   prevIn = nowIn;
   if (z) runZone(z);
@@ -514,7 +519,7 @@ function sync() {
   const tutStep = g.phase === 'tutorial' ? g.tut.step : 0;
   if (tutStep > lastTutStep && TUT_CHEERS[tutStep]) cheerFor(...TUT_CHEERS[tutStep], 2000);
   lastTutStep = tutStep;
-  const actionable = g.phase === 'play' && !g.busy && !!actionableZone(zones, nowIn, fired);
+  const actionable = (g.phase === 'play' || g.phase === 'tutorial') && !g.busy && !!actionableZone(zones, nowIn, fired);
   const hint = currentHint();
   const key = JSON.stringify([g.phase, g.light, hint, actionable, g.busy, phoneAudio()]);
   if (key !== sentState && send({ t: 'state', phase: g.phase, light: g.light, hint, actionable, busy: g.busy, phoneAudio: phoneAudio() })) sentState = key;
@@ -593,7 +598,7 @@ const show = (id, on) => { const el = $(id); if (el.hidden === on) el.hidden = !
 
 function overlays(now) {
   const phase = g?.phase ?? 'idle';
-  const actionable = phase === 'play' && !g.busy && !!actionableZone(zones, nowIn, fired);
+  const actionable = (phase === 'play' || phase === 'tutorial') && !g.busy && !!actionableZone(zones, nowIn, fired);
   const playSub = phase !== 'play' ? '' : !g.busy ? currentHint() || 'Find the glowing spot.' : actVid.hidden ? waitText || activeHint() : '';
   const [msg, sub] = {
     idle: ['', SOLO ? (phone ? '' : 'Connecting …') : !phone ? '' // the idle video carries the pitch and the "scan" call

@@ -21,7 +21,7 @@ export const DEFAULTS = {
   ricoAvatar: 'rico.jpg',
   ambientLight: 0.03,
   lampIntensity: 40,
-  lampAngleDeg: 19,
+  lampAngleDeg: 38,
   idleCrossfadeSeconds: 2,
   introVideoFadeSeconds: 1,
   introSceneFadeSeconds: 1,

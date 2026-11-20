@@ -13,7 +13,7 @@
   "voucherCode": "XMAS-DEMO",
   "ambientLight": 0.1,
   "lampIntensity": 40,
-  "lampAngleDeg": 19,
+  "lampAngleDeg": 38,
   "idleCrossfadeSeconds": 2,
   "introVideoFadeSeconds": 1,
   "introSceneFadeSeconds": 1,
