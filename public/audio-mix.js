@@ -1,0 +1,78 @@
+// Shared Web Audio engine: per speaker an own-track and a home-track source, each with its own gain.
+// Every method is a silent no-op if the context or a buffer is missing.
+export function createMix({ speakers, homeTrack, urlFor, volume = 1 }) {
+  const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+  let ctx = null;
+  try { ctx = AC ? new AC() : null; } catch { ctx = null; }
+  const noop = () => {};
+  if (!ctx) return { ready: Promise.resolve(), start: noop, stop: noop, setGains: noop, setLevel: noop, unlock: noop, playOnce: noop };
+
+  const master = ctx.createGain();
+  master.gain.value = volume;
+  const comp = ctx.createDynamicsCompressor();
+  master.connect(comp);
+  comp.connect(ctx.destination);
+
+  const cache = new Map(); // path -> Promise<AudioBuffer | null>
+  const load = (path) => {
+    if (!path) return Promise.resolve(null);
+    if (!cache.has(path)) {
+      cache.set(path, fetch(urlFor(path))
+        .then((r) => r.arrayBuffer())
+        .then((b) => ctx.decodeAudioData(b))
+        .catch(() => null));
+    }
+    return cache.get(path);
+  };
+
+  const gains = {}; // id -> [ownGain, homeGain]
+  for (const s of speakers) {
+    gains[s.id] = [ctx.createGain(), ctx.createGain()];
+    for (const g of gains[s.id]) { g.gain.value = 0; g.connect(master); }
+  }
+  let bufs = null; // { [id]: [ownBuf, homeBuf] }
+  let sources = [];
+  const ready = Promise.all([load(homeTrack), ...speakers.map((s) => load(s.track))]).then(([home, ...own]) => {
+    bufs = {};
+    speakers.forEach((s, i) => { bufs[s.id] = [own[i], home]; });
+  });
+
+  function stop() {
+    for (const src of sources) { try { src.stop(); } catch { /* not started */ } src.disconnect(); }
+    sources = [];
+  }
+  function start() {
+    if (!bufs) return; // decodes not settled yet
+    stop();
+    const t0 = ctx.currentTime + 0.1; // shared start time keeps all tracks in phase
+    for (const s of speakers) {
+      bufs[s.id].forEach((buf, i) => {
+        if (!buf) return;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.connect(gains[s.id][i]);
+        src.start(t0);
+        sources.push(src);
+      });
+    }
+  }
+  function setGains(next, rampS = 0.15) {
+    for (const id in next) {
+      (gains[id] || []).forEach((g, i) => g.gain.setTargetAtTime(next[id][i], ctx.currentTime, rampS / 3));
+    }
+  }
+  function setLevel(level, rampS = 1) {
+    master.gain.setTargetAtTime(volume * level, ctx.currentTime, rampS / 3);
+  }
+  function unlock() { if (ctx.state !== 'running') ctx.resume().catch(noop); }
+  async function playOnce(path) {
+    const buf = await load(path);
+    if (!buf) return;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(master);
+    src.start();
+  }
+  return { ready, start, stop, setGains, setLevel, unlock, playOnce };
+}
