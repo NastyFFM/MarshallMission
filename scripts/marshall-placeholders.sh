@@ -49,11 +49,9 @@ film 03_party_end 1920x1080 12 120 "PARTY OF THE CENTURY"
 python3 - <<'PY'
 from PIL import Image, ImageDraw, ImageFont
 F = '/System/Library/Fonts/Helvetica.ttc'
-OR = '#F26A1B'
+OR = '#FF7300'
 v = Image.new('RGB', (1080, 1350), 'black'); d = ImageDraw.Draw(v)
 d.rectangle([30, 30, 1049, 1319], outline=OR, width=14)
-d.text((540, 600), 'YOUR VOUCHER', font=ImageFont.truetype(F, 100, index=1), fill='#F3E9D2', anchor='mm')
-d.text((540, 750), 'MARSHALL LEGENDS', font=ImageFont.truetype(F, 60), fill=OR, anchor='mm')
 v.save('assets/marshall_voucher.png')
 a = Image.new('RGB', (512, 512), OR)
 ImageDraw.Draw(a).text((256, 256), 'L', font=ImageFont.truetype(F, 360, index=1), fill='black', anchor='mm')
