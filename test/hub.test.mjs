@@ -223,3 +223,12 @@ test('TV msg/call/callEnd go to the phone', () => {
     assert.deepEqual(phone.msgs.at(-1), m);
   }
 });
+
+test('tv mix and playlist reach the phone', () => {
+  const { phone, tvH } = pair();
+  const mix = { t: 'mix', speakers: [{ id: 's1', v: 0.5 }] };
+  const pl = { t: 'playlist', title: 'P', cover: 'c.jpg', tracks: [{ title: 'a', artist: 'b' }] };
+  tvH.message(JSON.stringify(mix));
+  tvH.message(JSON.stringify(pl));
+  assert.deepEqual(phone.msgs.slice(-2), [mix, pl]);
+});

@@ -9,6 +9,7 @@ export const DEFAULT_LAYOUT = {
   spawn: { pos: [0, 1.5, 1.9], yaw: 0 },
   bounds: { min: [-3.7, -2.7], max: [3.7, 2.7] },
   zones: [],
+  speakers: [],
 };
 
 const num = (v, def, min = -100, max = 100) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def);
@@ -20,7 +21,7 @@ export const cleanFile = (v) => (typeof v === 'string' && /^[A-Za-z0-9._-][A-Za-
 
 const TRIGGERS = ['enter', 'leave', 'action'];
 
-function action(a) {
+function action(a, speakerIds = []) {
   const t = a?.type;
   if (t === 'tvVideo' || t === 'call') return { type: t, file: cleanFile(a.file) };
   if (t === 'wait') return { type: t, seconds: num(a.seconds, 1, 0, 120) };
@@ -32,6 +33,11 @@ function action(a) {
   if (t === 'hint') return { type: t, text: str(a.text, 200), seconds: num(a.seconds, 5, 0, 60) };
   if (t === 'done') return { type: t, title: str(a.title, 60), text: str(a.text, 120), seconds: num(a.seconds, 3, 1, 20) };
   if (t === 'win') return { type: t };
+  if (t === 'sync') return speakerIds.includes(a.speaker) ? { type: t, speaker: a.speaker } : null;
+  if (t === 'playlist') {
+    const tracks = (Array.isArray(a.tracks) ? a.tracks : []).filter((x) => x && typeof x === 'object').slice(0, 8).map((x) => ({ title: str(x.title, 60), artist: str(x.artist, 60) }));
+    return { type: t, title: str(a.title, 60), cover: cleanFile(a.cover), tracks };
+  }
   return null;
 }
 
@@ -53,6 +59,16 @@ export function sanitizeLayout(input) {
   const mids = uniqueIds(mi, 'm');
   const models = mi.map((m, i) => ({ id: mids[i], file: m.file, pos: vec(m.pos, [0, 0, 0]), rotY: num(m.rotY, 0, -360, 360), scale: vec(m.scale, [1, 1, 1], 0.01, 100) }));
 
+  const si = (Array.isArray(src.speakers) ? src.speakers : []).filter((x) => x && typeof x === 'object').slice(0, 8);
+  const sids = uniqueIds(si, 's');
+  let homeAt = si.findIndex((x) => x.home === true);
+  if (homeAt < 0) homeAt = 0;
+  const speakers = si.map((x, i) => ({
+    id: sids[i], name: str(x.name, 60), pos: vec(x.pos, [0, 0, 0]),
+    color: typeof x.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(x.color) ? x.color.toLowerCase() : '#ff7300',
+    track: cleanFile(x.track), radius: num(x.radius, 6, 1, 30), bpm: num(x.bpm, 100, 40, 200), home: i === homeAt,
+  }));
+
   const zi = (Array.isArray(src.zones) ? src.zones : []).filter((z) => z && typeof z === 'object').slice(0, 50);
   const zids = uniqueIds(zi, 'z');
   const zones = zi.map((z, i) => ({
@@ -60,7 +76,7 @@ export function sanitizeLayout(input) {
     trigger: TRIGGERS.includes(z.trigger) ? z.trigger : 'enter', hint: str(z.hint, 120),
     after: [...new Set(Array.isArray(z.after) ? z.after : [])].filter((a) => a !== zids[i] && zids.includes(a)),
     once: typeof z.once === 'boolean' ? z.once : true, glow: typeof z.glow === 'boolean' ? z.glow : true,
-    actions: (Array.isArray(z.actions) ? z.actions : []).slice(0, 20).map(action).filter(Boolean),
+    actions: (Array.isArray(z.actions) ? z.actions : []).slice(0, 20).map((a) => action(a, sids)).filter(Boolean),
   }));
 
   const v = src.videos && typeof src.videos === 'object' ? src.videos : {};
@@ -70,7 +86,7 @@ export function sanitizeLayout(input) {
     models, videos,
     spawn: { pos: vec(src.spawn?.pos, d.spawn.pos), yaw: num(src.spawn?.yaw, d.spawn.yaw, -360, 360) },
     bounds: { min: [Math.min(lo[0], hi[0]), Math.min(lo[1], hi[1])], max: [Math.max(lo[0], hi[0]), Math.max(lo[1], hi[1])] },
-    zones,
+    zones, speakers,
   };
 }
 

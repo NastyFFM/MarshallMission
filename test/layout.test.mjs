@@ -88,3 +88,33 @@ test('done action: text and seconds clamped', () => {
   const z = sanitizeLayout({ zones: [{ id: 'z', actions: [{ type: 'done', text: 'Phone found', seconds: 99 }, { type: 'done' }] }] }).zones[0];
   assert.deepEqual(z.actions, [{ type: 'done', title: '', text: 'Phone found', seconds: 20 }, { type: 'done', title: '', text: '', seconds: 3 }]);
 });
+
+test('speakers are cleaned: bad colour → #ff7300, radius clamped to 30, ids unique, max 8', () => {
+  const l = sanitizeLayout({ speakers: [{ id: 'a', color: 'red', radius: 99 }, { id: 'a', bpm: 5 }, ...Array(9).fill({})] });
+  assert.equal(l.speakers.length, 8);
+  assert.equal(l.speakers[0].color, '#ff7300');
+  assert.equal(l.speakers[0].radius, 30);
+  assert.equal(l.speakers[1].bpm, 40);
+  assert.equal(new Set(l.speakers.map((s) => s.id)).size, 8);
+  assert.ok(l.speakers.every((s) => /^s?[a-z0-9]/.test(s.id)));
+});
+
+test('exactly one home: none → first speaker, two → first of them', () => {
+  const homes = (sp) => sanitizeLayout({ speakers: sp }).speakers.map((s) => s.home);
+  assert.deepEqual(homes([{}, {}]), [true, false]);
+  assert.deepEqual(homes([{}, { home: true }, { home: true }]), [false, true, false]);
+});
+
+test('sync action keeps only an existing speaker id, else the action is dropped', () => {
+  const l = sanitizeLayout({ speakers: [{ id: 's1' }], zones: [{ actions: [{ type: 'sync', speaker: 's1' }, { type: 'sync', speaker: 'nope' }] }] });
+  assert.deepEqual(l.zones[0].actions, [{ type: 'sync', speaker: 's1' }]);
+});
+
+test('playlist action keeps title/cover/tracks, cuts tracks to 8', () => {
+  const tracks = Array.from({ length: 10 }, (_, i) => ({ title: 't' + i, artist: 'a'.repeat(80) }));
+  const [a] = sanitizeLayout({ zones: [{ actions: [{ type: 'playlist', title: 'P', cover: 'c.jpg', tracks }] }] }).zones[0].actions;
+  assert.equal(a.title, 'P');
+  assert.equal(a.cover, 'c.jpg');
+  assert.equal(a.tracks.length, 8);
+  assert.equal(a.tracks[0].artist.length, 60);
+});

@@ -3,7 +3,7 @@ import { publicSettings } from './settings.mjs';
 
 const MAX_BYTES = 2048;
 const PHONE_TYPES = new Set(['input', 'btn', 'opened', 'ended', 'av']);
-const TV_TYPES = new Set(['state', 'av', 'msg', 'call', 'callEnd']);
+const TV_TYPES = new Set(['state', 'av', 'msg', 'call', 'callEnd', 'playlist', 'mix']);
 const noop = { message() {}, leave() {} };
 
 export function createHub({ getSettings, newId = () => randomBytes(6).toString('base64url') }) {
