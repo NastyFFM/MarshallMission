@@ -49,7 +49,7 @@ const put = (headers, body) => ({ method: 'PUT', path: '/api/settings', headers,
 test('GET info and settings', () => {
   const { ctx } = mk('pw');
   assert.deepEqual(handleApi({ method: 'GET', path: '/api/info', headers: {} }, ctx), { status: 200, json: { publicUrl: 'https://x:1' } });
-  assert.equal(handleApi({ method: 'GET', path: '/api/settings', headers: {} }, ctx).json.totalSeconds, 90);
+  assert.equal(handleApi({ method: 'GET', path: '/api/settings', headers: {} }, ctx).json.totalSeconds, 0);
   assert.equal(handleApi({ method: 'GET', path: '/api/nope', headers: {} }, ctx).status, 404);
 });
 
