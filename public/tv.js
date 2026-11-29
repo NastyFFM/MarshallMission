@@ -85,6 +85,7 @@ let loseEnded = false, loseFrom = 0;
 loseVid.addEventListener('ended', () => { loseEnded = true; });
 loseVid.addEventListener('error', () => { loseEnded = true; });
 const ownPhones = () => settings?.deviceMode !== 'provided';
+const chatName = () => settings?.chatName || 'Legends on Tour'; // who messages / calls the player
 
 // ---- zones and their action sequences ----
 let fired = {}, prevIn = new Set(), nowIn = new Set(), actionPressed = false;
@@ -193,7 +194,7 @@ const handlers = {
   },
   async call(a, signal) {
     if (!phone || !send({ t: 'call', file: a.file })) throw new Error('no phone');
-    waitText = '📱 Rico is calling – answer your phone!';
+    waitText = `📱 ${chatName()} is calling – answer your phone!`;
     try { await when('btn', (m) => m.name === 'hangUp', signal); }
     finally { send({ t: 'callEnd' }); } // hung up, aborted or skipped: the phone always closes the call screen
   },
@@ -203,7 +204,7 @@ const handlers = {
     if (!phone || !send({ t: 'msg', id, kind: a.kind, file: a.file, text: a.text, sync })) throw new Error('no phone');
     lastMsgId = id;
     // no TV film for this message: the game dims and points at the phone (see videos() / overlays())
-    waitText = a.kind === 'video' ? '📱 New video message from Rico' : a.kind === 'image' ? '📱 Rico sent you a picture' : '📱 New message from Rico';
+    waitText = a.kind === 'video' ? `📱 New video message from ${chatName()}` : a.kind === 'image' ? `📱 ${chatName()} sent you a picture` : `📱 New message from ${chatName()}`;
     const mine = (m) => m.id === id;
     // only the wait for `opened` times out (unread → skip); a film after it may run as long as it is
     const openCtrl = new AbortController(), stopOpen = () => openCtrl.abort();
@@ -584,16 +585,22 @@ function syncPhoneAudio(now) {
 // phone mixes the same way from `mix` (sent on change and once a second; once more with level 0 on leaving).
 // ponytail: fixed duck level; an admin slider if it needs tuning on site
 const ROOM = new Set(['calibrate', 'tutorial', 'play']), MIX_DUCK = 0.25;
+const DUCK_STEPS = new Set(['tvVideo', 'phoneMessage', 'call', 'playlist']); // not sync, done, wait, hint
 const round20 = (v) => Math.round(v * 20) / 20;
-let mixKey = '', mixSentAt = 0;
+let mixKey = '', mixSentAt = 0, engineKey = '';
 function speakerMix(now) {
   const room = ROOM.has(g.phase);
   const gains = room ? speakerGains(speakers, scene.playerPos(), synced) : null;
-  const level = !room || !actVid.hidden || filmBlack > 0 ? 0 : g.busy && stepType !== 'sync' ? MIX_DUCK : 1; // SYNC itself isn't ducked
-  if (gains) mix.setGains(gains, now < syncFadeUntil ? SYNC_FADE_MS / 1000 : 0.15);
-  mix.setLevel(tvSilent() ? 0 : level * (settings?.mixVolume ?? 1));
-  if (!phoneAudio()) return;
+  const level = !room || !actVid.hidden || filmBlack > 0 ? 0 : g.busy && DUCK_STEPS.has(stepType) ? MIX_DUCK : 1;
   const key = JSON.stringify([gains && Object.values(gains).map((v) => v.map(round20)), level]);
+  // the engine only hears about changes (its ramps smooth the 0.05 steps)
+  const tvLevel = tvSilent() ? 0 : level * (settings?.mixVolume ?? 1);
+  if (`${key}|${tvLevel}` !== engineKey) {
+    engineKey = `${key}|${tvLevel}`;
+    if (gains) mix.setGains(gains, now < syncFadeUntil ? SYNC_FADE_MS / 1000 : 0.15);
+    mix.setLevel(tvLevel);
+  }
+  if (!phoneAudio()) return;
   if (key === mixKey && (!room || now - mixSentAt < 1000)) return;
   if (send({ t: 'mix', gains: gains ?? {}, level })) { mixKey = key; mixSentAt = now; }
 }
@@ -662,7 +669,7 @@ function overlays(now) {
   const playSub = phase !== 'play' ? '' : !g.busy ? currentHint() || 'Find the glowing spot.' : actVid.hidden ? waitText || activeHint() : '';
   const [msg, sub] = {
     idle: ['', SOLO && !phone ? 'Connecting …' : ''], // the idle video carries the pitch and the "scan" call, nothing under the QR
-    intro: preIntroFrom && now - preIntroFrom >= PRE_FADE * 1000 ? ['Get ready.', 'Rico is counting on you.'] : ['', ''],
+    intro: preIntroFrom && now - preIntroFrom >= PRE_FADE * 1000 ? ['Get ready.', 'The legends are counting on you.'] : ['', ''],
     calibrate: ['', 'Point your phone at the cross and switch on the flashlight'],
     tutorial: (SOLO ? [
       ['1/3 · Look around', 'Push the stick left or right to turn.'],
