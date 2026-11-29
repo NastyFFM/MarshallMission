@@ -59,7 +59,7 @@ In den Skripten steht die Railway-URL (`URL=`); bei einer anderen Adresse anpass
 
 Eigener Service nur für dieses Projekt (liegt bereits an, deployt `main`). **Kein Push, bevor der Handy-/TV-Test auf den Geräten durch ist.**
 
-- Start: `npm start`. `PORT` kommt von Railway, `HTTPS` nicht setzen. Das Ziel-Port der Domain muss dem `PORT` entsprechen, den Railway setzt (den Port, den das Deploy-Log beim Start nennt; bei Railway meist 8080).
+- Start: `npm start`. `PORT` kommt von Railway, `HTTPS` nicht setzen. Der Ziel-Port der Domain muss dem `PORT` entsprechen, den Railway setzt (den Port, den das Deploy-Log beim Start nennt; bei Railway meist 8080).
 - Variablen: `ADMIN_PASSWORD` setzen. `PUBLIC_URL` ist optional: ohne sie nimmt der QR-Code die Adresse, unter der die TV-Seite geöffnet wurde.
 - `data/` (Einstellungen, Layout, Geschenk-Links, Push-Abos, Uploads) ist nicht im Git. Ein neuer Server startet mit den Kopien aus `seed/`. Ohne Volume gehen Änderungen und alle Geschenk-Links bei jedem Redeploy verloren → Volume auf `/app/data` mounten.
 - Push: `VAPID_PUBLIC_KEY` und `VAPID_PRIVATE_KEY` setzen (einmal erzeugen: `npx web-push generate-vapid-keys`), optional `VAPID_SUBJECT`. Ohne sie entstehen bei jedem Deploy neue Schlüssel und alle bisherigen Push-Abos sind tot.
