@@ -14,3 +14,7 @@ export const actionableZone = (zones, nowIn, fired) =>
   zones.find((z) => z.trigger === 'action' && nowIn.has(z.id) && available(z, fired)) || null;
 export const hintZone = (zones, nowIn, fired) =>
   zones.find((z) => nowIn.has(z.id) && z.hint && available(z, fired)) || null;
+// The zones the player is in that can fire right now. Kept as "previous" instead of the raw nowIn, so an `enter`
+// zone also fires when it unlocks while the player already stands in it (e.g. one zone over the whole suite).
+export const activeIn = (zones, nowIn, fired) =>
+  new Set(zones.filter((z) => nowIn.has(z.id) && available(z, fired)).map((z) => z.id));

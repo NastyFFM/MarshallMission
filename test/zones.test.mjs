@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inside, available, nextTrigger, actionableZone, hintZone } from '../public/zones.js';
+import { inside, available, nextTrigger, actionableZone, hintZone, activeIn } from '../public/zones.js';
 
 const Z = (id, o = {}) => ({ id, pos: [0, 0, 0], size: [2, 1, 2], trigger: 'enter', hint: '', after: [], once: true, ...o });
 const S = (...a) => new Set(a);
@@ -38,4 +38,17 @@ test('actionableZone and hintZone', () => {
   assert.equal(actionableZone(zs, S('h'), {}), null);
   assert.equal(hintZone(zs, S('h', 'a'), {}).id, 'h');
   assert.equal(hintZone(zs, S('h'), { h: true }), null);
+});
+test('enter fires when a zone becomes available while the player is already inside it', () => {
+  // "Alle" covers the whole suite and waits for the four rooms: the player never steps in, it unlocks around them
+  const zs = [Z('room', { trigger: 'action' }), Z('all', { after: ['room'] })];
+  let fired = {};
+  const now = S('room', 'all');
+  let prev = activeIn(zs, now, fired);
+  assert.equal(nextTrigger(zs, prev, now, fired, false), null); // locked
+  fired = { room: true };
+  assert.equal(nextTrigger(zs, prev, now, fired, false).id, 'all'); // unlocked while inside
+  fired = { room: true, all: true };
+  prev = activeIn(zs, now, fired);
+  assert.equal(nextTrigger(zs, prev, now, fired, false), null); // once
 });

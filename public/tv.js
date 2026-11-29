@@ -1,5 +1,5 @@
 import { newGame, start, introDone, calibrated, toggleLight, newGameRequested, step, setBusy, win, tutorialDone } from './game.js';
-import { inside, available, nextTrigger, actionableZone, hintZone } from './zones.js';
+import { inside, available, nextTrigger, actionableZone, hintZone, activeIn } from './zones.js';
 import { runSequence } from './sequence.js';
 import { aimToScreen, turnRate } from './aim.js';
 import { createScene } from './scene.js';
@@ -520,11 +520,11 @@ function zoneTriggers() {
   nowIn = new Set(zones.filter((z) => inside(z, p.x, p.z)).map((z) => z.id));
   // the spots glow during the tutorial already: ACTION on one ends the tutorial and fires it with that same press
   if (g.phase === 'tutorial') {
-    if (!(actionPressed && actionableZone(zones, nowIn, fired))) { prevIn = nowIn; return; }
+    if (!(actionPressed && actionableZone(zones, nowIn, fired))) { prevIn = activeIn(zones, nowIn, fired); return; }
     g = tutorialDone(g);
   }
   const z = nextTrigger(zones, prevIn, nowIn, fired, actionPressed);
-  prevIn = nowIn;
+  prevIn = activeIn(zones, nowIn, fired);
   if (z) runZone(z);
 }
 const activeHint = () => (performance.now() < hintUntil ? hintText : '');
