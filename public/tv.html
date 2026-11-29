@@ -29,12 +29,12 @@
     <div id="rooms" hidden></div>
   </div>
   <div id="cross" hidden></div>
-  <div id="reticle" hidden><span>ACTION!</span></div>
+  <div id="reticle" hidden><span class="actionLabel">SYNC</span></div>
   <!-- tutorial: a small animated copy of the phone controller showing what to do in each step -->
   <div id="tutPhone" hidden data-step="1">
     <span class="arrow left">⟵</span>
     <div class="phone"><div class="controls">
-      <span class="lamp">Light</span><span class="slider"><i></i></span><span class="click">ACTION</span>
+      <span class="lamp">Light</span><span class="slider"><i></i></span><span class="click actionLabel">SYNC</span>
     </div></div>
     <span class="arrow right">⟶</span>
   </div>
@@ -42,7 +42,7 @@
   <div id="tutGlow" hidden>
     <div class="room">
       <i class="halo"></i><i class="disc"></i><i class="sofa"></i>
-      <i class="cursor"><b>ACTION!</b></i>
+      <i class="cursor"><b class="actionLabel">SYNC</b></i>
     </div>
   </div>
   <div id="msg"></div>
@@ -53,7 +53,7 @@
   <!-- solo (the game on the phone itself, landscape): stick left, LIGHT + ACTION right; the phone page runs embedded for the legends' chat -->
   <div id="solo" hidden>
     <div id="stick"><i id="stickKnob"></i></div>
-    <div id="soloBtns"><button id="soloLight" type="button">LIGHT</button><button id="soloAction" type="button">ACTION</button></div>
+    <div id="soloBtns"><button id="soloLight" type="button">LIGHT</button><button id="soloAction" type="button" class="actionLabel">SYNC</button></div>
   </div>
   <button id="soloStart" type="button" hidden>START</button>
   <button id="soloChat" type="button" aria-label="Messages" hidden>💬</button>

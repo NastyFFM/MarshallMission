@@ -3,9 +3,11 @@
 export function createMix({ speakers, homeTrack, urlFor, volume = 1 }) {
   const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
   let ctx = null;
+  // iOS: 'playback' keeps Web Audio audible with the silent switch on (Safari 16.4+; elsewhere skipped)
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* not supported */ }
   try { ctx = AC ? new AC() : null; } catch { ctx = null; }
   const noop = () => {};
-  if (!ctx) return { ready: Promise.resolve(), start: noop, stop: noop, setGains: noop, setLevel: noop, unlock: noop, playOnce: noop };
+  if (!ctx) return { ready: Promise.resolve(), start: noop, stop: noop, setGains: noop, setLevel: noop, setVolume: noop, unlock: noop, playOnce: noop };
 
   const master = ctx.createGain();
   master.gain.value = volume;
@@ -73,8 +75,15 @@ export function createMix({ speakers, homeTrack, urlFor, volume = 1 }) {
       gains[id].forEach((g, i) => { if (Number.isFinite(v[i])) g.gain.setTargetAtTime(v[i], ctx.currentTime, rampS / 3); });
     }
   }
+  let lastLevel = 1;
   function setLevel(level, rampS = 1) {
+    lastLevel = level;
     master.gain.setTargetAtTime(volume * level, ctx.currentTime, rampS / 3);
+  }
+  function setVolume(v) {
+    if (!Number.isFinite(v) || v === volume) return;
+    volume = v;
+    setLevel(lastLevel);
   }
   function unlock() { if (ctx.state !== 'running') ctx.resume().catch(noop); }
   async function playOnce(path) {
@@ -85,5 +94,5 @@ export function createMix({ speakers, homeTrack, urlFor, volume = 1 }) {
     src.connect(master);
     src.start();
   }
-  return { ready, start, stop, setGains, setLevel, unlock, playOnce };
+  return { ready, start, stop, setGains, setLevel, setVolume, unlock, playOnce };
 }

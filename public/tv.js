@@ -334,10 +334,15 @@ $('mute').addEventListener('click', (e) => {
   applyMute();
 });
 applyMute();
+// the action button's name (SYNC by default), as on the phone
+function applyActionLabel() {
+  const label = settings?.actionLabel || 'SYNC';
+  for (const el of document.querySelectorAll('.actionLabel')) el.textContent = label;
+}
 // the bubble goes fullscreen (never back out); the click itself also unlocks the sound (see video.js)
 $('fsHint').addEventListener('click', (e) => { if (!isFullscreen()) toggleFullscreen(e); else e.currentTarget.blur(); });
-// the same gestures unlock the speaker mix (the fsHint click is a pointerdown too); a kiosk browser needs none
-for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => mix.unlock());
+// the same gestures unlock the speaker mix (iOS Safari only counts click/touchend, as in video.js); a kiosk browser needs none
+for (const ev of ['click', 'touchend', 'keydown']) addEventListener(ev, () => mix.unlock());
 
 fetch('/api/info').then((r) => r.json()).then((i) => { publicUrl = i.publicUrl || publicUrl; drawQr(); }).catch(() => {});
 
@@ -424,6 +429,7 @@ function handle(m) {
     case 'settings':
       settings = m.settings;
       applyMute();
+      applyActionLabel();
       if (!g) { g = newGame(settings); scene = createScene($('scene'), settings, layout); }
       else scene.setLighting(settings); // light applies live for tuning; the rest from the next game
       break;
@@ -592,9 +598,10 @@ function speakerMix(now) {
   const room = ROOM.has(g.phase);
   const gains = room ? speakerGains(speakers, scene.playerPos(), synced) : null;
   const level = !room || !actVid.hidden || filmBlack > 0 ? 0 : g.busy && DUCK_STEPS.has(stepType) ? MIX_DUCK : 1;
-  const key = JSON.stringify([gains && Object.values(gains).map((v) => v.map(round20)), level]);
+  const volume = Number(settings?.mixVolume ?? 1); // sent along, so the phone follows admin changes live
+  const key = JSON.stringify([gains && Object.values(gains).map((v) => v.map(round20)), level, volume]);
   // the engine only hears about changes (its ramps smooth the 0.05 steps)
-  const tvLevel = tvSilent() ? 0 : level * (settings?.mixVolume ?? 1);
+  const tvLevel = tvSilent() ? 0 : level * volume;
   if (`${key}|${tvLevel}` !== engineKey) {
     engineKey = `${key}|${tvLevel}`;
     if (gains) mix.setGains(gains, now < syncFadeUntil ? SYNC_FADE_MS / 1000 : 0.15);
@@ -602,7 +609,7 @@ function speakerMix(now) {
   }
   if (!phoneAudio()) return;
   if (key === mixKey && (!room || now - mixSentAt < 1000)) return;
-  if (send({ t: 'mix', gains: gains ?? {}, level })) { mixKey = key; mixSentAt = now; }
+  if (send({ t: 'mix', gains: gains ?? {}, level, volume })) { mixKey = key; mixSentAt = now; }
 }
 
 // Idle loop crossfade; intro: picture fades to black in its last seconds (sound keeps playing), then black → 3D.
@@ -679,7 +686,7 @@ function overlays(now) {
       ['2/3 · Walk', 'Push the slider up to walk forward – pull it down to walk back.'],
     ]).concat([['3/3 · Find the glowing spots', 'Walk into a room and press SYNC.']])[(g?.tut?.step ?? 1) - 1],
     play: ricoNotice() ? [waitText, SOLO ? '' : 'Check your phone.'] : ['', playSub],
-    timeout: ['Busted. Time’s up.', ''],
+    timeout: ['Time’s up. The party starts without you.', ''],
     won: SOLO ? ['PARTY STARTED.', 'Your voucher is in the chat 💬'] : ['PARTY STARTED.', 'Check your phone.'],
   }[phase] ?? ['', ''];
   // praise first, then the usual instructions

@@ -423,8 +423,9 @@ function onMixState(m) {
     syncFadeUntil = performance.now() + SYNC_FADE_S * 1000;
   }
 }
-function onMix({ gains, level }) {
+function onMix({ gains, level, volume }) {
   if (!mix) return;
+  mix.setVolume(volume); // settings.mixVolume, live from the TV (ignored if missing)
   // only in the room and audible: the level-0 `mix` the TV sends on leaving must not restart the tracks
   if (!mixOn && LIVE.has(state.phase) && level > 0) { mix.start(); mixOn = true; }
   if (gains && typeof gains === 'object') mix.setGains(gains, performance.now() < syncFadeUntil ? SYNC_FADE_S : 0.15);
@@ -432,10 +433,13 @@ function onMix({ gains, level }) {
 }
 
 // ---- party playlist: cover, title, tracks, Play → the TV starts the party song everywhere
+// PLAYLIST_OPEN_MS mirrors openTimeoutMs in tv.js: the TV goes on after it, so the overlay closes too
 let playlist = null, playlistTimer = 0;
+const PLAYLIST_OPEN_MS = 60000;
 function onPlaylist({ title, cover, tracks }) {
   clearTimeout(playlistTimer);
-  playlist = { done: false };
+  const pl = playlist = { done: false };
+  playlistTimer = setTimeout(() => { if (playlist === pl && !pl.done) { playlist = null; render(); } }, PLAYLIST_OPEN_MS);
   $('plTitle').textContent = typeof title === 'string' ? title : '';
   const img = $('plCover');
   img.hidden = typeof cover !== 'string' || !cover;
@@ -452,6 +456,7 @@ $('plPlay').addEventListener('click', () => {
   if (!playlist || playlist.done) return;
   playlist.done = true;
   btn('playlist');
+  clearTimeout(playlistTimer);
   playlistTimer = setTimeout(() => { playlist = null; render(); }, 2000);
 });
 

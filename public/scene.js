@@ -59,10 +59,10 @@ export function createScene(canvas, settings, layout) {
   const glows = layout.zones.map((z) => {
     const r = Math.max(0.2, Math.min(z.size[0], z.size[2]) / 2);
     const ring = new THREE.Mesh(new THREE.RingGeometry(r * 0.75, r, 48),
-      new THREE.MeshBasicMaterial({ color: 0x19e6d4, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      new THREE.MeshBasicMaterial({ color: 0xFF7300, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(z.pos[0], z.pos[1] + 0.02, z.pos[2]);
-    const light = new THREE.PointLight(0x19e6d4, 0, 2.5, 2);
+    const light = new THREE.PointLight(0xFF7300, 0, 2.5, 2);
     light.position.set(z.pos[0], z.pos[1] + 0.6, z.pos[2]);
     scene.add(ring, light);
     return { id: z.id, ring, light };
