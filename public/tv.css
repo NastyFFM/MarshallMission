@@ -102,7 +102,7 @@ body.tutorial #msg { top: 11%; font-size: 3vw; color: #F3E9D2; } /* keep the mid
 :fullscreen #fullscreen .exit { display: block; }
 #status { position: fixed; top: 3%; right: 5vw; padding: .4em .8em; background: #a22; border-radius: .4em; }
 /* QR big in the middle of the idle video: 23 % of the screen height, plain black on white, nothing see-through */
-#qr { position: fixed; left: 50%; top: 49.556%; /* tuned on the TV */ transform: translate(-50%, -50%); height: 23vh; aspect-ratio: 1; padding: 2vh; background: linear-gradient(160deg, #f2fbff, #c4ecff 55%, #a6e1ff); opacity: 1;
+#qr { position: fixed; left: 50%; top: 44.8%; /* centred on the white square in the idle video (≈44.9 % of its height); the QR box (27vh) covers it */ transform: translate(-50%, -50%); height: 23vh; aspect-ratio: 1; padding: 2vh; background: linear-gradient(160deg, #f2fbff, #c4ecff 55%, #a6e1ff); opacity: 1;
   box-shadow: 0 0 2vh #bfeaffcc, 0 0 5vh #7fd0ff77; } /* bright sky-blue gradient with a soft glow, black modules stay scannable */
 #qrCode svg rect { fill: transparent; } /* the QR's own white background: let the gradient show */
 #qrCode, #qrCode svg { display: block; width: 100%; height: 100%; }
