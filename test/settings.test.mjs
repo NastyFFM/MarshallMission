@@ -31,7 +31,7 @@ test('video fade settings clamp, introSeconds is gone', () => {
   assert.equal(s.idleCrossfadeSeconds, 5);
   assert.equal(s.introVideoFadeSeconds, 0);
   assert.equal(s.introSceneFadeSeconds, 0.5);
-  assert.equal(DEFAULTS.idleCrossfadeSeconds, 2);
+  assert.equal(DEFAULTS.idleCrossfadeSeconds, 0);
   assert.ok(!('introSeconds' in DEFAULTS));
 });
 

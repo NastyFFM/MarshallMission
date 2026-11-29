@@ -61,6 +61,8 @@ export function createIdleLoop(a, b) {
     },
     tick(xf) {
       if (!on || !cur.duration) return;
+      cur.loop = !(xf > 0); // 0 = the video is a seamless loop itself: the browser loops it, no second copy
+      if (cur.loop) return;
       if (!fading && (cur.ended || cur.duration - cur.currentTime <= xf)) {
         fading = true;
         nxt.style.opacity = 0;

@@ -27,7 +27,7 @@ export const DEFAULTS = {
   ambientLight: 0.03,
   lampIntensity: 40,
   lampAngleDeg: 38,
-  idleCrossfadeSeconds: 2,
+  idleCrossfadeSeconds: 0, // 0 = the idle video loops by itself (no crossfade)
   introVideoFadeSeconds: 1,
   introSceneFadeSeconds: 1,
   muted: false,

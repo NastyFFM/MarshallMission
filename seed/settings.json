@@ -23,7 +23,7 @@
   "ambientLight": 0.35,
   "lampIntensity": 40,
   "lampAngleDeg": 38,
-  "idleCrossfadeSeconds": 2,
+  "idleCrossfadeSeconds": 0,
   "introVideoFadeSeconds": 1,
   "introSceneFadeSeconds": 1,
   "muted": false,
