@@ -1,13 +1,13 @@
 {
-  "name": "Rico",
-  "short_name": "Rico",
+  "name": "Legends on Tour",
+  "short_name": "Legends on Tour",
   "start_url": "/rico",
   "scope": "/",
   "display": "standalone",
   "background_color": "#000",
   "theme_color": "#000",
   "icons": [
-    { "src": "/assets/rico.jpg", "sizes": "192x192", "type": "image/jpeg" },
-    { "src": "/assets/rico.jpg", "sizes": "512x512", "type": "image/jpeg" }
+    { "src": "/assets/legends_avatar.jpg", "sizes": "192x192", "type": "image/jpeg" },
+    { "src": "/assets/legends_avatar.jpg", "sizes": "512x512", "type": "image/jpeg" }
   ]
 }

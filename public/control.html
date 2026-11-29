@@ -4,28 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>Rico – Controller</title>
+<title>Legends on Tour</title>
 <link rel="stylesheet" href="control.css">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/assets/rico.jpg">
+<link rel="apple-touch-icon" href="/assets/legends_avatar.jpg">
 </head>
 <body>
 <div id="loader"><p>Loading …</p><div class="bar"><i id="loaderBar"></i></div></div>
 <div id="status"></div>
+<p id="rooms" hidden></p>
 <button id="openChat" aria-label="Messages">💬</button>
 <p id="sensorHint" hidden>Motion sensors need HTTPS</p>
 <p id="msg"></p>
 
-<!-- new Rico message: tap opens the chat -->
-<button id="banner" hidden><span class="ava"></span><span><b>Rico</b> · <span id="bannerText">New message</span></span></button>
+<!-- new group chat message: tap opens the chat -->
+<button id="banner" hidden><span class="ava"></span><span><b class="chatName">Legends on Tour</b> · <span id="bannerText">New message</span></span></button>
 
-<!-- Rico chat, Samsung Messages (One UI, dark) look -->
+<!-- the group chat, neutral dark messenger look -->
 <section id="chat" hidden>
-  <header><button id="chatBack" aria-label="Back">‹</button><span class="ava"></span><b>Rico</b></header>
+  <header><button id="chatBack" aria-label="Back">‹</button><span class="ava"></span><b class="chatName">Legends on Tour</b></header>
   <div id="chatList"></div>
-  <!-- moved under Rico's "Keep my number" message by renderChat() -->
+  <!-- moved under the "Keep this chat" message by renderChat() -->
   <div id="ricoActions">
-    <button id="install">Add Rico to home screen</button>
+    <button id="install">Add Legends on Tour to home screen</button>
     <button id="notify">Notify me</button>
     <p id="ricoHint" hidden></p>
   </div>
@@ -33,15 +34,14 @@
 
 <!-- fullscreen image/video from a chat bubble -->
 <section id="viewer" hidden>
-  <header><span class="ava"></span><span><b>Rico</b><small id="viewerSub">Video message</small></span><small id="viewerTime"></small>
+  <header><span class="ava"></span><span><b class="chatName">Legends on Tour</b><small id="viewerSub">Video message</small></span><small id="viewerTime"></small>
     <button id="viewerClose" aria-label="Close">✕</button></header>
   <div id="viewerProg"><i id="viewerBar"></i></div>
-  <p id="viewerBadge">Video stabilized with <b>Samsung Horizontal Lock</b></p>
   <button id="viewerPaused" aria-label="Play" hidden>▶</button>
   <img id="viewerImg" alt="">
   <div id="viewerCard"></div>
   <video id="viewerVid" playsinline></video>
-  <!-- video message: call-style controls so it reads as Rico's video call -->
+  <!-- video message: call-style controls so it reads as a video call -->
   <div id="viewerCall">
     <button id="viewerMute" class="round dark" aria-label="Mute">🔊<small>Mute</small></button>
     <button id="viewerHangup" class="round red" aria-label="End"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg><small>End</small></button>
@@ -55,19 +55,28 @@
 
 <!-- incoming video/picture/voucher: rings until tapped, then the viewer plays it -->
 <section id="incoming" hidden>
-  <div class="caller"><p class="who">Rico</p><p id="incomingInfo">Incoming video message</p></div>
+  <div class="caller"><p class="who chatName">Legends on Tour</p><p id="incomingInfo">Incoming video message</p></div>
   <div class="avatar ava"></div>
   <button id="incomingOpen">▶  Watch video message</button>
 </section>
 
 <section id="call" class="view" hidden>
   <div class="caller">
-    <p class="who">Rico</p>
+    <p class="who chatName">Legends on Tour</p>
     <p id="callInfo">calling …</p>
   </div>
   <div class="avatar ava"></div>
   <button id="answer" class="round green" aria-label="Answer"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></button>
   <button id="hangup" class="round red" aria-label="Hang up" hidden><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></button>
+</section>
+
+<!-- party playlist (from the TV): Play starts the party song in every room -->
+<section id="playlist" hidden>
+  <img id="plCover" alt="">
+  <h2 id="plTitle"></h2>
+  <ol id="plTracks"></ol>
+  <button id="plPlay" class="round" aria-label="Play">▶</button>
+  <p id="plDone" hidden>Now playing in every room</p>
 </section>
 
 <section id="controls">
@@ -85,7 +94,7 @@
   <div id="play" class="view" hidden>
     <button id="lamp"><span id="lampLabel">Light off</span><small>hold = recalibrate</small><i id="holdBar"></i></button>
     <div id="pad"><div id="knob"></div></div>
-    <button data-btn="action" class="primary" id="action">ACTION</button>
+    <button data-btn="action" class="primary" id="action">SYNC</button>
   </div>
   <div id="newGame" class="view" hidden>
     <button data-btn="newGame" class="primary">NEW GAME</button>

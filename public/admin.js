@@ -11,7 +11,9 @@ const FIELDS = [
   ['aimRangeDeg', 'Zielbereich (°)'], ['edgeZone', 'Bildrand-Zone (0,3–0,99)'],
   ['lookPitchDeg', 'Blick hoch/runter mit der Lampe (± °)'],
   ['invertPitch', 'Neigung invertieren'], // number of gifts = gift spots in the scene editor
-  ['voucherCode', 'Gutscheincode'], ['voucherText', 'Gutschein-Text'], ['voucherImage', 'Gutschein-Bild', 'file'], ['ricoAvatar', 'Rico-Avatar', 'file'],
+  ['voucherCode', 'Gutscheincode'], ['voucherText', 'Gutschein-Text'], ['voucherImage', 'Gutschein-Bild', 'file'], ['chatAvatar', 'Chat-Avatar', 'file'],
+  ['actionLabel', 'Knopf-Text (SYNC)'], ['chatName', 'Chat-Name'], ['shopUrl', 'Shop-Link (https)'],
+  ['speakerModel', 'Box-Modell (GLB)', 'file', 'glb'], ['mixVolume', 'Box-Lautstärke (0–1)'],
   ['ambientLight', 'Raumlicht (0–1)'], ['lampIntensity', 'Taschenlampe Helligkeit (0–500)'],
   ['lampAngleDeg', 'Taschenlampe Größe (°, 5–60)'],
   ['idleCrossfadeSeconds', 'Idle-Loop Überblendung (s)'], ['introVideoFadeSeconds', 'Intro-Film Blende auf Schwarz (s)'],
@@ -22,12 +24,14 @@ const $ = (id) => document.getElementById(id);
 const inputs = {};
 let types = {};
 const fileSelects = [];
-for (const [key, label, kind] of FIELDS) {
+for (const [key, label, kind, fileKind = 'image'] of FIELDS) {
   const row = document.createElement('label');
   row.append(label);
   let el;
   if (kind === 'file') {
     el = document.createElement('select');
+    el.dataset.kind = fileKind; // which /api/files kind the select lists
+    if (fileKind === 'glb') el.add(new Option('(Platzhalter)', '')); // '' = built-in box
     fileSelects.push(el);
   } else if (Array.isArray(kind)) {
     el = document.createElement('select');
@@ -78,8 +82,9 @@ $('save').onclick = async () => {
   } catch { say('Server nicht erreichbar', false); }
 };
 fetch('/api/files').then((r) => r.json()).then((fs) => {
-  const names = fs.filter((f) => f.kind === 'image').map((f) => f.name);
-  for (const el of [...fileSelects, $('pushImage')]) for (const n of names) if (![...el.options].some((o) => o.value === n)) el.add(new Option(n, n));
+  for (const el of [...fileSelects, $('pushImage')]) {
+    for (const f of fs) if (f.kind === (el.dataset.kind || 'image') && ![...el.options].some((o) => o.value === f.name)) el.add(new Option(f.name, f.name));
+  }
 }).catch(() => {}).then(() => fetch('/api/settings', { headers: { 'x-admin-key': $('pw').value } }).then((r) => r.json()).then(fill).catch(() => say('Einstellungen nicht ladbar', false)));
 
 // ---- Push: arrives on the phone as a Rico message (tap → /rico chat)
