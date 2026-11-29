@@ -17,8 +17,8 @@ export function createMix({ speakers, homeTrack, urlFor, volume = 1 }) {
   const load = (path) => {
     if (!path) return Promise.resolve(null);
     if (!cache.has(path)) {
-      cache.set(path, fetch(urlFor(path))
-        .then((r) => r.arrayBuffer())
+      cache.set(path, Promise.resolve().then(() => fetch(urlFor(path)))
+        .then((r) => { if (!r.ok) throw new Error('fetch failed'); return r.arrayBuffer(); })
         .then((b) => ctx.decodeAudioData(b))
         .catch(() => null));
     }
@@ -32,18 +32,27 @@ export function createMix({ speakers, homeTrack, urlFor, volume = 1 }) {
   }
   let bufs = null; // { [id]: [ownBuf, homeBuf] }
   let sources = [];
+  let want = false; // start() requested and not stopped since
   const ready = Promise.all([load(homeTrack), ...speakers.map((s) => load(s.track))]).then(([home, ...own]) => {
     bufs = {};
     speakers.forEach((s, i) => { bufs[s.id] = [own[i], home]; });
+    if (want) startNow(); // start() arrived while decoding
   });
 
   function stop() {
+    want = false;
+    drop();
+  }
+  function drop() {
     for (const src of sources) { try { src.stop(); } catch { /* not started */ } src.disconnect(); }
     sources = [];
   }
   function start() {
-    if (!bufs) return; // decodes not settled yet
-    stop();
+    want = true;
+    if (bufs) startNow();
+  }
+  function startNow() {
+    drop();
     const t0 = ctx.currentTime + 0.1; // shared start time keeps all tracks in phase
     for (const s of speakers) {
       bufs[s.id].forEach((buf, i) => {
@@ -59,7 +68,9 @@ export function createMix({ speakers, homeTrack, urlFor, volume = 1 }) {
   }
   function setGains(next, rampS = 0.15) {
     for (const id in next) {
-      (gains[id] || []).forEach((g, i) => g.gain.setTargetAtTime(next[id][i], ctx.currentTime, rampS / 3));
+      const v = next[id];
+      if (!gains[id] || !Array.isArray(v)) continue;
+      gains[id].forEach((g, i) => { if (Number.isFinite(v[i])) g.gain.setTargetAtTime(v[i], ctx.currentTime, rampS / 3); });
     }
   }
   function setLevel(level, rampS = 1) {
@@ -68,7 +79,7 @@ export function createMix({ speakers, homeTrack, urlFor, volume = 1 }) {
   function unlock() { if (ctx.state !== 'running') ctx.resume().catch(noop); }
   async function playOnce(path) {
     const buf = await load(path);
-    if (!buf) return;
+    if (!buf || ctx.state !== 'running') return; // no delayed burst after a late resume
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.connect(master);
