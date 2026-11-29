@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "gta6-dev",
+      "name": "marshall-dev",
       "runtimeExecutable": "node",
       "runtimeArgs": [
         "server/index.mjs"
