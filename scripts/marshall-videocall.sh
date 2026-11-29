@@ -1,6 +1,7 @@
 #!/bin/sh
 # Video call film for the phone (assets/Videos/02_videocall.mp4, portrait) from a still: slow zoom with a slight
-# hand-held sway, two subtitle lines over the top, the party song underneath.
+# hand-held sway, two subtitle lines over the top. No music: the synced suite already plays the song on the TV
+# (ducked during the call), a second copy from the phone would play out of step with it.
 # Run from repo root: sh scripts/marshall-videocall.sh "<image>"
 set -e
 FF=${FFMPEG:-ffmpeg}
@@ -25,13 +26,13 @@ for n, lines in enumerate([['Hey! Look what we', 'brought from the bar!'], ['Sta
     im.save(f'{sys.argv[1]}/sub{n}.png')
 PY
 
-$FF -loglevel error -y -loop 1 -t $SECS -i "$IMG" -loop 1 -t $SECS -i "$T/sub0.png" -loop 1 -t $SECS -i "$T/sub1.png" -i "$A/audio/home.mp3" -t $SECS \
+$FF -loglevel error -y -loop 1 -t $SECS -i "$IMG" -loop 1 -t $SECS -i "$T/sub0.png" -loop 1 -t $SECS -i "$T/sub1.png" -f lavfi -t $SECS -i anullsrc=r=44100:cl=stereo -t $SECS \
   -filter_complex "\
 [0:v]scale=1080:1920,scale=2160:3840,zoompan=z='1.04+0.06*on/($SECS*25)':x='iw/2-iw/zoom/2+20*sin(on/17)':y='ih/2-ih/zoom/2+14*sin(on/23)':d=1:s=1080x1920:fps=25[bg];\
 [1:v]format=rgba,fade=in:st=0.6:d=0.4:alpha=1,fade=out:st=4.6:d=0.3:alpha=1[s0];\
 [2:v]format=rgba,fade=in:st=5.0:d=0.4:alpha=1[s1];\
 [bg][s0]overlay[b1];[b1][s1]overlay,format=yuv420p[v];\
-[3:a]volume=0.6,afade=in:d=0.5,afade=out:st=$((SECS-1)):d=1[a]" \
+[3:a]anull[a]" \
   -map "[v]" -map "[a]" -c:v libx264 -crf 23 -c:a aac -b:a 128k -movflags +faststart "$A/Videos/02_videocall.mp4"
 $FF -loglevel error -y -i "$A/Videos/02_videocall.mp4" -vn -c:a copy "$A/Videos/02_videocall.m4a"
 rm -rf "$T"
