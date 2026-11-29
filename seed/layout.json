@@ -79,9 +79,9 @@
         2
       ],
       "size": [
-        3,
+        6,
         2.5,
-        3
+        6
       ],
       "trigger": "action",
       "hint": "Press SYNC – connect the living room",
@@ -104,9 +104,9 @@
         -3.2
       ],
       "size": [
-        3,
+        6,
         2.5,
-        3
+        6
       ],
       "trigger": "action",
       "hint": "Press SYNC – bring Iggy's room in sync",
