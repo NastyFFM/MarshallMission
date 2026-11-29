@@ -118,3 +118,8 @@ test('playlist action keeps title/cover/tracks, cuts tracks to 8', () => {
   assert.equal(a.tracks.length, 8);
   assert.equal(a.tracks[0].artist.length, 60);
 });
+
+test('zone size up to 60 is kept, 61 is clamped to 60', () => {
+  const l = sanitizeLayout({ zones: [{ size: [60, 4, 61] }] });
+  assert.deepEqual(l.zones[0].size, [60, 4, 60]);
+});
