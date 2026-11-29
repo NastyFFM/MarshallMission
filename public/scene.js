@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { loadModel, placeModel, rad } from './world.js';
+import { loadModel, placeModel, rad, makeSpeakerMesh, placeSpeaker } from './world.js';
+import { createWaves } from './waves.js';
 
 const TILT = -0.2; // ponytail: fixed downward tilt so floor rings stay in view
 const GLOW = 3; // zone point-light intensity at full pulse
@@ -39,6 +40,19 @@ export function createScene(canvas, settings, layout) {
   for (const m of layout.models) {
     loadModel(m.file).then((obj) => { if (obj) { placeModel(obj, m); scene.add(obj); } });
   }
+
+  // speakers: the speakerModel GLB (one clone each) or the box placeholder; waves and room lights around them
+  const speakers = layout.speakers ?? [];
+  const homeColor = speakers.find((sp) => sp.home)?.color ?? '#ffffff';
+  (s.speakerModel ? loadModel(s.speakerModel) : Promise.resolve(null)).then((model) => {
+    for (const sp of speakers) {
+      const mesh = model ? model.clone() : makeSpeakerMesh();
+      placeSpeaker(mesh, sp);
+      scene.add(mesh);
+    }
+  });
+  const waves = createWaves(scene, speakers);
+  let synced = new Set(), t0 = performance.now(); // wave time base; a new game (empty set) restarts it
 
   // per zone: a pulsing floor ring and a point light. Always in the scene (only opacity/intensity change)
   // so switching them on needs no shader recompile.
@@ -90,6 +104,10 @@ export function createScene(canvas, settings, layout) {
     },
     setLight(on) { spot.intensity = on ? lampLevel : 0; }, // intensity, not visible: avoids a shader recompile hitch
     setZoneGlow(map) { glowOn = map; },
+    setSpeakers(next) {
+      synced = next;
+      if (!next.size) t0 = performance.now();
+    },
     playerPos() { return { x: camera.position.x, z: camera.position.z }; },
     move(dt, joyX, joyY, turnDegPerS) {
       yaw -= rad(turnDegPerS) * dt;
@@ -115,6 +133,7 @@ export function createScene(canvas, settings, layout) {
         ring.material.opacity = on ? 0.35 + 0.5 * pulse : 0;
         light.intensity = on ? GLOW * (0.35 + 0.65 * pulse) : 0;
       }
+      waves.update((now - t0) / 1000, synced, homeColor);
       renderer.render(scene, camera);
     },
   };

@@ -4,10 +4,28 @@
     {
       "name": "gta6-dev",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["server/index.mjs"],
-      "env": { "HTTPS": "1", "PORT": "8444", "ADMIN_PASSWORD": "geheim" },
+      "runtimeArgs": [
+        "server/index.mjs"
+      ],
+      "env": {
+        "HTTPS": "1",
+        "PORT": "8444",
+        "ADMIN_PASSWORD": "geheim"
+      },
       "port": 8444,
       "url": "https://localhost:8444"
+    },
+    {
+      "name": "marshall-http",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "server/index.mjs"
+      ],
+      "env": {
+        "PORT": "8445",
+        "ADMIN_PASSWORD": "geheim"
+      },
+      "port": 8445
     }
   ]
 }

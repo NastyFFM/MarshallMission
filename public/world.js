@@ -28,3 +28,12 @@ export function placeZoneBox(mesh, zone) {
   mesh.position.set(zone.pos[0], zone.pos[1] + zone.size[1] / 2, zone.pos[2]);
   mesh.scale.fromArray(zone.size);
 }
+
+// speaker placeholder: a 0.25×0.15×0.12 m black box with a thin gold edge (used when no speaker model is set or it fails)
+export function makeSpeakerMesh() {
+  const geo = new THREE.BoxGeometry(0.25, 0.15, 0.12);
+  const box = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x0b0b0b }));
+  box.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xc9a227 })));
+  return box;
+}
+export const placeSpeaker = (mesh, speaker) => mesh.position.fromArray(speaker.pos);
