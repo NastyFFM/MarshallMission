@@ -28,7 +28,7 @@ ADMIN_PASSWORD=geheim npm run dev
 
 In Claude-Preview gibt es zwei Konfigurationen (`.claude/launch.json`): `marshall-dev` (HTTPS, Port 8444) und `marshall-http` (Port 8445, ohne HTTPS). `marshall-http` ist nur für Checks am Laptop/in der Vorschau; Handys brauchen die HTTPS-Variante, sonst gibt Chrome die Bewegungssensoren nicht frei.
 
-Env: `PORT` (Default 8443), `HTTPS=1`, `PUBLIC_URL` (Basis-URL für den QR-Code), `ADMIN_PASSWORD`, `VAPID_*` (siehe Railway),
+Env: `PORT` (Default 8443), `HTTPS=1`, `PUBLIC_URL` (Basis-URL für den QR-Code), `ADMIN_PASSWORD`, `VAPID_*` (siehe Railway).
 
 Ton auf dem Handy: Admin „Ton-Ausgabe“ oder das Handy-Symbol oben rechts am TV; das Handy spielt dann synchron zum Film.
 
