@@ -2,7 +2,6 @@
 // PointLight. Synced speakers fade to the home colour and pulse on the home beat; where a shell crosses the
 // wave front of a speaker it is not in sync with, the shader distorts, flickers and streaks it (chaos).
 import * as THREE from 'three';
-import { waveRadii } from './mix.js';
 
 const MAX = 8; // ponytail: uniform arrays sized for 8 speakers, extra speakers get no waves; raise MAX if a layout needs more
 const N = 6; // shells per speaker
@@ -28,11 +27,11 @@ vec2 chaosAt(vec3 p) {
   for (int i = 0; i < MAXS; i++) {
     if (i >= uCount) break;
     if (i == uSelf || (uSync[i] > 0.5 && uSync[uSelf] > 0.5)) continue;
-    float R = uFront[i].w, gap = R / N;
+    float R = uFront[i].w, gap = R / N, band = min(BAND, 0.4 * gap); // small radii: band stays thinner than the shell gap
     float x = distance(p, uFront[i].xyz) / gap - uPhase[i];
     float k = floor(x + 0.5);
     if (k < 0.0 || k > N - 1.0) continue;
-    float a = (1.0 - abs(x - k) * gap / BAND) * (1.0 - (k + uPhase[i]) / N); // weighted like the shell's own fade
+    float a = (1.0 - abs(x - k) * gap / band) * (1.0 - (k + uPhase[i]) / N); // weighted like the shell's own fade
     if (a > best.x) best = vec2(a, float(i));
   }
   return best;
@@ -96,7 +95,7 @@ export function createWaves(scene, allSpeakers) {
     const material = new THREE.ShaderMaterial({
       uniforms: { ...shared, uSelf: { value: i } }, // same uniform objects, so one update feeds every material
       vertexShader, fragmentShader,
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, // inside: back faces; outside: the far hemisphere's rim draws the same silhouette
     });
     const mesh = new THREE.InstancedMesh(geometry, material, N);
     mesh.position.fromArray(s.pos);
@@ -124,9 +123,12 @@ export function createWaves(scene, allSpeakers) {
         p.light.color.copy(shared.uColor.value[i]);
         shared.uSync.value[i] = on ? 1 : 0;
         const bpm = (on && home ? home.bpm : p.s.bpm) || 100;
-        const beats = (t * bpm) / 60;
-        shared.uPhase.value[i] = beats - Math.floor(beats);
-        waveRadii(t, bpm, p.s.radius, N).forEach((r, k) => p.mesh.setMatrixAt(k, matrix.makeScale(r, r, r)));
+        const beats = (t * bpm) / 60, phase = beats - Math.floor(beats);
+        shared.uPhase.value[i] = phase;
+        for (let k = 0; k < N; k++) { // same set as mix.js waveRadii, without the per-frame array
+          const r = (phase + k) / N * p.s.radius;
+          p.mesh.setMatrixAt(k, matrix.makeScale(r, r, r));
+        }
         p.mesh.instanceMatrix.needsUpdate = true;
       });
     },

@@ -12,7 +12,7 @@ export function createScene(canvas, settings, layout) {
   let s = settings, yaw = 0;
   const aim = new THREE.Vector2();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); // fill rate: the wave shells cover the screen
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x000000);
   const camera = new THREE.PerspectiveCamera(70, 16 / 9, 0.05, 50);
