@@ -55,34 +55,6 @@
       "home": true
     },
     {
-      "id": "jimi",
-      "name": "Jimi",
-      "pos": [
-        -13.6,
-        0.08,
-        -5.4
-      ],
-      "color": "#b04cff",
-      "track": "audio/jimi.mp3",
-      "radius": 7,
-      "bpm": 72,
-      "home": false
-    },
-    {
-      "id": "slash",
-      "name": "Slash",
-      "pos": [
-        -0.4,
-        0.08,
-        -6.4
-      ],
-      "color": "#e0262b",
-      "track": "audio/slash.mp3",
-      "radius": 7,
-      "bpm": 124,
-      "home": false
-    },
-    {
       "id": "iggy",
       "name": "Iggy",
       "pos": [
@@ -120,56 +92,6 @@
         {
           "type": "sync",
           "speaker": "living"
-        }
-      ]
-    },
-    {
-      "id": "z_jimi",
-      "name": "Jimi",
-      "pos": [
-        -13.6,
-        0,
-        -5.4
-      ],
-      "size": [
-        3,
-        2.5,
-        3
-      ],
-      "trigger": "action",
-      "hint": "Press SYNC – bring Jimi's room in sync",
-      "after": [],
-      "once": true,
-      "glow": true,
-      "actions": [
-        {
-          "type": "sync",
-          "speaker": "jimi"
-        }
-      ]
-    },
-    {
-      "id": "z_slash",
-      "name": "Slash",
-      "pos": [
-        -0.4,
-        0,
-        -6.4
-      ],
-      "size": [
-        3,
-        2.5,
-        3
-      ],
-      "trigger": "action",
-      "hint": "Press SYNC – bring Slash's room in sync",
-      "after": [],
-      "once": true,
-      "glow": true,
-      "actions": [
-        {
-          "type": "sync",
-          "speaker": "slash"
         }
       ]
     },
@@ -215,8 +137,6 @@
       "hint": "",
       "after": [
         "z_living",
-        "z_jimi",
-        "z_slash",
         "z_iggy"
       ],
       "once": true,

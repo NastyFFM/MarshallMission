@@ -127,7 +127,9 @@ Zone „Alle“       trigger enter · after [Wohnzimmer, Jimi, Slash, Iggy] · 
   5 win
 ```
 
-Reihenfolge der Zimmer ist frei (kein `after` zwischen den vier).
+Reihenfolge der Zimmer ist frei (kein `after` zwischen den Zimmern).
+
+**Änderung 2026-11-30 (User):** Für den Pitch müssen nur zwei Bereiche synchronisiert werden, die beiden rechts vom Startpunkt: Wohnzimmer (`living`) und Iggy (`iggy`). Jimi und Slash sind aus dem Startlayout entfernt; im Editor lassen sie sich wieder anlegen.
 
 ## Handy
 
