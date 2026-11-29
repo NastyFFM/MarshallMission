@@ -436,22 +436,11 @@ function onMix({ gains, level, volume }) {
 // PLAYLIST_OPEN_MS mirrors openTimeoutMs in tv.js: the TV goes on after it, so the overlay closes too
 let playlist = null, playlistTimer = 0;
 const PLAYLIST_OPEN_MS = 60000;
-function onPlaylist({ title, cover, tracks }) {
+function onPlaylist() { // title, cover and tracks come along but the phone only shows the one button
   clearTimeout(playlistTimer);
   const pl = playlist = { done: false };
   playlistTimer = setTimeout(() => { if (playlist === pl && !pl.done) { playlist = null; render(); } }, PLAYLIST_OPEN_MS);
-  $('plTitle').textContent = typeof title === 'string' ? title : '';
-  const img = $('plCover');
-  img.hidden = typeof cover !== 'string' || !cover;
-  if (!img.hidden) img.src = asset(cover);
-  $('plTracks').replaceChildren(...(Array.isArray(tracks) ? tracks : []).map((t) => {
-    const li = document.createElement('li');
-    li.append(Object.assign(document.createElement('b'), { textContent: String(t?.title ?? '') }),
-      Object.assign(document.createElement('small'), { textContent: String(t?.artist ?? '') }));
-    return li;
-  }));
 }
-$('plCover').addEventListener('error', () => { $('plCover').hidden = true; });
 $('plPlay').addEventListener('click', () => {
   if (!playlist || playlist.done) return;
   playlist.done = true;

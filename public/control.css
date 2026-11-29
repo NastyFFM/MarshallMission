@@ -117,8 +117,11 @@ body.embed #chatList { padding-inline: max(12px, calc(50% - 300px)); } /* landsc
 .vShop { margin-top: 6px; padding: 14px 22px; border-radius: 28px; background: #ff7300; color: #000; text-decoration: none; font-size: 17px; font-weight: 700; }
 #viewerCard { width: 100%; max-width: 420px; padding: 0 16px; }
 #viewerCard:empty { display: none; }
-#viewerCard .vTitle { font-size: 40px; }
-#viewerCard .vCode { font-size: 32px; }
+#viewerCard .vTitle { font-size: 26px; }
+#viewerCard .vCode { font-size: 24px; padding: 8px 18px; }
+#viewerCard .voucher { gap: 6px; padding: 12px; }
+#viewerCard .vImg { width: auto; max-width: 100%; max-height: 18vh; object-fit: contain; } /* beats "#viewer img" (80vh) */
+#viewerCard .vShop { padding: 12px 20px; }
 
 /* video message as a video call: Mute + red End at the bottom, running time in the header */
 #viewerCall { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 48px;
@@ -130,14 +133,9 @@ body.embed #chatList { padding-inline: max(12px, calc(50% - 300px)); } /* landsc
 /* progress during play: how many rooms already play the party song */
 #rooms { text-align: center; font-size: 16px; color: #c9a45c; margin-top: 4px; }
 
-/* party playlist from the TV: dark, big cover, track list, round orange Play */
-#playlist { position: fixed; z-index: 6; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; overflow-y: auto;
-  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); background: linear-gradient(#1e1a12, #000 60%); }
-#plCover { width: min(70vw, 320px); aspect-ratio: 1; object-fit: cover; border-radius: 12px; box-shadow: 0 12px 40px #000c; }
-#plTitle { font-size: 26px; text-align: center; }
-#plTracks { width: 100%; max-width: 420px; padding-left: 1.6em; color: #aaa; font-weight: 400; }
-#plTracks li { padding: 8px 0; border-bottom: 1px solid #222; }
-#plTracks b { display: block; color: #fff; font-weight: 600; }
-#plTracks small { font-size: 13px; }
-#plPlay { flex: none; background: #ff7300; color: #000; font-size: 34px; padding: 0 0 0 6px; }
-#plDone { font-size: 22px; color: #ff7300; text-align: center; margin-top: 8px; }
+/* party playlist from the TV: one big orange button, nothing else */
+#playlist { position: fixed; z-index: 6; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+  padding: 24px; background: radial-gradient(#2a1d0c, #000 70%); }
+#plPlay { width: min(80vw, 360px); aspect-ratio: 1; border-radius: 50%; background: #ff7300; color: #000; font-size: 30px; font-weight: 900;
+  line-height: 1.2; box-shadow: 0 0 60px #ff730088; }
+#plDone { font-size: 22px; color: #ff7300; text-align: center; }
