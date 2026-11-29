@@ -41,9 +41,9 @@ film() {
     -vf format=yuv420p -c:v libx264 -crf 28 -c:a aac -b:a 48k -shortest -movflags +faststart "$A/Videos/$1.mp4"
   $FF -loglevel error -y -f lavfi -i anullsrc=r=44100:cl=stereo -t $3 -c:a aac -b:a 48k "$A/Videos/$1.m4a"
 }
-# 01_intro_legends: the real mission screen comes from scripts/marshall-intro.sh (not overwritten here)
-film 02_videocall 1080x1920 8 56 "Video call: Legends on Tour"
-film 03_party_end 1920x1080 12 120 "PARTY OF THE CENTURY"
+# 01_intro_legends: the real mission screen comes from scripts/marshall-films.sh (not overwritten here)
+# 02_videocall: the real call film comes from scripts/marshall-videocall.sh (not overwritten here)
+# 03_party_end: the real end film comes from scripts/marshall-films.sh (not overwritten here)
 
 # --- stills
 python3 - <<'PY'
