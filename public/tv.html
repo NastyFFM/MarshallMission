@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>Heist – TV</title>
+  <title>Legends on Tour – TV</title>
   <link rel="stylesheet" href="tv.css">
   <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
@@ -12,7 +12,7 @@
 </head>
 <body>
   <!-- shown from the very first paint until tv.js has preloaded all videos and models -->
-  <div id="loader"><p class="title">Heist</p><div class="bar"><i id="loaderBar"></i></div><p id="loaderPct">Loading …</p></div>
+  <div id="loader"><p class="title">Legends on Tour</p><div class="bar"><i id="loaderBar"></i></div><p id="loaderPct">Loading …</p></div>
   <canvas id="scene"></canvas>
   <div id="idle">
     <video id="idleA" playsinline preload="auto" hidden></video>
@@ -50,7 +50,7 @@
   <!-- bottom row: hint text and (when shown) the small QR, centred together -->
   <div id="bottom"><div id="sub"></div><div id="qr" hidden><div id="qrCode"></div></div></div>
   <div id="status" hidden></div>
-  <!-- solo (the game on the phone itself, landscape): stick left, LIGHT + ACTION right; the phone page runs embedded for Rico's chat -->
+  <!-- solo (the game on the phone itself, landscape): stick left, LIGHT + ACTION right; the phone page runs embedded for the legends' chat -->
   <div id="solo" hidden>
     <div id="stick"><i id="stickKnob"></i></div>
     <div id="soloBtns"><button id="soloLight" type="button">LIGHT</button><button id="soloAction" type="button">ACTION</button></div>
@@ -58,7 +58,7 @@
   <button id="soloStart" type="button" hidden>START</button>
   <button id="soloChat" type="button" aria-label="Messages" hidden>💬</button>
   <div id="rotate">Turn your phone sideways ↻</div>
-  <iframe id="phoneFrame" title="Rico" allow="autoplay; fullscreen" hidden></iframe>
+  <iframe id="phoneFrame" title="Legends on Tour" allow="autoplay; fullscreen" hidden></iframe>
   <button id="fsHint" type="button" hidden>Click here: fullscreen + sound 🔊</button>
   <div id="corner">
     <!-- where the films' sound plays: this TV/laptop, or the player's phone -->

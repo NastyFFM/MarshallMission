@@ -29,7 +29,6 @@ ADMIN_PASSWORD=geheim npm run dev
 In Claude-Preview gibt es zwei Konfigurationen (`.claude/launch.json`): `marshall-dev` (HTTPS, Port 8444) und `marshall-http` (Port 8445, ohne HTTPS). `marshall-http` ist nur für Checks am Laptop/in der Vorschau; Handys brauchen die HTTPS-Variante, sonst gibt Chrome die Bewegungssensoren nicht frei.
 
 Env: `PORT` (Default 8443), `HTTPS=1`, `PUBLIC_URL` (Basis-URL für den QR-Code), `ADMIN_PASSWORD`, `VAPID_*` (siehe Railway),
-`RESEND_API_KEY` + `MAIL_FROM` (Gutschein per Mail über resend.com; ohne Key Testmodus: Mail wird nur geloggt).
 
 Ton auf dem Handy: Admin „Ton-Ausgabe“ oder das Handy-Symbol oben rechts am TV; das Handy spielt dann synchron zum Film.
 
@@ -51,16 +50,16 @@ Ton auf dem Handy: Admin „Ton-Ausgabe“ oder das Handy-Symbol oben rechts am 
 
 Browser spielen Videos mit Ton erst nach einem Klick auf der Seite ab. Solange der TV nicht im Vollbild ist (oder der Ton noch gesperrt), erscheint oben rechts eine Blase „Click here: fullscreen + sound“ und der Vollbild-Button pulsiert. Ein Klick darauf schaltet ins Vollbild und gibt den Ton frei. Im Laden (PC am TV) startet man stattdessen Chrome im Kiosk-Modus: dann läuft das Spiel ohne Klick im Vollbild mit Ton.
 
-- Windows: `kiosk/santa-kiosk-windows.bat` (Autostart: Win+R → `shell:startup`, Verknüpfung hineinlegen)
-- Mac: `kiosk/santa-kiosk-mac.command` (Autostart: Systemeinstellungen → Allgemein → Anmeldeobjekte)
+- Windows: `kiosk/marshall-kiosk-windows.bat` (Autostart: Win+R → `shell:startup`, Verknüpfung hineinlegen)
+- Mac: `kiosk/marshall-kiosk-mac.command` (Autostart: Systemeinstellungen → Allgemein → Anmeldeobjekte)
 
-Die Skriptnamen und die `URL=` darin stammen noch aus dem Vorgängerprojekt: vor dem Einsatz die URL auf den Marshall-Dienst ändern. Beide starten Chrome mit eigenem Profil, `--kiosk` und `--autoplay-policy=no-user-gesture-required`. Beenden: Alt+F4 bzw. Cmd+Q. Am PC Energiesparen/Bildschirmschoner ausschalten.
+In den Skripten steht die Railway-URL (`URL=`); bei einer anderen Adresse anpassen. Beide starten Chrome mit eigenem Profil, `--kiosk` und `--autoplay-policy=no-user-gesture-required`. Beenden: Alt+F4 bzw. Cmd+Q. Am PC Energiesparen/Bildschirmschoner ausschalten.
 
 ## Railway
 
 Eigener Service nur für dieses Projekt (liegt bereits an, deployt `main`). **Kein Push, bevor der Handy-/TV-Test auf den Geräten durch ist.**
 
-- Start: `npm start`. `PORT` kommt von Railway, `HTTPS` nicht setzen. Das Ziel-Port der Domain muss dem `PORT` entsprechen, den Railway setzt (meist 8080).
+- Start: `npm start`. `PORT` kommt von Railway, `HTTPS` nicht setzen. Das Ziel-Port der Domain muss dem `PORT` entsprechen, den Railway setzt (den Port, den das Deploy-Log beim Start nennt; bei Railway meist 8080).
 - Variablen: `ADMIN_PASSWORD` setzen. `PUBLIC_URL` ist optional: ohne sie nimmt der QR-Code die Adresse, unter der die TV-Seite geöffnet wurde.
 - `data/` (Einstellungen, Layout, Geschenk-Links, Push-Abos, Uploads) ist nicht im Git. Ein neuer Server startet mit den Kopien aus `seed/`. Ohne Volume gehen Änderungen und alle Geschenk-Links bei jedem Redeploy verloren → Volume auf `/app/data` mounten.
 - Push: `VAPID_PUBLIC_KEY` und `VAPID_PRIVATE_KEY` setzen (einmal erzeugen: `npx web-push generate-vapid-keys`), optional `VAPID_SUBJECT`. Ohne sie entstehen bei jedem Deploy neue Schlüssel und alle bisherigen Push-Abos sind tot.
