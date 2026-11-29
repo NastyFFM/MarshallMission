@@ -2,117 +2,265 @@
   "models": [
     {
       "id": "m1",
-      "file": "3dModels/modern living room 3d model.glb",
+      "file": "3dModels/suite.glb",
       "pos": [
         0,
-        2.335,
+        0,
         0
       ],
       "rotY": 0,
       "scale": [
-        11,
-        11,
-        11
+        1,
+        1,
+        1
       ]
     }
   ],
   "videos": {
-    "idle": "Videos/00_intro2.mp4",
-    "intro": "Videos/01_PreIntro_Intro.mp4",
-    "lose": "lose.mp4"
+    "idle": "Videos/00_idle_legends.mp4",
+    "intro": "Videos/01_intro_legends.mp4",
+    "lose": ""
   },
   "spawn": {
     "pos": [
-      -0.909,
-      1.084,
-      -0.802
+      5,
+      1.6,
+      4
     ],
-    "yaw": 82.852
+    "yaw": 0
   },
   "bounds": {
     "min": [
-      -5.1,
-      -4.3
+      -22.5,
+      -11.5
     ],
     "max": [
-      5.1,
-      4.3
+      21.5,
+      9.5
     ]
   },
+  "speakers": [
+    {
+      "id": "living",
+      "name": "Wohnzimmer",
+      "pos": [
+        15,
+        0.9,
+        4
+      ],
+      "color": "#ff7300",
+      "track": "audio/home.mp3",
+      "radius": 8,
+      "bpm": 100,
+      "home": true
+    },
+    {
+      "id": "jimi",
+      "name": "Jimi",
+      "pos": [
+        -14,
+        0.9,
+        -6
+      ],
+      "color": "#b04cff",
+      "track": "audio/jimi.mp3",
+      "radius": 8,
+      "bpm": 72,
+      "home": false
+    },
+    {
+      "id": "slash",
+      "name": "Slash",
+      "pos": [
+        2,
+        0.9,
+        -7
+      ],
+      "color": "#e0262b",
+      "track": "audio/slash.mp3",
+      "radius": 8,
+      "bpm": 124,
+      "home": false
+    },
+    {
+      "id": "iggy",
+      "name": "Iggy",
+      "pos": [
+        17,
+        0.9,
+        -7
+      ],
+      "color": "#29d3ff",
+      "track": "audio/iggy.mp3",
+      "radius": 8,
+      "bpm": 152,
+      "home": false
+    }
+  ],
   "zones": [
     {
-      "id": "z1",
-      "name": "Schreibtisch",
+      "id": "z_living",
+      "name": "Wohnzimmer",
       "pos": [
-        3.621,
+        15,
         0,
-        -1.593
+        4
       ],
       "size": [
-        1.5,
+        3,
         2,
-        1.5
+        3
       ],
       "trigger": "action",
-      "hint": "Press ACTION – grab the phone!",
+      "hint": "Press SYNC – connect the living room",
       "after": [],
       "once": true,
       "glow": true,
       "actions": [
         {
-          "type": "tvVideo",
-          "file": "Videos/02_unlockphone.mp4"
-        },
-        {
-          "type": "done",
-          "text": "You got the phone – and the code.",
-          "seconds": 3,
-          "title": ""
-        },
-        {
-          "type": "phoneMessage",
-          "kind": "video",
-          "file": "Videos/03_VideoMessage.mp4",
-          "text": "Got the code? Back exit. Now!",
-          "tvVideoOnOpen": ""
-        },
-        {
-          "type": "hint",
-          "text": "Get to the back exit – Rico is waiting!",
-          "seconds": 0
+          "type": "sync",
+          "speaker": "living"
         }
       ]
     },
     {
-      "id": "z2",
-      "name": "Hintertür",
+      "id": "z_jimi",
+      "name": "Jimi",
       "pos": [
-        -1.322,
+        -14,
         0,
-        3.734
+        -6
       ],
       "size": [
-        1.5,
+        3,
         2,
-        1.5
+        3
       ],
       "trigger": "action",
-      "hint": "Press ACTION – get out!",
-      "after": [
-        "z1"
-      ],
+      "hint": "Press SYNC – bring Jimi's room in sync",
+      "after": [],
       "once": true,
       "glow": true,
       "actions": [
         {
+          "type": "sync",
+          "speaker": "jimi"
+        }
+      ]
+    },
+    {
+      "id": "z_slash",
+      "name": "Slash",
+      "pos": [
+        2,
+        0,
+        -7
+      ],
+      "size": [
+        3,
+        2,
+        3
+      ],
+      "trigger": "action",
+      "hint": "Press SYNC – bring Slash's room in sync",
+      "after": [],
+      "once": true,
+      "glow": true,
+      "actions": [
+        {
+          "type": "sync",
+          "speaker": "slash"
+        }
+      ]
+    },
+    {
+      "id": "z_iggy",
+      "name": "Iggy",
+      "pos": [
+        17,
+        0,
+        -7
+      ],
+      "size": [
+        3,
+        2,
+        3
+      ],
+      "trigger": "action",
+      "hint": "Press SYNC – bring Iggy's room in sync",
+      "after": [],
+      "once": true,
+      "glow": true,
+      "actions": [
+        {
+          "type": "sync",
+          "speaker": "iggy"
+        }
+      ]
+    },
+    {
+      "id": "z_alle",
+      "name": "Alle",
+      "pos": [
+        -0.5,
+        0,
+        -1
+      ],
+      "size": [
+        20,
+        4,
+        20
+      ],
+      "trigger": "enter",
+      "hint": "",
+      "after": [
+        "z_living",
+        "z_jimi",
+        "z_slash",
+        "z_iggy"
+      ],
+      "once": true,
+      "glow": false,
+      "actions": [
+        {
           "type": "done",
-          "title": "🏆 Mission complete",
-          "text": "You made it out – Rico is waiting.",
+          "title": "Suite in sync",
+          "text": "Every room plays the same song.",
           "seconds": 3
         },
         {
+          "type": "phoneMessage",
+          "kind": "video",
+          "file": "Videos/02_videocall.mp4",
+          "text": "We brought some friends 🤘 Start the party song and open the door!",
+          "tvVideoOnOpen": ""
+        },
+        {
+          "type": "playlist",
+          "title": "Party of the Century",
+          "cover": "party_cover.jpg",
+          "tracks": [
+            {
+              "title": "Before We Take It All",
+              "artist": "Legends on Tour"
+            },
+            {
+              "title": "Midnight Encore",
+              "artist": "Legends on Tour"
+            },
+            {
+              "title": "Loud Enough to Wake the Sky",
+              "artist": "Legends on Tour"
+            },
+            {
+              "title": "Last Call at the Amp",
+              "artist": "Legends on Tour"
+            }
+          ]
+        },
+        {
           "type": "tvVideo",
-          "file": "Videos/04_outro.mp4"
+          "file": "Videos/03_party_end.mp4"
         },
         {
           "type": "win"

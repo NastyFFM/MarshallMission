@@ -1,12 +1,32 @@
 [
-  { "from": "rico", "text": "Yo, you alive? Found this on my phone from the pier trip.", "at": "2026-10-03T21:14:00Z" },
-  { "from": "rico", "text": "Look at us. Terrible haircuts, best summer.", "image": "pier.jpg", "at": "2026-10-03T21:14:40Z" },
-  { "from": "me", "text": "Haha, that sunburn though", "at": "2026-10-03T21:16:10Z" },
-  { "from": "rico", "text": "You still owe me for the fries.", "at": "2026-10-03T21:16:50Z" },
-  { "from": "me", "text": "Fries were a gift. Gifts are free.", "at": "2026-10-03T21:18:02Z" },
-  { "from": "rico", "text": "Whatever. Beer on Friday?", "at": "2026-10-03T21:18:30Z" },
-  { "from": "me", "text": "Friday works. Same place?", "at": "2026-10-03T21:19:11Z" },
-  { "from": "rico", "text": "Same place. Bring the good jacket this time.", "at": "2026-10-03T21:19:45Z" },
-  { "from": "me", "text": "Deal", "at": "2026-10-03T21:20:20Z" },
-  { "from": "rico", "text": "Got a job for us tonight. You in?", "at": "2026-11-19T19:02:00Z" }
+  {
+    "from": "jimi",
+    "text": "Soundcheck done. This place has a lot of rooms.",
+    "at": "2026-11-28T18:02:00Z"
+  },
+  {
+    "from": "slash",
+    "text": "Rooms with a lot of volume. My kind of house.",
+    "at": "2026-11-28T18:03:10Z"
+  },
+  {
+    "from": "iggy",
+    "text": "Everyone is playing a different song. It's glorious chaos.",
+    "at": "2026-11-28T18:04:30Z"
+  },
+  {
+    "from": "jimi",
+    "text": "Chaos is fun until the neighbours call.",
+    "at": "2026-11-28T18:05:05Z"
+  },
+  {
+    "from": "slash",
+    "text": "Find the speakers and hit SYNC. One song, every room.",
+    "at": "2026-11-28T18:06:20Z"
+  },
+  {
+    "from": "iggy",
+    "text": "We'll be waiting. Don't be late.",
+    "at": "2026-11-28T18:07:00Z"
+  }
 ]

@@ -1,7 +1,7 @@
 {
   "deviceMode": "own",
   "controlMode": "edge",
-  "totalSeconds": 90,
+  "totalSeconds": 0,
   "endSeconds": 4,
   "idleTimeoutSeconds": 120,
   "deadzone": 0.15,
@@ -9,9 +9,18 @@
   "turnSpeed": 90,
   "aimRangeDeg": 25,
   "edgeZone": 0.3,
+  "lookPitchDeg": 10,
   "invertPitch": false,
-  "voucherCode": "XMAS-DEMO",
-  "ambientLight": 0.1,
+  "voucherCode": "MARSHALL-DEMO",
+  "voucherImage": "marshall_voucher.png",
+  "voucherText": "Thanks for starting the party. Here's something from Marshall for you.",
+  "actionLabel": "SYNC",
+  "chatName": "Legends on Tour",
+  "chatAvatar": "legends_avatar.jpg",
+  "shopUrl": "https://www.marshall.com/",
+  "speakerModel": "",
+  "mixVolume": 0.8,
+  "ambientLight": 0.35,
   "lampIntensity": 40,
   "lampAngleDeg": 38,
   "idleCrossfadeSeconds": 2,
@@ -19,7 +28,5 @@
   "introSceneFadeSeconds": 1,
   "muted": false,
   "audioOutput": "tv",
-  "voucherImage": "voucher.png",
-  "voucherText": "Don't spend it all at once.",
-  "ricoAvatar": "rico.jpg"
+  "tutorial": true
 }
