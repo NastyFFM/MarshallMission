@@ -6,6 +6,8 @@ import { createScene } from './scene.js';
 import { play, soundBlocked, setMuted, createIdleLoop } from './video.js';
 import { useAssetUrls, assetPath } from './world.js';
 import { preload } from './preload.js';
+import { speakerGains, syncedCount } from './mix.js';
+import { createMix } from './audio-mix.js';
 
 const $ = (id) => document.getElementById(id);
 const ACTIVE = new Set(['tutorial', 'play']);
@@ -38,14 +40,18 @@ while (!layout) {
   if (!layout) await new Promise((r) => setTimeout(r, 2000));
 }
 const zones = layout.zones || [];
+const speakers = layout.speakers || [];
+// public settings once up front, only for the preload list (the live ones arrive over the socket)
+const boot = await fetch('/api/settings').then((r) => r.json()).catch(() => ({}));
 
 // Preload every video and model before anything starts, so playback never waits on the network
 const idleA = $('idleA'), idleB = $('idleB'), introVid = $('introVid'), actVid = $('actVid'), loseVid = $('loseVid');
 const vids = layout.videos || {};
 const roles = [[idleA, vids.idle], [idleB, vids.idle], [introVid, vids.intro], [loseVid, vids.lose]];
 const actionFiles = zones.flatMap((z) => (z.actions ?? []).flatMap((a) => [a.type === 'tvVideo' ? a.file : '', a.type === 'phoneMessage' ? a.tvVideoOnOpen : '']));
-const BGM = 'audio/BGSound.mp3';
-const files = [...new Set([...(layout.models ?? []).map((m) => m.file), ...roles.map(([, f]) => f), ...actionFiles, BGM].filter(Boolean))].map(assetPath);
+const BGM = 'audio/home.mp3', SYNC_SOUND = 'audio/sync.m4a';
+const files = [...new Set([...(layout.models ?? []).map((m) => m.file), ...roles.map(([, f]) => f), ...actionFiles, BGM,
+  ...speakers.map((s) => s.track), SYNC_SOUND, boot.speakerModel].filter(Boolean))].map(assetPath);
 const assetUrl = await preload(files, (f) => {
   $('loaderBar').style.width = `${Math.round(f * 100)}%`;
   $('loaderPct').textContent = `Loading … ${Math.round(f * 100)}%`;
@@ -57,6 +63,8 @@ bgm.dataset.file = BGM;
 bgm.volume = 0;
 useAssetUrls(assetUrl);
 $('loader').hidden = true;
+// the speakers' Web Audio mix (volume = settings.mixVolume, applied live through the level)
+const mix = createMix({ speakers, homeTrack: speakers.find((s) => s.home)?.track || BGM, urlFor: (p) => assetUrl(assetPath(p)) });
 
 const idleLoop = createIdleLoop(idleA, idleB);
 let sceneFadeFrom = 0; // timestamp when the black → 3D fade started
@@ -84,6 +92,8 @@ let seqCtrl = null, stepCtrl = null, stepType = ''; // the running sequence, and
 let hintText = '', hintUntil = 0, waitText = ''; // hint action text; what the TV waits for on the phone
 let actSynced = false; // actVid follows the phone (its sound plays there), so the TV sends no `av` for it
 let msgSeq = 0, lastMsgId = '';
+let synced = new Set(), syncFadeUntil = 0; // synced speaker ids; the cross-fade of the last SYNC runs until then
+const SYNC_FADE_MS = 1500;
 const bus = new EventTarget(); // phone messages (btn, opened, ended, av) for the handlers
 
 const fail = () => Promise.reject(new Error('skip'));
@@ -157,6 +167,25 @@ const handlers = {
   done(a, signal) {
     cheerFor(a.title || '✅ Objective complete', a.text, a.seconds * 1000);
     return sleep(a.seconds * 1000, signal);
+  },
+  // a room joins the home song: its speaker fades from its own track to the home track (same t0, so in time)
+  async sync(a, signal) {
+    if (!speakers.some((s) => s.id === a.speaker)) return;
+    synced = new Set(synced).add(a.speaker);
+    scene.setSpeakers?.(synced);
+    syncFadeUntil = performance.now() + SYNC_FADE_MS;
+    if (!tvSilent()) mix.playOnce(SYNC_SOUND); // phone audio: the phone plays it when `state.synced` grows
+    await sleep(SYNC_FADE_MS, signal);
+  },
+  // the party playlist opens on the phone; goes on when the player taps Play (or after the timeout, as skipped)
+  async playlist(a, signal, { openTimeoutMs = 60000 } = {}) {
+    if (!phone || !send({ t: 'playlist', title: a.title, cover: a.cover, tracks: a.tracks })) throw new Error('no phone');
+    waitText = '📱 Start the party playlist on your phone!';
+    const ctrl = new AbortController(), stop = () => ctrl.abort();
+    signal.addEventListener('abort', stop, { once: true });
+    const timer = setTimeout(stop, openTimeoutMs);
+    try { await when('btn', (m) => m.name === 'playlist', ctrl.signal); }
+    finally { clearTimeout(timer); signal.removeEventListener('abort', stop); }
   },
   hint(a) {
     hintText = a.text;
@@ -257,6 +286,9 @@ function resetZones() {
   prevIn = new Set();
   nowIn = new Set();
   hintText = '';
+  synced = new Set();
+  scene?.setSpeakers?.(synced);
+  mix.stop();
 }
 
 const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -280,6 +312,7 @@ try { tvMuted = localStorage.getItem('santa.tv.muted') === '1'; } catch {}
 let audioOut = null;
 try { audioOut = localStorage.getItem('santa.tv.audioOut'); } catch {}
 const phoneAudio = () => !SOLO && (audioOut ?? settings?.audioOutput) === 'phone';
+const tvSilent = () => phoneAudio() || tvMuted || !!settings?.muted; // the speaker mix stays quiet on this TV
 function applyMute() {
   setMuted(tvMuted || !!settings?.muted || phoneAudio()); // phone audio: the films' sound plays on the phone instead
   $('audioOut').classList.toggle('on', phoneAudio());
@@ -302,6 +335,8 @@ $('mute').addEventListener('click', (e) => {
 applyMute();
 // the bubble goes fullscreen (never back out); the click itself also unlocks the sound (see video.js)
 $('fsHint').addEventListener('click', (e) => { if (!isFullscreen()) toggleFullscreen(e); else e.currentTarget.blur(); });
+// the same gestures unlock the speaker mix (the fsHint click is a pointerdown too); a kiosk browser needs none
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => mix.unlock());
 
 fetch('/api/info').then((r) => r.json()).then((i) => { publicUrl = i.publicUrl || publicUrl; drawQr(); }).catch(() => {});
 
@@ -363,7 +398,7 @@ const send = (m) => ws?.readyState === WebSocket.OPEN && (ws.send(JSON.stringify
 function phoneGone() {
   phone = false;
   input.jx = input.jy = 0;
-  if (stepType === 'call' || stepType === 'phoneMessage') stepCtrl?.abort(); // can't finish without the phone: skip it
+  if (['call', 'phoneMessage', 'playlist'].includes(stepType)) stepCtrl?.abort(); // can't finish without the phone: skip it
 }
 
 function drawQr() {
@@ -494,7 +529,8 @@ function sync() {
     if (g.phase !== 'play' && seqCtrl) { seqCtrl.abort(); seqCtrl = null; } // safety net: a sequence only runs in play
     if (g.phase !== 'intro') preIntroFrom = 0;
     $('idle').classList.toggle('dim', g.phase === 'won'); // after the win the idle loop runs dimmed behind "Check your phone"
-    if (g.phase === 'idle') scene.resetPlayer();
+    if (g.phase === 'idle') { scene.resetPlayer(); mix.stop(); }
+    if (ROOM.has(g.phase) && !ROOM.has(lastPhase)) mix.start(); // solo skips calibrate within the same frame
     if (g.phase === 'idle' || g.phase === 'won') idleLoop.start();
     else if (!preIntroFrom) idleLoop.stop(); // during the pre-intro the idle loop keeps running while it fades out
     if (g.phase !== 'intro' && !introVid.hidden) { introVid.pause(); introVid.hidden = true; }
@@ -522,8 +558,9 @@ function sync() {
   lastTutStep = tutStep;
   const actionable = (g.phase === 'play' || g.phase === 'tutorial') && !g.busy && !!actionableZone(zones, nowIn, fired);
   const hint = currentHint();
-  const key = JSON.stringify([g.phase, g.light, hint, actionable, g.busy, phoneAudio()]);
-  if (key !== sentState && send({ t: 'state', phase: g.phase, light: g.light, hint, actionable, busy: g.busy, phoneAudio: phoneAudio() })) sentState = key;
+  const n = syncedCount(speakers, synced), total = speakers.length;
+  const key = JSON.stringify([g.phase, g.light, hint, actionable, g.busy, phoneAudio(), n, total]);
+  if (key !== sentState && send({ t: 'state', phase: g.phase, light: g.light, hint, actionable, busy: g.busy, phoneAudio: phoneAudio(), synced: n, total })) sentState = key;
 }
 
 // Phone audio mode: tell the phone which film runs and where, so it plays the matching <Film>.m4a in sync.
@@ -542,14 +579,33 @@ function syncPhoneAudio(now) {
   if (send({ t: 'av', file, time: playing ? el.currentTime : 0, vol })) { avKey = key; avSentAt = now; }
 }
 
+// The speaker mix while the room shows: gains from where the player stands, level 1 in the room, ducked while a
+// sequence waits on the phone, 0 under a film and outside the room. Phone audio: this TV stays silent and the
+// phone mixes the same way from `mix` (sent on change and once a second; once more with level 0 on leaving).
+// ponytail: fixed duck level; an admin slider if it needs tuning on site
+const ROOM = new Set(['calibrate', 'tutorial', 'play']), MIX_DUCK = 0.25;
+const round20 = (v) => Math.round(v * 20) / 20;
+let mixKey = '', mixSentAt = 0;
+function speakerMix(now) {
+  const room = ROOM.has(g.phase);
+  const gains = room ? speakerGains(speakers, scene.playerPos(), synced) : null;
+  const level = !room || !actVid.hidden || filmBlack > 0 ? 0 : g.busy && stepType !== 'sync' ? MIX_DUCK : 1; // SYNC itself isn't ducked
+  if (gains) mix.setGains(gains, now < syncFadeUntil ? SYNC_FADE_MS / 1000 : 0.15);
+  mix.setLevel(tvSilent() ? 0 : level * (settings?.mixVolume ?? 1));
+  if (!phoneAudio()) return;
+  const key = JSON.stringify([gains && Object.values(gains).map((v) => v.map(round20)), level]);
+  if (key === mixKey && (!room || now - mixSentAt < 1000)) return;
+  if (send({ t: 'mix', gains: gains ?? {}, level })) { mixKey = key; mixSentAt = now; }
+}
+
 // Idle loop crossfade; intro: picture fades to black in its last seconds (sound keeps playing), then black → 3D.
-// Background music on the idle screen and while the player is in the 3D room: fades in and out, quieter while
-// Rico's message waits on the phone, off during zone films. Starts from the top for every new round.
+// Background music on the idle and end screens (in the 3D room the speaker mix plays instead): fades in and out,
+// off during zone films. Starts from the top for every new round.
 // ponytail: fixed levels; admin sliders if they need tuning on site
 const BGM_VOL = 0.5, BGM_DUCK = 0.12, BGM_FADE_S = 1.5;
 let bgmAt = 0;
 function backgroundMusic(now) {
-  const room = ['idle', 'won', 'calibrate', 'tutorial', 'play'].includes(g.phase) && actVid.hidden && filmBlack === 0;
+  const room = ['idle', 'won'].includes(g.phase) && actVid.hidden && filmBlack === 0;
   const target = !room ? 0 : ricoNotice() ? BGM_DUCK : BGM_VOL;
   const step = Math.min(1, (now - (bgmAt || now)) / 1000 / BGM_FADE_S) * BGM_VOL;
   bgmAt = now;
@@ -583,6 +639,7 @@ function videos(now) {
   }
   if (ricoNotice()) black = Math.max(black, NOTICE_DIM);
   backgroundMusic(now);
+  speakerMix(now);
   const step = Math.min(1, (now - (lastVideosAt || now)) / FILM_FADE_MS), d = filmBlack - filmBlackShown;
   filmBlackShown += Math.sign(d) * Math.min(Math.abs(d), step);
   lastVideosAt = now;
@@ -613,10 +670,10 @@ function overlays(now) {
     ] : [
       ['1/3 · Look around', 'Point your flashlight at the left or right edge of the screen to turn.'],
       ['2/3 · Walk', 'Push the slider up to walk forward – pull it down to walk back.'],
-    ]).concat([['3/3 · Find the glowing spots', 'Walk up to glowing spots and press ACTION.']])[(g?.tut?.step ?? 1) - 1],
+    ]).concat([['3/3 · Find the glowing spots', 'Walk into a room and press SYNC.']])[(g?.tut?.step ?? 1) - 1],
     play: ricoNotice() ? [waitText, SOLO ? '' : 'Check your phone.'] : ['', playSub],
     timeout: ['Busted. Time’s up.', ''],
-    won: SOLO ? ['Mission complete!', 'Your cut is in the chat with Rico 💬'] : ['Check your phone!', 'Rico has sent you something.'],
+    won: SOLO ? ['PARTY STARTED.', 'Your voucher is in the chat 💬'] : ['PARTY STARTED.', 'Check your phone.'],
   }[phase] ?? ['', ''];
   // praise first, then the usual instructions
   const cheering = !!cheer && (phase === 'tutorial' || phase === 'play') && now - cheer.from < cheer.ms;
@@ -642,9 +699,13 @@ function overlays(now) {
     $('reticle').style.transform = `translate(${(aim.x + 1) / 2 * innerWidth}px, ${(1 - aim.y) / 2 * innerHeight}px)`;
     $('reticle').classList.toggle('hot', actionable);
   }
-  const hud = ACTIVE.has(phase) && g.settings.totalSeconds > 0 && actVid.hidden;
-  show('hud', hud);
-  if (hud) text('time', `${Math.max(0, Math.ceil(g.timeLeft))} s`);
+  const clock = ACTIVE.has(phase) && g.settings.totalSeconds > 0 && actVid.hidden;
+  const rooms = phase === 'play' && actVid.hidden && speakers.length > 0;
+  show('hud', clock || rooms);
+  show('time', clock);
+  if (clock) text('time', `${Math.max(0, Math.ceil(g.timeLeft))} s`);
+  show('rooms', rooms);
+  if (rooms) text('rooms', `Rooms in sync ${syncedCount(speakers, synced)}/${speakers.length}`);
   const status = replaced ? 'This TV page is now active in another window.' : !phone && phase !== 'idle' ? (SOLO ? 'Connection lost …' : 'Phone disconnected') : '';
   text('status', status);
   show('status', !!status);
@@ -669,9 +730,9 @@ function overlays(now) {
 
 // ponytail: dev aid. Fakes the phone from the console (santa.send({t:'btn',name:'start'})), or with /?dev the keyboard:
 // WASD = joystick, arrows = aim, Space = ACTION, L = light, Enter = start, N = newGame, R = recalibrate, Q = showQr,
-// H = hangUp, O / E = the last Rico message was opened / its video ended.
+// H = hangUp, P = playlist Play, O / E = the last Rico message was opened / its video ended.
 window.santa = { send: handle, get game() { return g; }, set game(v) { g = v; }, get scene() { return scene; }, get fired() { return fired; } };
-const keys = new Set(), BTN = { ' ': 'action', l: 'light', Enter: 'start', n: 'newGame', r: 'recalibrate', q: 'showQr', h: 'hangUp' };
+const keys = new Set(), BTN = { ' ': 'action', l: 'light', Enter: 'start', n: 'newGame', r: 'recalibrate', q: 'showQr', h: 'hangUp', p: 'playlist' };
 const keyName = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
 if (DEV) addEventListener('keydown', (e) => {
   if (!phone) handle({ t: 'phone', connected: true });
