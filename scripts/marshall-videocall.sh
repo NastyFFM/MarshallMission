@@ -1,0 +1,38 @@
+#!/bin/sh
+# Video call film for the phone (assets/Videos/02_videocall.mp4, portrait) from a still: slow zoom with a slight
+# hand-held sway, two subtitle lines over the top, the party song underneath.
+# Run from repo root: sh scripts/marshall-videocall.sh "<image>"
+set -e
+FF=${FFMPEG:-ffmpeg}
+IMG=${1:-MarshallAssets/Bildassets/Videocall.png}
+A=assets
+T=$(mktemp -d)
+SECS=10
+
+python3 - "$T" <<'PY'
+import sys
+from PIL import Image, ImageDraw, ImageFont
+W, H = 1080, 1920
+F = ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Black.ttf', 64)
+# the phone shows the caller header on top and the call buttons at the bottom: subtitles go just below the header
+for n, lines in enumerate([['Hey! Look what we', 'brought from the bar!'], ['Start the party song', 'and open the door!']]):
+    im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for y in range(0, 760):  # dark fade from the top so the text reads on the bright crowd
+        d.line([(0, y), (W, y)], fill=(0, 0, 0, int(190 * (1 - y / 760))))
+    for i, t in enumerate(lines):
+        d.text((W / 2, 330 + i * 90), t, font=F, fill='#F3E9D2', anchor='mm', stroke_width=4, stroke_fill='#000000')
+    im.save(f'{sys.argv[1]}/sub{n}.png')
+PY
+
+$FF -loglevel error -y -loop 1 -t $SECS -i "$IMG" -loop 1 -t $SECS -i "$T/sub0.png" -loop 1 -t $SECS -i "$T/sub1.png" -i "$A/audio/home.mp3" -t $SECS \
+  -filter_complex "\
+[0:v]scale=1080:1920,scale=2160:3840,zoompan=z='1.04+0.06*on/($SECS*25)':x='iw/2-iw/zoom/2+20*sin(on/17)':y='ih/2-ih/zoom/2+14*sin(on/23)':d=1:s=1080x1920:fps=25[bg];\
+[1:v]format=rgba,fade=in:st=0.6:d=0.4:alpha=1,fade=out:st=4.6:d=0.3:alpha=1[s0];\
+[2:v]format=rgba,fade=in:st=5.0:d=0.4:alpha=1[s1];\
+[bg][s0]overlay[b1];[b1][s1]overlay,format=yuv420p[v];\
+[3:a]volume=0.6,afade=in:d=0.5,afade=out:st=$((SECS-1)):d=1[a]" \
+  -map "[v]" -map "[a]" -c:v libx264 -crf 23 -c:a aac -b:a 128k -movflags +faststart "$A/Videos/02_videocall.mp4"
+$FF -loglevel error -y -i "$A/Videos/02_videocall.mp4" -vn -c:a copy "$A/Videos/02_videocall.m4a"
+rm -rf "$T"
+echo "wrote $A/Videos/02_videocall.mp4"
