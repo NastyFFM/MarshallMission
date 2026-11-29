@@ -36,7 +36,8 @@ PY
 }
 
 # zoom <image> <secs> <z0> <z1>: filter chain for one still, 25 fps, 1920x1080
-zoom() { echo "scale=1920:1080,scale=3840:2160,zoompan=z='$3+($4-$3)*on/($2*25)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1920x1080:fps=25"; }
+# lanczos upscale + light sharpening: the stills are only 1672 px wide, a plain bilinear upscale looks soft on a TV
+zoom() { echo "scale=3840:2160:flags=lanczos,unsharp=5:5:0.6,zoompan=z='$3+($4-$3)*on/($2*25)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1920x1080:fps=25"; }
 
 # --- mission screen: 7 s legends leave for the bar, 1 s crossfade, 7 s the sound-wave suite
 overlay $T/t1.png bottom 'Mission' 'PARTY TONIGHT' 'The legends are grabbing drinks at the bar.' 'Get the suite ready before they come back.'
@@ -48,15 +49,15 @@ $FF -loglevel error -y \
 [2:v]$(zoom x 8 1 1.05)[b2];[3:v]format=rgba,fade=in:st=1.2:d=1:alpha=1[x2];[b2][x2]overlay,format=yuv420p[s2];\
 [s1][s2]xfade=transition=fade:duration=1:offset=6,fade=in:d=0.5[v];\
 [4:a]atrim=0:14,afade=in:d=1,afade=out:st=13:d=1[a]" \
-  -map "[v]" -map "[a]" -c:v libx264 -crf 22 -c:a aac -b:a 128k -movflags +faststart "$A/Videos/01_intro_legends.mp4"
+  -map "[v]" -map "[a]" -c:v libx264 -crf 16 -preset slow -tune stillimage -c:a aac -b:a 128k -movflags +faststart "$A/Videos/01_intro_legends.mp4"
 $FF -loglevel error -y -i "$A/Videos/01_intro_legends.mp4" -vn -c:a copy "$A/Videos/01_intro_legends.m4a"
 
 # --- end: the legends storm in, faster zoom, title fades in at 2 s; 12 s so the voucher (8 s) lands inside
 overlay $T/t3.png bottom 'Loud is coming home' 'PARTY OF THE CENTURY' 'Every room. One song. Marshall Swift.'
 $FF -loglevel error -y -loop 1 -t 12 -i "$B/Rocklegenden stürmen die Suite.png" -loop 1 -t 12 -i "$T/t3.png" -i "$A/audio/home.mp3" -filter_complex "\
-[0:v]$(zoom x 12 1 1.12)[b];[1:v]format=rgba,fade=in:st=2:d=1:alpha=1[x];[b][x]overlay,format=yuv420p,fade=in:d=0.3,fade=out:st=11.3:d=0.7[v];\
+[0:v]$(zoom x 12 1 1.06)[b];[1:v]format=rgba,fade=in:st=2:d=1:alpha=1[x];[b][x]overlay,format=yuv420p,fade=in:d=0.3,fade=out:st=11.3:d=0.7[v];\
 [2:a]atrim=30:42,asetpts=PTS-STARTPTS,afade=in:d=0.3,afade=out:st=11:d=1[a]" \
-  -map "[v]" -map "[a]" -c:v libx264 -crf 22 -c:a aac -b:a 128k -movflags +faststart "$A/Videos/03_party_end.mp4"
+  -map "[v]" -map "[a]" -c:v libx264 -crf 16 -preset slow -tune stillimage -c:a aac -b:a 128k -movflags +faststart "$A/Videos/03_party_end.mp4"
 $FF -loglevel error -y -i "$A/Videos/03_party_end.mp4" -vn -c:a copy "$A/Videos/03_party_end.m4a"
 rm -rf "$T"
 echo "wrote $A/Videos/01_intro_legends.mp4 and $A/Videos/03_party_end.mp4"
