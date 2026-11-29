@@ -12,7 +12,8 @@ let embedShown = null;
 const LIVE = new Set(['calibrate', 'tutorial', 'play']);
 const TEXT = { intro: 'Get ready – look at the TV! 📺', timeout: 'Time’s up!', won: 'You did it! Look at the TV 📺' };
 
-let settings = { deviceMode: 'own', chatAvatar: 'legends_avatar.jpg', chatName: 'Legends on Tour', actionLabel: 'SYNC', shopUrl: 'https://www.marshall.com/' };
+const DEFAULTS = { deviceMode: 'own', chatAvatar: 'legends_avatar.jpg', chatName: 'Legends on Tour', actionLabel: 'SYNC', shopUrl: 'https://www.marshall.com/' };
+let settings = { ...DEFAULTS };
 let state = { phase: 'idle', light: false };
 let dead = null;
 // pid tells the server whether a reconnect is this phone again or a new player (who must not get the old voucher)
@@ -86,9 +87,10 @@ function connect() {
         if (!viewing && !state.busy && state.phase === 'play') { chatOpen = false; render(); }
       }, 5000);
       onMixState(m);
+      const wasBusy = state.busy;
       state = m;
       if (m.phase === 'idle' && call) endCall();
-      if (m.phase !== 'play') playlist = null;
+      if (m.phase !== 'play' || (wasBusy && !m.busy)) playlist = null; // the TV's playlist step ended (Play, timeout or abort)
     }
     else if (m.t === 'mix') onMix(m);
     else if (m.t === 'playlist') onPlaylist(m);
@@ -241,7 +243,7 @@ function voucherCard(e) {
   const code = el('button', 'vCode', e.code);
   code.append(el('small', '', 'tap to copy'));
   code.addEventListener('click', () => navigator.clipboard?.writeText(e.code).then(() => { code.lastChild.textContent = 'copied ✓'; }).catch(() => {}));
-  const shop = Object.assign(el('a', 'vShop', 'Redeem on marshall.com ›'), { href: settings.shopUrl || 'https://www.marshall.com/', target: '_blank', rel: 'noopener' });
+  const shop = Object.assign(el('a', 'vShop', 'Redeem on marshall.com ›'), { href: settings.shopUrl || DEFAULTS.shopUrl, target: '_blank', rel: 'noopener' });
   const pic = e.file ? [Object.assign(document.createElement('img'), { className: 'vImg', src: asset(e.file), alt: '' })] : [];
   pic[0]?.addEventListener('error', () => pic[0].remove()); // missing image: the card without it
   card.append(...pic, el('p', 'vTitle', 'FROM THE LEGENDS'), ...(e.text ? [el('p', 'vText', e.text)] : []), el('p', 'vLabel', 'Your private voucher code'), code, shop);
@@ -408,12 +410,13 @@ $('hangup').addEventListener('pointerdown', (e) => {
 // ---- phone audio mode: the speaker mix plays here (the TV sends `mix { gains, level }` from where the player stands)
 // created on the first state with phoneAudio, so phones in TV-audio mode never decode the tracks
 let mix = null, mixOn = false, mixSpeakers = [], homeTrack = '', syncFadeUntil = 0;
-const SYNC_SOUND = 'audio/sync.m4a', SYNC_FADE_S = 1.5; // the TV cross-fades a synced room over 1.5 s too
+// SYNC_FADE_S mirrors SYNC_FADE_MS in tv.js (the `mix` message carries no ramp) – change both together
+const SYNC_SOUND = 'audio/sync.m4a', SYNC_FADE_S = 1.5;
 function onMixState(m) {
   if (m.phoneAudio && !mix && !RICO && mixSpeakers.length) {
     mix = createMix({ speakers: mixSpeakers, homeTrack, urlFor: asset, volume: Number(settings.mixVolume ?? 1) });
   }
-  if (!m.phoneAudio || m.phase === 'idle' || m.phase === 'won') { mix?.stop(); mixOn = false; }
+  if (!m.phoneAudio || !LIVE.has(m.phase)) { mix?.stop(); mixOn = false; } // outside the room (idle, intro, won, timeout …)
   // a room joined the song: the sync sound here (not in solo – the game page plays it), gains fade slowly
   if (m.phoneAudio && state.synced != null && m.synced > state.synced) {
     mix?.playOnce(SYNC_SOUND);
@@ -422,7 +425,8 @@ function onMixState(m) {
 }
 function onMix({ gains, level }) {
   if (!mix) return;
-  if (!mixOn) { mix.start(); mixOn = true; }
+  // only in the room and audible: the level-0 `mix` the TV sends on leaving must not restart the tracks
+  if (!mixOn && LIVE.has(state.phase) && level > 0) { mix.start(); mixOn = true; }
   if (gains && typeof gains === 'object') mix.setGains(gains, performance.now() < syncFadeUntil ? SYNC_FADE_S : 0.15);
   if (Number.isFinite(level)) mix.setLevel(level);
 }
@@ -475,7 +479,7 @@ function render() {
   $('playlist').hidden = !playlist;
   $('plPlay').hidden = !!playlist?.done;
   $('plDone').hidden = !playlist?.done;
-  text('action', settings.actionLabel || 'SYNC');
+  text('action', settings.actionLabel || DEFAULTS.actionLabel);
   $('rooms').hidden = view !== 'play' || !state.total;
   text('rooms', `${state.synced ?? 0}/${state.total ?? 0} rooms in sync`);
   $('chat').hidden = !chatOpen;
@@ -576,7 +580,7 @@ const [s, h, layout] = await Promise.all([get('/api/settings').catch(() => ({}))
   RICO ? null : get('/api/layout').catch(() => null)]);
 settings = { ...settings, ...s };
 history = Array.isArray(h) ? h : [];
-for (const el of document.querySelectorAll('.chatName')) el.textContent = settings.chatName || 'Legends on Tour';
+for (const el of document.querySelectorAll('.chatName')) el.textContent = settings.chatName || DEFAULTS.chatName;
 if (settings.chatAvatar) { // round avatar everywhere; the initial "L" stays if the image fails
   const im = new Image();
   im.onload = () => { for (const a of document.querySelectorAll('.ava')) { a.style.backgroundImage = `url("${im.src}")`; a.classList.add('img'); } };
