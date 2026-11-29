@@ -16,7 +16,7 @@ export const DEFAULTS = {
   lookPitchDeg: 10, // the view tilts up/down with the flashlight by up to this much
   invertPitch: false,
   voucherCode: 'MARSHALL-DEMO',
-  voucherImage: 'marshall_voucher.png',
+  voucherImage: 'voucher_legends.jpg',
   voucherText: "Thanks for starting the party. Here's something from Marshall for you.",
   actionLabel: 'SYNC', // label of the action button on the phone
   chatName: 'Legends on Tour',

@@ -12,7 +12,7 @@
   "lookPitchDeg": 10,
   "invertPitch": false,
   "voucherCode": "MARSHALL-DEMO",
-  "voucherImage": "marshall_voucher.png",
+  "voucherImage": "voucher_legends.jpg",
   "voucherText": "Thanks for starting the party. Here's something from Marshall for you.",
   "actionLabel": "SYNC",
   "chatName": "Legends on Tour",

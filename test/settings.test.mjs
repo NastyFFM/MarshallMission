@@ -86,10 +86,10 @@ test('removed keys are gone', () => {
 });
 
 test('voucher image, text and Rico avatar', () => {
-  assert.equal(DEFAULTS.voucherImage, 'marshall_voucher.png');
+  assert.equal(DEFAULTS.voucherImage, 'voucher_legends.jpg');
   assert.equal(DEFAULTS.chatAvatar, 'legends_avatar.jpg');
   assert.equal(sanitize({ voucherText: 'x'.repeat(250) }).voucherText.length, 200);
-  assert.equal(sanitize({ voucherImage: '../x.png' }).voucherImage, 'marshall_voucher.png');
+  assert.equal(sanitize({ voucherImage: '../x.png' }).voucherImage, 'voucher_legends.jpg');
   assert.equal(sanitize({ voucherImage: 'a/b.png' }).voucherImage, 'a/b.png');
   assert.equal(sanitize({ voucherText: 5 }).voucherText, DEFAULTS.voucherText);
 });

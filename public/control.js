@@ -244,9 +244,9 @@ function voucherCard(e) {
   code.append(el('small', '', 'tap to copy'));
   code.addEventListener('click', () => navigator.clipboard?.writeText(e.code).then(() => { code.lastChild.textContent = 'copied ✓'; }).catch(() => {}));
   const shop = Object.assign(el('a', 'vShop', 'Redeem on marshall.com ›'), { href: settings.shopUrl || DEFAULTS.shopUrl, target: '_blank', rel: 'noopener' });
-  const pic = e.file ? [Object.assign(document.createElement('img'), { className: 'vImg', src: asset(e.file), alt: '' })] : [];
-  pic[0]?.addEventListener('error', () => pic[0].remove()); // missing image: the card without it
-  card.append(...pic, el('p', 'vTitle', 'FROM THE LEGENDS'), ...(e.text ? [el('p', 'vText', e.text)] : []), el('p', 'vLabel', 'Your private voucher code'), code, shop);
+  // the legends' photo fills the card behind the text (dark fade so the code stays readable); missing image: plain card
+  if (e.file) card.style.backgroundImage = `linear-gradient(#0003, #000c 55%, #000e), url("${asset(e.file)}")`;
+  card.append(el('p', 'vTitle', 'FROM THE LEGENDS'), ...(e.text ? [el('p', 'vText', e.text)] : []), el('p', 'vLabel', 'Your private voucher code'), code, shop);
   return card;
 }
 function onVoucher({ code, text, image }) {
