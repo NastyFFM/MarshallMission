@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GTA6 Mission – Szenen-Editor</title>
+<title>Marshall Legends – Szenen-Editor</title>
 <link rel="stylesheet" href="editor.css">
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
@@ -26,7 +26,7 @@
   <h2>Objekte</h2>
   <div id="list"></div>
   <div class="row"><select id="glbPick"></select><button id="addModel">+ Modell</button></div>
-  <div class="row"><button id="addZone">+ Zone</button></div>
+  <div class="row"><button id="addZone">+ Zone</button><button id="addSpeaker">+ Box</button></div>
 
   <h2>Werkzeug</h2>
   <div class="row" id="modes">
@@ -39,8 +39,8 @@
   <h2>Ansicht</h2>
   <div class="row"><button id="playerView">Spieler-Sicht</button></div>
   <p class="help">Maus: links ziehen = drehen, rechts ziehen = schieben, Rad = zoomen. Klick auf ein Objekt wählt es aus,
-    Entf löscht ein gewähltes Modell oder eine Zone. Türkise Boxen sind Trigger-Zonen, der gelbe Rahmen ist der begehbare Bereich.
-    Neue Modelle und Zonen erscheinen am Drehpunkt der Kamera.</p>
+    Entf löscht ein gewähltes Modell, eine Zone oder eine Box. Türkise Quader sind Trigger-Zonen, der gelbe Rahmen ist der begehbare Bereich,
+    🔊 sind die Lautsprecher-Boxen (Drahtkugel = Reichweite). Neue Modelle, Zonen und Boxen erscheinen am Drehpunkt der Kamera.</p>
 </aside>
 <canvas id="view"></canvas>
 </body>

@@ -1,11 +1,12 @@
-// Scene editor: upload files, place GLB model instances, the player's spawn, the walkable area and the trigger
-// zones with their action lists, and pick the idle/intro/lose videos. Saves the layout to the server; open TVs
+// Scene editor: upload files, place GLB model instances, the player's spawn, the walkable area, the speakers (Boxen)
+// and the trigger zones with their action lists, and pick the idle/intro/lose videos. Saves the layout to the server; open TVs
 // pick it up the next time they are idle.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
-import { loadModel, placeModel, makeZoneBox, placeZoneBox, rad } from './world.js';
+import { loadModel, placeModel, makeZoneBox, placeZoneBox, makeSpeakerMesh, placeSpeaker, rad } from './world.js';
 import { zoneForm, fileSelect } from './editor-zones.js';
+import { speakerForm } from './editor-speakers.js';
 
 const $ = (id) => document.getElementById(id);
 const deg = THREE.MathUtils.radToDeg;
@@ -75,7 +76,7 @@ onTop(rect);
 scene.add(rect);
 
 // zone: translucent box with outline (the gizmo moves/scales the box), name as a sprite above it
-function labelSprite() {
+function labelSprite(color = '#19e6d4') {
   const c = document.createElement('canvas'), tex = new THREE.CanvasTexture(c);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
   s.renderOrder = 11;
@@ -85,7 +86,7 @@ function labelSprite() {
     const g = c.getContext('2d');
     g.font = 'bold 54px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 10; g.strokeStyle = '#000'; g.strokeText(t, 256, 48, 500);
-    g.fillStyle = '#19e6d4'; g.fillText(t, 256, 48, 500);
+    g.fillStyle = color; g.fillText(t, 256, 48, 500);
     tex.needsUpdate = true;
   };
   return s;
@@ -101,6 +102,21 @@ function addZone(zone) {
 }
 layout.zones.forEach(addZone);
 
+// speaker: the placeholder box, its name above it and a wire sphere of its reach (shown while selected)
+function addSpeaker(speaker) {
+  const obj = makeSpeakerMesh();
+  placeSpeaker(obj, speaker);
+  const reach = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), new THREE.MeshBasicMaterial({ wireframe: true, transparent: true, opacity: 0.35 }));
+  reach.visible = false;
+  reach.raycast = () => {}; // the sphere must not catch clicks meant for things inside it
+  const sprite = labelSprite('#ffb066');
+  sprite.position.y = 0.4;
+  obj.add(reach, sprite);
+  onTop(obj);
+  return add({ kind: 'speaker', id: speaker.id, speaker, obj, reach, sprite, label: '', modes: ['translate'] });
+}
+(layout.speakers ?? []).forEach(addSpeaker);
+
 // ---- objects → layout ------------------------------------------------------------------------------------------
 let dirty = false;
 function sync() {
@@ -115,20 +131,31 @@ function sync() {
   post.position.y = -spawn.position.y / 2;
   for (const i of byKind('zone')) {
     const p = i.obj.position, s = i.obj.scale;
-    const c = (v) => Math.min(20, Math.max(0.05, Math.abs(v))); // the server keeps 0.05–20 m
+    const c = (v) => Math.min(60, Math.max(0.05, Math.abs(v))); // the server keeps 0.05–60 m
     s.set(c(s.x), c(s.y), c(s.z));
     i.zone.size = s.toArray().map(r3);
     i.zone.pos = [r3(p.x), r3(p.y - s.y / 2), r3(p.z)];
     i.sprite.position.set(p.x, p.y + s.y / 2 + 0.25, p.z);
   }
+  for (const i of byKind('speaker')) {
+    i.speaker.pos = i.obj.position.toArray().map(r3);
+    i.reach.scale.setScalar(i.speaker.radius);
+    i.reach.material.color.set(i.speaker.color);
+  }
   labels();
   layout.zones = byKind('zone').map((i) => i.zone);
+  layout.speakers = byKind('speaker').map((i) => i.speaker);
 }
 function labels() {
   for (const i of byKind('zone')) {
     const name = i.zone.name || i.zone.id;
     if (i.sprite.text !== name) { i.sprite.setText(name); i.sprite.text = name; }
     i.label = '🟦 ' + name;
+  }
+  for (const i of byKind('speaker')) {
+    const name = i.speaker.name || i.speaker.id;
+    if (i.sprite.text !== name) { i.sprite.setText(name); i.sprite.text = name; }
+    i.label = `🔊 ${name}${i.speaker.home ? ' (Wohnzimmer)' : ''}`;
   }
 }
 
@@ -149,6 +176,7 @@ function select(item) {
     if (!item.modes.includes(mode)) mode = item.modes[0];
     tc.attach(item.obj);
   } else tc.detach();
+  for (const i of byKind('speaker')) i.reach.visible = i === item;
   applyMode();
   listUI();
   fieldsUI();
@@ -190,7 +218,7 @@ function fieldsUI() {
     row('Größe (m)', ...[0, 1, 2].map((i) => numIn(z.size[i], set('size', i, 0.05))));
     const box = document.createElement('div');
     f.append(box);
-    zoneForm(box, z, { zones: byKind('zone').map((i) => i.zone), files, changed: () => { labels(); listUI(); markDirty(); } });
+    zoneForm(box, z, { zones: byKind('zone').map((i) => i.zone), speakers: byKind('speaker').map((i) => i.speaker), files, changed: () => { labels(); listUI(); markDirty(); } });
   } else {
     const flat = item.kind === 'boundsMin' || item.kind === 'boundsMax';
     const axes = flat ? ['x', 'z'] : ['x', 'y', 'z'];
@@ -212,14 +240,20 @@ function fieldsUI() {
     cb.onchange = () => { uniform = cb.checked; };
     row('Gleichmäßig', cb);
   }
-  if (item.kind === 'model' || item.kind === 'zone') {
+  if (item.kind === 'speaker') {
+    const box = document.createElement('div');
+    f.append(box);
+    speakerForm(box, item.speaker, { speakers: byKind('speaker').map((i) => i.speaker), files, changed: () => { sync(); listUI(); markDirty(); } });
+  }
+  if (DELETABLE.includes(item.kind)) {
     const del = document.createElement('button');
-    del.textContent = item.kind === 'zone' ? 'Zone löschen' : 'Modell löschen';
+    del.textContent = { zone: 'Zone löschen', model: 'Modell löschen', speaker: 'Box löschen' }[item.kind];
     del.className = 'danger';
     del.onclick = removeSelected;
     f.append(del);
   }
 }
+const DELETABLE = ['model', 'zone', 'speaker'];
 function markDirty() { if (!dirty) { dirty = true; say('Ungespeicherte Änderungen', false); } }
 function changed(fromGizmo) {
   sync();
@@ -270,16 +304,24 @@ $('addModel').onclick = () => {
 };
 $('addZone').onclick = () => {
   const n = nextId('z');
-  const item = addZone({ id: 'z' + n, name: 'Zone ' + n, pos: target(), size: [1.5, 2, 1.5], trigger: 'action', hint: 'Press ACTION', after: [], once: true, glow: true, actions: [] });
+  const item = addZone({ id: 'z' + n, name: 'Zone ' + n, pos: target(), size: [1.5, 2, 1.5], trigger: 'action', hint: 'Press SYNC', after: [], once: true, glow: true, actions: [] });
+  changed(false); select(item);
+};
+$('addSpeaker').onclick = () => {
+  if (byKind('speaker').length >= 8) return say('Höchstens 8 Boxen', false);
+  const n = nextId('s');
+  const item = addSpeaker({ id: 's' + n, name: 'Box ' + n, pos: target(), color: '#ff7300', track: '', radius: 6, bpm: 100, home: !byKind('speaker').length });
   changed(false); select(item);
 };
 function removeSelected() {
-  if (selected?.kind !== 'model' && selected?.kind !== 'zone') return;
+  if (!DELETABLE.includes(selected?.kind)) return;
   scene.remove(selected.obj);
   if (selected.sprite) scene.remove(selected.sprite);
   items.splice(items.indexOf(selected), 1);
   if (selected.kind === 'zone') for (const i of byKind('zone')) i.zone.after = i.zone.after.filter((id) => id !== selected.id);
-  select(null); changed(false);
+  const speakers = byKind('speaker');
+  if (selected.speaker?.home && speakers.length) speakers[0].speaker.home = true; // keep exactly one living room
+  changed(false); select(null); // sync first so the list shows the moved living-room flag
 }
 
 addEventListener('keydown', (e) => {

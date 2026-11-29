@@ -20,9 +20,11 @@ const ACTIONS = {
   call: ['Anruf', () => ({ file: '' })],
   hint: ['Hinweis', () => ({ text: '', seconds: 5 })],
   done: ['Etappe geschafft', () => ({ title: '', text: '', seconds: 3 })],
+  sync: ['Box synchronisieren', () => ({ speaker: '' })],
+  playlist: ['Playlist', () => ({ title: '', cover: '', tracks: [] })],
   win: ['Gewonnen', () => ({})],
 };
-const TRIGGERS = { enter: 'Betreten', leave: 'Verlassen', action: 'ACTION-Knopf' };
+const TRIGGERS = { enter: 'Betreten', leave: 'Verlassen', action: 'SYNC-/ACTION-Knopf' };
 const KINDS = { text: 'Text', image: 'Bild', video: 'Video' };
 
 const options = (map, value, onSet) => {
@@ -34,7 +36,7 @@ const options = (map, value, onSet) => {
 };
 
 export function zoneForm(box, zone, ctx) {
-  const { zones, files, changed } = ctx;
+  const { zones, speakers = [], files, changed } = ctx;
   const render = () => zoneForm(box, zone, ctx);
   const row = (parent, label, input, tag = 'label') => parent.append(el(tag, { className: 'one' }, label, input));
   const text = (obj, key, max) => {
@@ -81,6 +83,29 @@ export function zoneForm(box, zone, ctx) {
       row(card, 'Text', text(a, 'text', 500));
       // only a phone video can lead a TV film (the server drops it otherwise)
       if (a.kind === 'video') row(card, 'TV-Video beim Öffnen', file(a, 'tvVideoOnOpen', ['video']));
+    }
+    if (a.type === 'sync') {
+      // the server drops a sync whose speaker doesn't exist, so an unpicked one is lost on save
+      const s = el('select');
+      s.add(new Option('— Box wählen —', ''));
+      for (const sp of speakers) s.add(new Option(sp.name || sp.id, sp.id));
+      s.value = a.speaker;
+      s.onchange = () => { a.speaker = s.value; changed(); };
+      row(card, 'Box', s);
+    }
+    if (a.type === 'playlist') {
+      row(card, 'Titel', text(a, 'title', 60));
+      row(card, 'Cover', file(a, 'cover', ['image']));
+      // one track per line, "Titel – Künstler" (en dash or hyphen with spaces around it)
+      const t = el('textarea', { rows: 5, placeholder: 'Titel – Künstler', value: a.tracks.map((x) => x.artist ? `${x.title} – ${x.artist}` : x.title).join('\n') });
+      t.oninput = () => {
+        a.tracks = t.value.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 8).map((l) => {
+          const m = l.match(/^(.*?)\s+[–-]\s+(.*)$/);
+          return m ? { title: m[1].slice(0, 60), artist: m[2].slice(0, 60) } : { title: l.slice(0, 60), artist: '' };
+        });
+        changed();
+      };
+      row(card, 'Tracks (max. 8)', t);
     }
     box.append(card);
   });

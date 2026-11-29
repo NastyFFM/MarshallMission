@@ -8,13 +8,13 @@ h1 { margin: 0 0 10px; font-size: 18px; }
 h2 { margin: 18px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #8b93a1; }
 h3 { margin: 12px 0 6px; font-size: 13px; }
 .row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
-button, input, select { font: inherit; color: inherit; background: #262a33; border: 1px solid #3a3f4a; border-radius: 6px; padding: 6px 9px; }
+button, input, select, textarea { font: inherit; color: inherit; background: #262a33; border: 1px solid #3a3f4a; border-radius: 6px; padding: 6px 9px; }
 button { cursor: pointer; }
 button:hover { border-color: #6b7383; }
 button.on { background: #df0000; border-color: #df0000; }
 button.primary { background: #df0000; border-color: #df0000; font-weight: 600; }
 button.danger { margin-top: 8px; border-color: #a33; color: #ff9a90; }
-input, select { min-width: 0; }
+input, select, textarea { min-width: 0; }
 #pw, #glbPick { flex: 1; }
 #upload { width: 100%; }
 #status { min-height: 1.3em; margin: 0; font-size: 13px; }

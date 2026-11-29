@@ -10,9 +10,9 @@
       ],
       "rotY": 0,
       "scale": [
-        1,
-        1,
-        1
+        0.8,
+        0.8,
+        0.8
       ]
     }
   ],
@@ -23,20 +23,20 @@
   },
   "spawn": {
     "pos": [
-      5,
+      2,
       1.6,
-      4
+      3.2
     ],
     "yaw": 0
   },
   "bounds": {
     "min": [
-      -22.5,
-      -11.5
+      -18.2,
+      -9.2
     ],
     "max": [
-      21.5,
-      9.5
+      17.3,
+      4.5
     ]
   },
   "speakers": [
@@ -44,13 +44,13 @@
       "id": "living",
       "name": "Living room",
       "pos": [
-        15,
-        0.9,
-        4
+        10,
+        0.08,
+        2
       ],
       "color": "#ff7300",
       "track": "audio/home.mp3",
-      "radius": 8,
+      "radius": 7,
       "bpm": 100,
       "home": true
     },
@@ -58,13 +58,13 @@
       "id": "jimi",
       "name": "Jimi",
       "pos": [
-        -14,
-        0.9,
-        -6
+        -13.6,
+        0.08,
+        -5.4
       ],
       "color": "#b04cff",
       "track": "audio/jimi.mp3",
-      "radius": 8,
+      "radius": 7,
       "bpm": 72,
       "home": false
     },
@@ -72,13 +72,13 @@
       "id": "slash",
       "name": "Slash",
       "pos": [
-        2,
-        0.9,
-        -7
+        -0.4,
+        0.08,
+        -6.4
       ],
       "color": "#e0262b",
       "track": "audio/slash.mp3",
-      "radius": 8,
+      "radius": 7,
       "bpm": 124,
       "home": false
     },
@@ -86,13 +86,13 @@
       "id": "iggy",
       "name": "Iggy",
       "pos": [
-        17,
-        0.9,
-        -7
+        13.6,
+        0.08,
+        -3.2
       ],
       "color": "#29d3ff",
       "track": "audio/iggy.mp3",
-      "radius": 8,
+      "radius": 7,
       "bpm": 152,
       "home": false
     }
@@ -102,13 +102,13 @@
       "id": "z_living",
       "name": "Wohnzimmer",
       "pos": [
-        15,
+        10,
         0,
-        4
+        2
       ],
       "size": [
         3,
-        2,
+        2.5,
         3
       ],
       "trigger": "action",
@@ -127,13 +127,13 @@
       "id": "z_jimi",
       "name": "Jimi",
       "pos": [
-        -14,
+        -13.6,
         0,
-        -6
+        -5.4
       ],
       "size": [
         3,
-        2,
+        2.5,
         3
       ],
       "trigger": "action",
@@ -152,13 +152,13 @@
       "id": "z_slash",
       "name": "Slash",
       "pos": [
-        2,
+        -0.4,
         0,
-        -7
+        -6.4
       ],
       "size": [
         3,
-        2,
+        2.5,
         3
       ],
       "trigger": "action",
@@ -177,13 +177,13 @@
       "id": "z_iggy",
       "name": "Iggy",
       "pos": [
-        17,
+        13.6,
         0,
-        -7
+        -3.2
       ],
       "size": [
         3,
-        2,
+        2.5,
         3
       ],
       "trigger": "action",
@@ -202,14 +202,14 @@
       "id": "z_alle",
       "name": "Alle",
       "pos": [
-        -0.5,
+        -0.45,
         0,
-        -1
+        -2.35
       ],
       "size": [
-        44,
-        4,
-        21
+        36.5,
+        3,
+        14.7
       ],
       "trigger": "enter",
       "hint": "",
