@@ -99,12 +99,42 @@ $FF -loglevel error -y \
   -map "[v]" -map "[a]" -t 15 -c:v libx264 -crf 16 -preset slow -tune stillimage -c:a aac -b:a 128k -movflags +faststart "$A/Videos/01_intro_legends.mp4"
 $FF -loglevel error -y -i "$A/Videos/01_intro_legends.mp4" -vn -c:a copy "$A/Videos/01_intro_legends.m4a"
 
-# --- end: the legends storm in, faster zoom, title fades in at 2 s; 12 s so the voucher (8 s) lands inside
+# --- end: the legends storm in, then a party montage of the EndScreen/ stills (sorted by the -N in the name),
+# 0.5 s crossfades, alternating zoom in/out; title on the first and the last shot. The voucher reaches the
+# phone 2 s in (VOUCHER_AT in tv.js).
 overlay $T/t3.png bottom 'Loud is coming home' 'PARTY OF THE CENTURY' 'Every room. One song. Marshall Swift.'
-$FF -loglevel error -y -loop 1 -t 12 -i "$B/Rocklegenden stürmen die Suite.png" -loop 1 -t 12 -i "$T/t3.png" -i "$A/audio/home.mp3" -filter_complex "\
-[0:v]$(zoom x 12 1 1.06)[b];[1:v]format=rgba,fade=in:st=2:d=1:alpha=1[x];[b][x]overlay,format=yuv420p,fade=in:d=0.3,fade=out:st=11.3:d=0.7[v];\
-[2:a]atrim=30:42,asetpts=PTS-STARTPTS,afade=in:d=0.3,afade=out:st=11:d=1[a]" \
-  -map "[v]" -map "[a]" -c:v libx264 -crf 16 -preset slow -tune stillimage -c:a aac -b:a 128k -movflags +faststart "$A/Videos/03_party_end.mp4"
+END_IMGS=$(ls "$B/EndScreen/"*.png | sed -E 's/.*-([0-9]+)\.png$/\1 &/' | sort -n | cut -d' ' -f2-)
+set -- "$B/Rocklegenden stürmen die Suite.png"
+IFS='
+'
+for f in $END_IMGS; do set -- "$@" "$f"; done
+unset IFS
+N=$#; FIRST=4.5; MID=3.2; LAST=4; XF=0.5
+INPUTS=""; FILTER=""; OFF=0; i=0; TOTAL=0
+for f in "$@"; do
+  d=$MID; [ $i -eq 0 ] && d=$FIRST; [ $i -eq $((N-1)) ] && d=$LAST
+  z0=1; z1=1.07; [ $((i % 2)) -eq 1 ] && { z0=1.07; z1=1; }
+  INPUTS="$INPUTS -loop 1 -t $d -i \"$f\""
+  FILTER="$FILTER[$i:v]$(zoom x $d $z0 $z1),format=yuv420p[c$i];"
+  TOTAL=$(echo "$TOTAL + $d" | bc)
+  i=$((i+1))
+done
+TOTAL=$(echo "$TOTAL - ($N - 1) * $XF" | bc)
+# title layer twice: first shot (from 1 s) and last shot
+TI=$N; INPUTS="$INPUTS -loop 1 -t $TOTAL -i \"$T/t3.png\" -loop 1 -t $TOTAL -i \"$T/t3.png\" -i \"$A/audio/home.mp3\""
+prev=c0; acc=$FIRST; j=1
+while [ $j -lt $N ]; do
+  d=$MID; [ $j -eq $((N-1)) ] && d=$LAST
+  off=$(echo "$acc - $XF" | bc)
+  FILTER="$FILTER[$prev][c$j]xfade=transition=fade:duration=$XF:offset=$off[m$j];"
+  prev=m$j; acc=$(echo "$acc + $d - $XF" | bc); j=$((j+1))
+done
+LS=$(echo "$TOTAL - $LAST" | bc)
+FILTER="$FILTER[$TI:v]format=rgba,fade=in:st=1:d=0.8:alpha=1,fade=out:st=3.6:d=0.4:alpha=1[t1];\
+[$((TI+1)):v]format=rgba,fade=in:st=$LS:d=0.8:alpha=1[t2];[$prev][t1]overlay[o1];[o1][t2]overlay,fade=in:d=0.3,fade=out:st=$(echo "$TOTAL - 0.8" | bc):d=0.8[v];\
+[$((TI+2)):a]atrim=30:$(echo "30 + $TOTAL" | bc),asetpts=PTS-STARTPTS,afade=in:d=0.3,afade=out:st=$(echo "$TOTAL - 1.2" | bc):d=1.2[a]"
+eval "$FF -loglevel error -y $INPUTS -filter_complex \"$FILTER\" -map '[v]' -map '[a]' -t $TOTAL \
+  -c:v libx264 -crf 16 -preset slow -tune stillimage -c:a aac -b:a 128k -movflags +faststart \"$A/Videos/03_party_end.mp4\""
 $FF -loglevel error -y -i "$A/Videos/03_party_end.mp4" -vn -c:a copy "$A/Videos/03_party_end.m4a"
 rm -rf "$T"
 echo "wrote $A/Videos/01_intro_legends.mp4 and $A/Videos/03_party_end.mp4"
