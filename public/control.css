@@ -109,6 +109,7 @@ body.embed #chatList { padding-inline: max(12px, calc(50% - 300px)); } /* landsc
 /* voucher card (chat bubble and viewer): image, From the Legends, private code (tap = copy) + shop button */
 .voucher { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 14px; border-radius: 18px; text-align: center;
   background: linear-gradient(135deg, #1e1a12, #000) center 15% / cover no-repeat; border: 2px solid var(--accent); user-select: text; -webkit-user-select: text; }
+.vLogo { width: 58%; max-width: 240px; height: auto; filter: drop-shadow(0 2px 6px #000); }
 .vTitle { font-size: 30px; font-weight: 900; letter-spacing: .04em; }
 .vImg { width: 100%; border-radius: 12px; }
 .vText { font-size: 15px; color: #FFFFFF; }

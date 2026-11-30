@@ -238,6 +238,7 @@ function onMsg({ id, kind, file, text, sync }) {
 
 let voucherShown = false; // once per page load the voucher opens the chat, also when it was already in it
 // the voucher: "From the Legends" card with its image, the player's private code (tap = copy) and a button to the shop
+const LOGO = 'marshall_logo.png'; // white script logo, cut from the idle video (scripts/marshall-look.sh)
 function voucherCard(e) {
   const el = (tag, cls, txt) => Object.assign(document.createElement(tag), { className: cls, textContent: txt });
   const card = el('div', 'voucher');
@@ -247,7 +248,9 @@ function voucherCard(e) {
   const shop = Object.assign(el('a', 'vShop', 'Redeem on marshall.com ›'), { href: settings.shopUrl || DEFAULTS.shopUrl, target: '_blank', rel: 'noopener' });
   // the legends' photo fills the card behind the text (dark fade so the code stays readable); missing image: plain card
   if (e.file) card.style.backgroundImage = `linear-gradient(#0003, #000c 55%, #000e), url("${asset(e.file)}")`;
-  card.append(el('p', 'vTitle', 'FROM THE LEGENDS'), ...(e.text ? [el('p', 'vText', e.text)] : []), el('p', 'vLabel', 'Your private voucher code'), code, shop);
+  const logo = Object.assign(document.createElement('img'), { className: 'vLogo', src: asset(LOGO), alt: 'Marshall' });
+  logo.addEventListener('error', () => logo.remove());
+  card.append(logo, el('p', 'vTitle', 'FROM THE LEGENDS'), ...(e.text ? [el('p', 'vText', e.text)] : []), el('p', 'vLabel', 'Your private voucher code'), code, shop);
   return card;
 }
 function onVoucher({ code, text, image }) {
@@ -590,7 +593,7 @@ const mixFiles = [...mixSpeakers.map((sp) => sp.track), homeTrack, SYNC_SOUND];
 const filmPaths = [...new Set(FILMS)].map(filmUrl); // small; tried always, since each TV can switch to phone audio itself
 // the files Rico sends during the game (phoneMessage actions) and the voucher, as asset() names them
 const ricoFiles = [...zoneActions.map((a) => (a.type === 'phoneMessage' && a.kind !== 'text' ? a.file : a.type === 'playlist' ? a.cover : '')),
-  settings.voucherImage, ...mixFiles].filter(Boolean).map((f) => `/assets/${encodeURI(f)}`);
+  settings.voucherImage, LOGO, ...mixFiles].filter(Boolean).map((f) => `/assets/${encodeURI(lookFile(f))}`); // same paths as asset()
 const assetUrl = RICO ? (p) => p : await preload([...new Set([...SOUNDS.map(([, p]) => p), ...filmPaths, ...ricoFiles])], (f) => { $('loaderBar').style.width = `${Math.round(f * 100)}%`; });
 preloaded = assetUrl;
 for (const [audio, p] of SOUNDS) audio.src = assetUrl(p);
