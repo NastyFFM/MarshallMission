@@ -3,6 +3,7 @@
 #   01_intro_legends.mp4  mission briefing: the legends leave for the bar → flash → the sound-wave suite
 #   03_party_end.mp4      party montage (party song audio/party.mp3 from the top): the legends storm in, then EndScreen/*-N.png; Marshall logo + claim throughout
 #   04_party_loop.mp4     endless loop of the EndScreen stills for the end screen (layout videos.won)
+# Both slideshows cut quick flash zooms of other stills in between (scripts/marshall-montage.py).
 # Two looks (see public/look.js):
 #   LOOK=neon  (default) black and white with neon green highlights → assets/Videos/
 #   LOOK=color original colours, orange accents                    → assets/color/Videos/
@@ -129,53 +130,27 @@ prep "$B/Rocklegenden stürmen die Suite.png" $T/e0.png "$F1"
 for f in $(ls "$B/EndScreen/"*.png | sed -E 's/.*-([0-9]+)\.png$/\1/' | sort -n); do
   n=$((n+1)); prep "$(ls "$B/EndScreen/"*-$f.png)" $T/e$n.png "$F1"
 done
-N=$((n+1)); FIRST=4.5; MID=3.2; LAST=4; XF=0.5
-INPUTS=""; FILTER=""; TOTAL=0; i=0
-while [ $i -lt $N ]; do
-  d=$MID; [ $i -eq 0 ] && d=$FIRST; [ $i -eq $((N-1)) ] && d=$LAST
-  z0=1; z1=1.07; [ $((i % 2)) -eq 1 ] && { z0=1.07; z1=1; }
-  INPUTS="$INPUTS -loop 1 -t $d -i $T/e$i.png"
-  FILTER="$FILTER[$i:v]$(zoom x $d $z0 $z1),format=yuv420p[c$i];"
-  TOTAL=$(echo "$TOTAL + $d" | bc); i=$((i+1))
-done
-TOTAL=$(echo "$TOTAL - ($N - 1) * $XF" | bc)
-TI=$N
-INPUTS="$INPUTS -loop 1 -t $TOTAL -i $T/t3.png -loop 1 -t $TOTAL -i $T/t3.png -loop 1 -t $TOTAL -i $T/brand.png -i $A/audio/party.mp3"
-prev=c0; acc=$FIRST; j=1
-while [ $j -lt $N ]; do
-  d=$MID; [ $j -eq $((N-1)) ] && d=$LAST
-  FILTER="$FILTER[$prev][c$j]xfade=transition=fade:duration=$XF:offset=$(echo "$acc - $XF" | bc)[m$j];"
-  prev=m$j; acc=$(echo "$acc + $d - $XF" | bc); j=$((j+1))
-done
+N=$((n+1)); FIRST=4.5; MID=3.2; LAST=4
+# picture: slideshow with quick flash zooms of other stills between two shots (scripts/marshall-montage.py)
+python3 scripts/marshall-montage.py $T/endv.mp4 $FIRST $MID $LAST $(i=0; while [ $i -lt $N ]; do echo $T/e$i.png; i=$((i+1)); done)
+TOTAL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 $T/endv.mp4)
 LS=$(echo "$TOTAL - $LAST" | bc)
-FILTER="$FILTER[$TI:v]format=rgba,fade=in:st=1:d=0.8:alpha=1,fade=out:st=3.6:d=0.4:alpha=1[t1];\
-[$((TI+1)):v]format=rgba,fade=in:st=$LS:d=0.8:alpha=1[t2];[$((TI+2)):v]format=rgba,fade=in:st=0.3:d=0.6:alpha=1[br];\
-[$prev][t1]overlay[o1];[o1][t2]overlay[o2];[o2][br]overlay,fade=in:d=0.3,fade=out:st=$(echo "$TOTAL - 0.8" | bc):d=0.8[v];\
-[$((TI+3)):a]atrim=0:$TOTAL,asetpts=PTS-STARTPTS,afade=in:d=0.1,afade=out:st=$(echo "$TOTAL - 1.2" | bc):d=1.2[a]"
-$FF -loglevel error -y $INPUTS -filter_complex "$FILTER" -map '[v]' -map '[a]' -t $TOTAL \
-  -c:v libx264 -crf 16 -preset slow -tune stillimage -c:a aac -b:a 128k -movflags +faststart "$OUT/03_party_end.mp4"
+# title on the first shot (1–4 s) and the last shot, brand on top all the time, the party song from the top
+$FF -loglevel error -y -i $T/endv.mp4 -loop 1 -t $TOTAL -i $T/t3.png -loop 1 -t $TOTAL -i $T/t3.png -loop 1 -t $TOTAL -i $T/brand.png \
+  -i $A/audio/party.mp3 -filter_complex "\
+[1:v]format=rgba,fade=in:st=1:d=0.8:alpha=1,fade=out:st=3.6:d=0.4:alpha=1[t1];[2:v]format=rgba,fade=in:st=$LS:d=0.8:alpha=1[t2];\
+[3:v]format=rgba,fade=in:st=0.3:d=0.6:alpha=1[br];[0:v][t1]overlay[o1];[o1][t2]overlay[o2];[o2][br]overlay,format=yuv420p,\
+fade=in:d=0.3,fade=out:st=$(echo "$TOTAL - 0.8" | bc):d=0.8[v];\
+[4:a]atrim=0:$TOTAL,asetpts=PTS-STARTPTS,afade=in:d=0.1,afade=out:st=$(echo "$TOTAL - 1.2" | bc):d=1.2[a]" \
+  -map '[v]' -map '[a]' -t $TOTAL -c:v libx264 -crf 16 -preset slow -c:a aac -b:a 128k -movflags +faststart "$OUT/03_party_end.mp4"
 $FF -loglevel error -y -i "$OUT/03_party_end.mp4" -vn -c:a copy "$OUT/03_party_end.m4a"
+
 # --- party loop for the end screen (endless, silent: the background music plays on the TV): the EndScreen stills
-# again with crossfades and the brand on top; it ends crossfading into its own first frame, so the loop has no cut.
-INPUTS=""; FILTER=""; i=1; D=4; LOOPT=0
-while [ $i -lt $N ]; do
-  z0=1; z1=1.06; [ $((i % 2)) -eq 0 ] && { z0=1.06; z1=1; }
-  INPUTS="$INPUTS -loop 1 -t $D -i $T/e$i.png"
-  FILTER="$FILTER[$((i-1)):v]$(zoom x $D $z0 $z1),format=yuv420p[p$i];"
-  i=$((i+1))
-done
-K=$((N-1))  # number of party stills
-INPUTS="$INPUTS -loop 1 -t 1 -i $T/e1.png -loop 1 -t 60 -i $T/brand.png"
-FILTER="$FILTER[$K:v]$(zoom x $D 1 1.06),format=yuv420p,trim=0:$XF,setpts=PTS-STARTPTS[pz];"
-prev=p1; acc=$D; j=2
-while [ $j -le $K ]; do
-  FILTER="$FILTER[$prev][p$j]xfade=transition=fade:duration=$XF:offset=$(echo "$acc - $XF" | bc)[q$j];"
-  prev=q$j; acc=$(echo "$acc + $D - $XF" | bc); j=$((j+1))
-done
-LOOPT=$acc
-FILTER="$FILTER[$prev][pz]xfade=transition=fade:duration=$XF:offset=$(echo "$LOOPT - $XF" | bc)[lp];[$((K+1)):v]format=rgba[bb];[lp][bb]overlay=shortest=1,format=yuv420p[v]"
-$FF -loglevel error -y $INPUTS -filter_complex "$FILTER" -map '[v]' -an -t $LOOPT \
-  -c:v libx264 -crf 18 -preset slow -tune stillimage -movflags +faststart "$OUT/04_party_loop.mp4"
+# with the same flash zooms, also between the last and the first, so the loop has no visible seam; brand on top.
+python3 scripts/marshall-montage.py $T/loopv.mp4 4 4 4 --loop $(i=1; while [ $i -lt $N ]; do echo $T/e$i.png; i=$((i+1)); done)
+LOOPT=$(ffprobe -v error -show_entries format=duration -of csv=p=0 $T/loopv.mp4)
+$FF -loglevel error -y -i $T/loopv.mp4 -loop 1 -t $LOOPT -i $T/brand.png -filter_complex "[1:v]format=rgba[bb];[0:v][bb]overlay=shortest=1,format=yuv420p[v]" \
+  -map '[v]' -an -t $LOOPT -c:v libx264 -crf 18 -preset slow -movflags +faststart "$OUT/04_party_loop.mp4"
 
 rm -rf "$T"
 echo "wrote $OUT/01_intro_legends.mp4, 03_party_end.mp4 and 04_party_loop.mp4 ($LOOK)"
