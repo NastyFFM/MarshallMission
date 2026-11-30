@@ -52,8 +52,9 @@ const roles = [[idleA, vids.idle], [idleB, vids.idle], [introVid, vids.intro], [
 // end screen: the party loop (if set) replaces the idle film in the two loop players; QR comes after WON_QR_S
 const WON_QR_S = 15;
 const actionFiles = zones.flatMap((z) => (z.actions ?? []).flatMap((a) => [a.type === 'tvVideo' ? a.file : '', a.type === 'phoneMessage' ? a.tvVideoOnOpen : '']));
-const BGM = 'audio/home.mp3', SYNC_SOUND = 'audio/sync.m4a';
-const files = [...new Set([...(layout.models ?? []).map((m) => m.file), ...roles.map(([, f]) => f), vids.won, ...actionFiles, BGM,
+// background music: the home song on the idle screen; on the end screen the party song, continuing where the end film left it
+const BGM = 'audio/home.mp3', PARTY_SONG = 'audio/party.mp3', SYNC_SOUND = 'audio/sync.m4a';
+const files = [...new Set([...(layout.models ?? []).map((m) => m.file), ...roles.map(([, f]) => f), vids.won, ...actionFiles, BGM, PARTY_SONG,
   ...speakers.map((s) => s.track), SYNC_SOUND, boot.speakerModel].filter(Boolean))].map(assetPath);
 const assetUrl = await preload(files, (f) => {
   $('loaderBar').style.width = `${Math.round(f * 100)}%`;
@@ -66,8 +67,15 @@ function setLoopFilm(f) {
   for (const v of [idleA, idleB]) { v.dataset.file = f; v.src = assetUrl(assetPath(f)); }
 }
 const bgm = $('bgm');
-bgm.src = assetUrl(assetPath(BGM));
-bgm.dataset.file = BGM;
+function setBgm(f, at = 0) {
+  if (bgm.dataset.file === f) return;
+  bgm.pause();
+  bgm.src = assetUrl(assetPath(f));
+  bgm.dataset.file = f;
+  bgm.volume = 0;
+  bgm.currentTime = at;
+}
+setBgm(BGM);
 bgm.volume = 0;
 useAssetUrls(assetUrl);
 $('loader').hidden = true;
@@ -547,6 +555,9 @@ function sync() {
     const party = g.phase === 'won' && !!vids.won;
     $('idle').classList.toggle('dim', g.phase === 'won' && !party); // no party loop: the idle loop runs dimmed behind "Check your phone"
     if (g.phase === 'idle' || g.phase === 'won') setLoopFilm(party ? vids.won : vids.idle);
+    // end screen: the party song picks up where the end film (its sound is the same song from the top) stopped
+    if (g.phase === 'won') setBgm(PARTY_SONG, Number.isFinite(actVid.duration) ? actVid.duration : 0);
+    else if (g.phase === 'idle') setBgm(BGM);
     if (g.phase === 'idle') { scene.resetPlayer(); mix.stop(); }
     if (ROOM.has(g.phase) && !ROOM.has(lastPhase)) mix.start(); // solo skips calibrate within the same frame
     if (g.phase === 'idle' || g.phase === 'won') idleLoop.start();
@@ -635,7 +646,7 @@ function backgroundMusic(now) {
   bgmAt = now;
   const d = target - bgm.volume;
   bgm.volume = Math.max(0, Math.min(1, bgm.volume + Math.sign(d) * Math.min(Math.abs(d), step)));
-  if (target > 0 && bgm.paused) { if (bgm.volume === 0 && !ACTIVE.has(g.phase)) bgm.currentTime = 0; play(bgm); }
+  if (target > 0 && bgm.paused) { if (bgm.volume === 0 && g.phase === 'idle') bgm.currentTime = 0; play(bgm); } // the party song keeps its place
   else if (target === 0 && bgm.volume === 0 && !bgm.paused) bgm.pause();
 }
 function videos(now) {

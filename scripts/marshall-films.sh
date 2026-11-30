@@ -1,7 +1,7 @@
 #!/bin/sh
 # TV films from stills (zoom, text that shoots in, home song underneath), plus the <Film>.m4a sibling for phone audio.
 #   01_intro_legends.mp4  mission briefing: the legends leave for the bar → flash → the sound-wave suite
-#   03_party_end.mp4      party montage: the legends storm in, then EndScreen/*-N.png; Marshall logo + claim throughout
+#   03_party_end.mp4      party montage (party song audio/party.mp3 from the top): the legends storm in, then EndScreen/*-N.png; Marshall logo + claim throughout
 #   04_party_loop.mp4     endless loop of the EndScreen stills for the end screen (layout videos.won)
 # Two looks (see public/look.js):
 #   LOOK=neon  (default) black and white with neon green highlights → assets/Videos/
@@ -140,7 +140,7 @@ while [ $i -lt $N ]; do
 done
 TOTAL=$(echo "$TOTAL - ($N - 1) * $XF" | bc)
 TI=$N
-INPUTS="$INPUTS -loop 1 -t $TOTAL -i $T/t3.png -loop 1 -t $TOTAL -i $T/t3.png -loop 1 -t $TOTAL -i $T/brand.png -i $A/audio/home.mp3"
+INPUTS="$INPUTS -loop 1 -t $TOTAL -i $T/t3.png -loop 1 -t $TOTAL -i $T/t3.png -loop 1 -t $TOTAL -i $T/brand.png -i $A/audio/party.mp3"
 prev=c0; acc=$FIRST; j=1
 while [ $j -lt $N ]; do
   d=$MID; [ $j -eq $((N-1)) ] && d=$LAST
@@ -151,7 +151,7 @@ LS=$(echo "$TOTAL - $LAST" | bc)
 FILTER="$FILTER[$TI:v]format=rgba,fade=in:st=1:d=0.8:alpha=1,fade=out:st=3.6:d=0.4:alpha=1[t1];\
 [$((TI+1)):v]format=rgba,fade=in:st=$LS:d=0.8:alpha=1[t2];[$((TI+2)):v]format=rgba,fade=in:st=0.3:d=0.6:alpha=1[br];\
 [$prev][t1]overlay[o1];[o1][t2]overlay[o2];[o2][br]overlay,fade=in:d=0.3,fade=out:st=$(echo "$TOTAL - 0.8" | bc):d=0.8[v];\
-[$((TI+3)):a]atrim=30:$(echo "30 + $TOTAL" | bc),asetpts=PTS-STARTPTS,afade=in:d=0.3,afade=out:st=$(echo "$TOTAL - 1.2" | bc):d=1.2[a]"
+[$((TI+3)):a]atrim=0:$TOTAL,asetpts=PTS-STARTPTS,afade=in:d=0.1,afade=out:st=$(echo "$TOTAL - 1.2" | bc):d=1.2[a]"
 $FF -loglevel error -y $INPUTS -filter_complex "$FILTER" -map '[v]' -map '[a]' -t $TOTAL \
   -c:v libx264 -crf 16 -preset slow -tune stillimage -c:a aac -b:a 128k -movflags +faststart "$OUT/03_party_end.mp4"
 $FF -loglevel error -y -i "$OUT/03_party_end.mp4" -vn -c:a copy "$OUT/03_party_end.m4a"
