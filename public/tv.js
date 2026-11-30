@@ -62,9 +62,11 @@ const assetUrl = await preload(files, (f) => {
 });
 for (const [v, f] of roles) if (f) { v.dataset.file = f; v.src = assetUrl(assetPath(f)); }
 // both loop players switch between the idle film and the party loop (end screen)
+// returns true when it switched (a new src stops the players, so the loop has to start again)
 function setLoopFilm(f) {
-  if (!f || idleA.dataset.file === f) return;
+  if (!f || idleA.dataset.file === f) return false;
   for (const v of [idleA, idleB]) { v.dataset.file = f; v.src = assetUrl(assetPath(f)); }
+  return true;
 }
 const bgm = $('bgm');
 function setBgm(f, at = 0, vol = 0) {
@@ -558,7 +560,8 @@ function sync() {
     if (g.phase !== 'intro') preIntroFrom = 0;
     const party = g.phase === 'won' && !!vids.won;
     $('idle').classList.toggle('dim', g.phase === 'won' && !party); // no party loop: the idle loop runs dimmed behind "Check your phone"
-    if (g.phase === 'idle' || g.phase === 'won') setLoopFilm(party ? vids.won : vids.idle);
+    // won → idle (next player): the loop is still running with the party film; after the switch it restarts below
+    if ((g.phase === 'idle' || g.phase === 'won') && setLoopFilm(party ? vids.won : vids.idle)) idleLoop.stop();
     // end screen: the party song picks up where the end film (its sound is the same song from the top) stopped
     if (g.phase === 'won') {
       setBgm(PARTY_SONG, Number.isFinite(actVid.duration) ? actVid.duration : 0, 1); // straight on at film level
