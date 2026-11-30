@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadModel, placeModel, rad, makeSpeakerMesh, placeSpeaker } from './world.js';
+import { loadModel, placeModel, rad, makeSpeakerMesh, placeSpeaker, blackAndWhite } from './world.js';
 import { createWaves } from './waves.js';
 
 const TILT = -0.2; // ponytail: fixed downward tilt so floor rings stay in view
@@ -38,7 +38,7 @@ export function createScene(canvas, settings, layout) {
   floor.position.y = -0.005;
   scene.add(floor);
   for (const m of layout.models) {
-    loadModel(m.file).then((obj) => { if (obj) { placeModel(obj, m); scene.add(obj); } });
+    loadModel(m.file).then((obj) => { if (obj) { placeModel(obj, m); scene.add(blackAndWhite(obj)); } });
   }
 
   // speakers: the speakerModel GLB (one clone each) or the box placeholder; waves and room lights around them
