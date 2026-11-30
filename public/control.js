@@ -1,5 +1,6 @@
 import { preload } from './preload.js';
 import { createMix } from './audio-mix.js';
+import { LOOK, lookFile } from './look.js';
 
 const $ = (id) => document.getElementById(id);
 const text = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
@@ -113,7 +114,7 @@ function connect() {
 
 // Rico's media (message videos/images, voucher) come preloaded as blob URLs once the page is ready, so they start without buffering
 let preloaded = (p) => p;
-const asset = (f) => preloaded(`/assets/${encodeURI(f)}`);
+const asset = (f) => preloaded(`/assets/${encodeURI(lookFile(f))}`);
 
 // ---- Rico chat: history from /api/chat (seed, read-only), then rico.chat in localStorage
 // rico.chat entries: { from: 'rico'|'me', text, kind: 'text'|'image'|'video', file, at } (+ id, sid, sync, opened/openedSent, ended/endedSent, stale for
@@ -337,7 +338,7 @@ ring.loop = true;
 // sound along: <file>.m4a if there is one (small, preloaded), else the file itself (streamed); also the background music
 const film = new Audio();
 const FILMS = ['IdleLoop', 'GameIntro', 'End']; // + the layout's intro and zone films (added after /api/layout)
-let filmUrl = (f) => `/assets/${f}.m4a`; // after preloading: the .m4a's blob URL, or the film
+let filmUrl = (f) => `/assets/${lookFile(`${f}.m4a`)}`; // after preloading: the .m4a's blob URL, or the film
 let lastAv = null, soundOn = false; // soundOn: the player confirmed sound in phone audio mode (once per page load)
 function syncFilm(av) {
   lastAv = av;
@@ -595,7 +596,7 @@ preloaded = assetUrl;
 for (const [audio, p] of SOUNDS) audio.src = assetUrl(p);
 { // the TV may name the film with or without extension; no preloaded .m4a → stream the film itself
   const path = filmUrl;
-  filmUrl = (f) => { const base = f.replace(/\.\w+$/, ''); const u = assetUrl(path(base)); return u.startsWith('blob:') ? u : `/assets/${base === f ? `${f}.mp4` : f}`; };
+  filmUrl = (f) => { const base = f.replace(/\.\w+$/, ''); const u = assetUrl(path(base)); return u.startsWith('blob:') ? u : `/assets/${lookFile(base === f ? `${f}.mp4` : f)}`; };
 }
 // iPhone only lets a sound play later if it was started once in a tap (START); that needs a source that
 // surely exists – the ringtone; the first film message / call then swaps in the real track

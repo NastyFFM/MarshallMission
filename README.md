@@ -41,6 +41,9 @@ Ton auf dem Handy: Admin „Ton-Ausgabe“ oder das Handy-Symbol oben rechts am 
 ## URLs
 
 - `/` TV (Debug: `santa.send({...})` in der Konsole; mit `/?dev` Tasten WASD Joystick, Pfeile Zielen, Space Klick, L Licht, Enter Start)
+- `/neon` TV im Marshall-Look (schwarz-weiß + Neongrün, wie `/`), `/color` TV in Originalfarben mit orangen Akzenten.
+  Der QR-Code gibt den Look ans Handy weiter (`&look=color`). Farbversionen der Filme/Fotos liegen unter `assets/color/`
+  (`LOOK=color sh scripts/marshall-films.sh`, `LOOK=color sh scripts/marshall-videocall.sh`, `sh scripts/marshall-look.sh`).
 - `/control?s=<id>` Handy (kommt per QR)
 - `/admin` Einstellungen; Änderungen gelten ab dem nächsten Spiel, Licht und Video-Blenden sofort. Ohne `ADMIN_PASSWORD` lehnt der Server Speichern mit 503 ab. Werte liegen in `data/settings.json`.
 - `/assets/…` Medien aus `assets/` (Uploads aus dem Editor in `data/uploads/` gewinnen bei gleichem Namen).

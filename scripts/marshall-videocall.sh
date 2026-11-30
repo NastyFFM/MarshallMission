@@ -2,13 +2,19 @@
 # Video call film for the phone (assets/Videos/02_videocall.mp4, portrait) from a still: slow zoom with a slight
 # hand-held sway, two subtitle lines over the top. No music: the synced suite already plays the song on the TV
 # (ducked during the call), a second copy from the phone would play out of step with it.
+# Looks like marshall-films.sh: LOOK=neon (default) → assets/Videos/, LOOK=color → assets/color/Videos/.
 # Run from repo root: sh scripts/marshall-videocall.sh "<image>"
 set -e
 FF=${FFMPEG:-ffmpeg}
 IMG=${1:-MarshallAssets/Bildassets/Videocall.png}
 A=assets
 T=$(mktemp -d)
+. scripts/marshall-neon.sh
 SECS=10
+LOOK=${LOOK:-neon}
+if [ "$LOOK" = color ]; then OUT=$A/color/Videos; LF=null; else OUT=$A/Videos; LF=$NEON; fi
+mkdir -p "$OUT"
+$FF -loglevel error -y -i "$IMG" -vf "$LF" -frames:v 1 "$T/img.png"  # the look once per still, not per frame
 
 python3 - "$T" <<'PY'
 import sys
@@ -26,14 +32,14 @@ for n, lines in enumerate([['Hey! Look what we', 'brought from the bar!'], ['Sta
     im.save(f'{sys.argv[1]}/sub{n}.png')
 PY
 
-$FF -loglevel error -y -loop 1 -t $SECS -i "$IMG" -loop 1 -t $SECS -i "$T/sub0.png" -loop 1 -t $SECS -i "$T/sub1.png" -f lavfi -t $SECS -i anullsrc=r=44100:cl=stereo -t $SECS \
+$FF -loglevel error -y -loop 1 -t $SECS -i "$T/img.png" -loop 1 -t $SECS -i "$T/sub0.png" -loop 1 -t $SECS -i "$T/sub1.png" -f lavfi -t $SECS -i anullsrc=r=44100:cl=stereo -t $SECS \
   -filter_complex "\
-[0:v]hue=s=0,eq=contrast=1.15,scale=2160:3840:flags=lanczos,unsharp=5:5:0.6,zoompan=z='1.04+0.06*on/($SECS*25)':x='iw/2-iw/zoom/2+20*sin(on/17)':y='ih/2-ih/zoom/2+14*sin(on/23)':d=1:s=1080x1920:fps=25[bg];\
+[0:v]scale=2160:3840:flags=lanczos,unsharp=5:5:0.6,zoompan=z='1.04+0.06*on/($SECS*25)':x='iw/2-iw/zoom/2+20*sin(on/17)':y='ih/2-ih/zoom/2+14*sin(on/23)':d=1:s=1080x1920:fps=25[bg];\
 [1:v]format=rgba,fade=in:st=0.6:d=0.4:alpha=1,fade=out:st=4.6:d=0.3:alpha=1[s0];\
 [2:v]format=rgba,fade=in:st=5.0:d=0.4:alpha=1[s1];\
 [bg][s0]overlay[b1];[b1][s1]overlay,format=yuv420p[v];\
 [3:a]anull[a]" \
-  -map "[v]" -map "[a]" -c:v libx264 -crf 18 -preset slow -tune stillimage -c:a aac -b:a 128k -movflags +faststart "$A/Videos/02_videocall.mp4"
-$FF -loglevel error -y -i "$A/Videos/02_videocall.mp4" -vn -c:a copy "$A/Videos/02_videocall.m4a"
+  -map "[v]" -map "[a]" -c:v libx264 -crf 18 -preset slow -tune stillimage -c:a aac -b:a 128k -movflags +faststart "$OUT/02_videocall.mp4"
+$FF -loglevel error -y -i "$OUT/02_videocall.mp4" -vn -c:a copy "$OUT/02_videocall.m4a"
 rm -rf "$T"
-echo "wrote $A/Videos/02_videocall.mp4"
+echo "wrote $OUT/02_videocall.mp4 ($LOOK)"

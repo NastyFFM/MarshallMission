@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { loadModel, placeModel, rad, makeSpeakerMesh, placeSpeaker, blackAndWhite } from './world.js';
 import { createWaves } from './waves.js';
+import { LOOK } from './look.js';
+
+// look: neon = black-and-white room, neon green accents; color = the room as modelled, orange accents
+const BW = LOOK !== 'color', ACCENT = BW ? 0xD2FF00 : 0xFF7300;
 
 const TILT = -0.2; // ponytail: fixed downward tilt so floor rings stay in view
 const GLOW = 3; // zone point-light intensity at full pulse
@@ -38,11 +42,12 @@ export function createScene(canvas, settings, layout) {
   floor.position.y = -0.005;
   scene.add(floor);
   for (const m of layout.models) {
-    loadModel(m.file).then((obj) => { if (obj) { placeModel(obj, m); scene.add(blackAndWhite(obj)); } });
+    loadModel(m.file).then((obj) => { if (obj) { placeModel(obj, m); scene.add(BW ? blackAndWhite(obj) : obj); } });
   }
 
   // speakers: the speakerModel GLB (one clone each) or the box placeholder; waves and room lights around them
-  const speakers = layout.speakers ?? [];
+  // the seed's neon home speaker turns orange in the colour look
+  const speakers = (layout.speakers ?? []).map((sp) => (!BW && sp.color.toLowerCase() === '#d2ff00' ? { ...sp, color: '#ff7300' } : sp));
   const homeColor = speakers.find((sp) => sp.home)?.color ?? '#ffffff';
   (s.speakerModel ? loadModel(s.speakerModel) : Promise.resolve(null)).then((model) => {
     for (const sp of speakers) {
@@ -59,10 +64,10 @@ export function createScene(canvas, settings, layout) {
   const glows = layout.zones.map((z) => {
     const r = Math.max(0.2, Math.min(z.size[0], z.size[2]) / 2);
     const ring = new THREE.Mesh(new THREE.RingGeometry(r * 0.75, r, 48),
-      new THREE.MeshBasicMaterial({ color: 0xD2FF00, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(z.pos[0], z.pos[1] + 0.02, z.pos[2]);
-    const light = new THREE.PointLight(0xD2FF00, 0, 2.5, 2);
+    const light = new THREE.PointLight(ACCENT, 0, 2.5, 2);
     light.position.set(z.pos[0], z.pos[1] + 0.6, z.pos[2]);
     scene.add(ring, light);
     return { id: z.id, ring, light };
