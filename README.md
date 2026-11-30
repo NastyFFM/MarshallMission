@@ -6,7 +6,7 @@ Spec: [docs/superpowers/specs/2026-11-29-marshall-legends-on-tour-design.md](doc
 
 ## Spielablauf
 
-Idle-Video mit QR-Code → Handy koppeln, START → Intro-Film → Kalibrieren und Tutorial → Mission 1: in jedem der vier Zimmer **SYNC** drücken, bis alle Boxen im Takt spielen (`Rooms in sync 4/4`) → Videoanruf der drei → Mission 2: auf dem Handy in der Playlist „Party of the Century“ **Play** → Endfilm, darin kommt der Voucher aufs Handy → `PARTY STARTED. Check your phone.` → zurück zu Idle.
+Idle-Video mit QR-Code → Handy koppeln, START → Intro-Film → Kalibrieren und Tutorial → Mission 1: in jedem der vier Zimmer **SYNC** drücken, bis alle Boxen im Takt spielen (`Rooms in sync 4/4`) → Videoanruf der drei → Mission 2: auf dem Handy in der Playlist „Loud Is Coming Home“ **Play** → Endfilm, darin kommt der Voucher aufs Handy → `PARTY STARTED. Check your phone.` → zurück zu Idle.
 
 ## Platzhalter tauschen
 

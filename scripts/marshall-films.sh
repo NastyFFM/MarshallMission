@@ -121,7 +121,7 @@ im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
 for i in range(H // 2):
     d.line([(0, H - 1 - i), (W, H - 1 - i)], fill=(0, 0, 0, int(210 * (1 - i / (H / 2)))))
 F = '/System/Library/Fonts/Supplemental/'
-d.text((110, 1000 - 215), 'PARTY OF THE CENTURY', font=ImageFont.truetype(F + 'Arial Black.ttf', 112), fill=TXT)
+d.text((110, 1000 - 215), 'THE SUITE GOES LOUD.', font=ImageFont.truetype(F + 'Arial Black.ttf', 112), fill=TXT)
 d.text((110, 1000 - 60), 'Every room. One song. Marshall Swift.', font=ImageFont.truetype(F + 'Arial Bold.ttf', 40), fill=ACC)
 im.save(sys.argv[1])
 PY
