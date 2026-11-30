@@ -3,7 +3,7 @@
   "controlMode": "edge",
   "totalSeconds": 0,
   "endSeconds": 4,
-  "idleTimeoutSeconds": 120,
+  "idleTimeoutSeconds": 600,
   "deadzone": 0.15,
   "walkSpeed": 1.5,
   "turnSpeed": 90,

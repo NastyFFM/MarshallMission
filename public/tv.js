@@ -49,15 +49,22 @@ const boot = await fetch('/api/settings').then((r) => r.json()).catch(() => ({})
 const idleA = $('idleA'), idleB = $('idleB'), introVid = $('introVid'), actVid = $('actVid'), loseVid = $('loseVid');
 const vids = layout.videos || {};
 const roles = [[idleA, vids.idle], [idleB, vids.idle], [introVid, vids.intro], [loseVid, vids.lose]];
+// end screen: the party loop (if set) replaces the idle film in the two loop players; QR comes after WON_QR_S
+const WON_QR_S = 15;
 const actionFiles = zones.flatMap((z) => (z.actions ?? []).flatMap((a) => [a.type === 'tvVideo' ? a.file : '', a.type === 'phoneMessage' ? a.tvVideoOnOpen : '']));
 const BGM = 'audio/home.mp3', SYNC_SOUND = 'audio/sync.m4a';
-const files = [...new Set([...(layout.models ?? []).map((m) => m.file), ...roles.map(([, f]) => f), ...actionFiles, BGM,
+const files = [...new Set([...(layout.models ?? []).map((m) => m.file), ...roles.map(([, f]) => f), vids.won, ...actionFiles, BGM,
   ...speakers.map((s) => s.track), SYNC_SOUND, boot.speakerModel].filter(Boolean))].map(assetPath);
 const assetUrl = await preload(files, (f) => {
   $('loaderBar').style.width = `${Math.round(f * 100)}%`;
   $('loaderPct').textContent = `Loading … ${Math.round(f * 100)}%`;
 });
 for (const [v, f] of roles) if (f) { v.dataset.file = f; v.src = assetUrl(assetPath(f)); }
+// both loop players switch between the idle film and the party loop (end screen)
+function setLoopFilm(f) {
+  if (!f || idleA.dataset.file === f) return;
+  for (const v of [idleA, idleB]) { v.dataset.file = f; v.src = assetUrl(assetPath(f)); }
+}
 const bgm = $('bgm');
 bgm.src = assetUrl(assetPath(BGM));
 bgm.dataset.file = BGM;
@@ -537,7 +544,9 @@ function sync() {
   if (g.phase !== lastPhase) {
     if (g.phase !== 'play' && seqCtrl) { seqCtrl.abort(); seqCtrl = null; } // safety net: a sequence only runs in play
     if (g.phase !== 'intro') preIntroFrom = 0;
-    $('idle').classList.toggle('dim', g.phase === 'won'); // after the win the idle loop runs dimmed behind "Check your phone"
+    const party = g.phase === 'won' && !!vids.won;
+    $('idle').classList.toggle('dim', g.phase === 'won' && !party); // no party loop: the idle loop runs dimmed behind "Check your phone"
+    if (g.phase === 'idle' || g.phase === 'won') setLoopFilm(party ? vids.won : vids.idle);
     if (g.phase === 'idle') { scene.resetPlayer(); mix.stop(); }
     if (ROOM.has(g.phase) && !ROOM.has(lastPhase)) mix.start(); // solo skips calibrate within the same frame
     if (g.phase === 'idle' || g.phase === 'won') idleLoop.start();
@@ -556,9 +565,8 @@ function sync() {
   scene.setAim(aim.x, aim.y);
   scene.setLight(g.light && !DARK.has(g.phase));
   if (g.phase === 'won' && !wonSent && send({ t: 'won' })) wonSent = true;
-  // game over and the phone is gone (display off, page closed): straight back to idle for the next player.
+  // game over: the party loop keeps running, also when the phone is gone; the next player scans the QR from here.
   // The server keeps the win, so that phone still gets its voucher when it comes back.
-  if (g.phase === 'won' && wonSent && !phone) g = newGameRequested(g);
   // available zones glow as soon as the room shows (calibration, every tutorial step), and in play while nothing runs
   const glowOn = (g.phase === 'play' && !g.busy) || g.phase === 'tutorial' || g.phase === 'calibrate';
   scene.setZoneGlow(Object.fromEntries(zones.map((z) => [z.id, glowOn && z.glow !== false && available(z, fired)])));
@@ -689,7 +697,9 @@ function overlays(now) {
     ]).concat([['3/3 · Find the glowing spots', 'Walk into a room and press SYNC.']])[(g?.tut?.step ?? 1) - 1],
     play: ricoNotice() ? [waitText, SOLO ? '' : 'Check your phone.'] : ['', playSub],
     timeout: ['Time’s up. The party starts without you.', ''],
-    won: SOLO ? ['PARTY STARTED.', 'Your voucher is in the chat 💬'] : ['PARTY STARTED.', 'Check your phone.'],
+    // end screen: first the party with the voucher hint; once the QR is up (WON_QR_S) the invite for the next player
+    won: SOLO ? ['PARTY STARTED.', 'Your voucher is in the chat 💬']
+      : (g?.phaseTime ?? 0) >= WON_QR_S ? ['', 'Scan the code – the next party starts with you!'] : ['PARTY STARTED.', 'Check your phone.'],
   }[phase] ?? ['', ''];
   // praise first, then the usual instructions
   const cheering = !!cheer && (phase === 'tutorial' || phase === 'play') && now - cheer.from < cheer.ms;
@@ -722,11 +732,11 @@ function overlays(now) {
   if (clock) text('time', `${Math.max(0, Math.ceil(g.timeLeft))} s`);
   show('rooms', rooms);
   if (rooms) text('rooms', `Rooms in sync ${syncedCount(speakers, synced)}/${speakers.length}`);
-  const status = replaced ? 'This TV page is now active in another window.' : !phone && phase !== 'idle' ? (SOLO ? 'Connection lost …' : 'Phone disconnected') : '';
+  const status = replaced ? 'This TV page is now active in another window.' : !phone && phase !== 'idle' && phase !== 'won' ? (SOLO ? 'Connection lost …' : 'Phone disconnected') : '';
   text('status', status);
   show('status', !!status);
   // own phones: the QR is always up on idle (and on the end screen) so the next player can scan right away
-  const qrFree = phase === 'idle' || phase === 'won';
+  const qrFree = phase === 'idle' || (phase === 'won' && g.phaseTime >= WON_QR_S); // end screen: party first, then the QR
   show('qr', !SOLO && !replaced && !!sessionId && ((qrFree && (ownPhones() || !phone)) || now < qrUntil));
   if (SOLO) {
     show('solo', ACTIVE.has(phase));

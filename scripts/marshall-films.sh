@@ -2,6 +2,7 @@
 # TV films from stills (zoom, text that shoots in, home song underneath), plus the <Film>.m4a sibling for phone audio.
 #   01_intro_legends.mp4  mission briefing: the legends leave for the bar → flash → the sound-wave suite
 #   03_party_end.mp4      party montage: the legends storm in, then EndScreen/*-N.png; Marshall logo + claim throughout
+#   04_party_loop.mp4     endless loop of the EndScreen stills for the end screen (layout videos.won)
 # Two looks (see public/look.js):
 #   LOOK=neon  (default) black and white with neon green highlights → assets/Videos/
 #   LOOK=color original colours, orange accents                    → assets/color/Videos/
@@ -154,5 +155,27 @@ FILTER="$FILTER[$TI:v]format=rgba,fade=in:st=1:d=0.8:alpha=1,fade=out:st=3.6:d=0
 $FF -loglevel error -y $INPUTS -filter_complex "$FILTER" -map '[v]' -map '[a]' -t $TOTAL \
   -c:v libx264 -crf 16 -preset slow -tune stillimage -c:a aac -b:a 128k -movflags +faststart "$OUT/03_party_end.mp4"
 $FF -loglevel error -y -i "$OUT/03_party_end.mp4" -vn -c:a copy "$OUT/03_party_end.m4a"
+# --- party loop for the end screen (endless, silent: the background music plays on the TV): the EndScreen stills
+# again with crossfades and the brand on top; it ends crossfading into its own first frame, so the loop has no cut.
+INPUTS=""; FILTER=""; i=1; D=4; LOOPT=0
+while [ $i -lt $N ]; do
+  z0=1; z1=1.06; [ $((i % 2)) -eq 0 ] && { z0=1.06; z1=1; }
+  INPUTS="$INPUTS -loop 1 -t $D -i $T/e$i.png"
+  FILTER="$FILTER[$((i-1)):v]$(zoom x $D $z0 $z1),format=yuv420p[p$i];"
+  i=$((i+1))
+done
+K=$((N-1))  # number of party stills
+INPUTS="$INPUTS -loop 1 -t 1 -i $T/e1.png -loop 1 -t 60 -i $T/brand.png"
+FILTER="$FILTER[$K:v]$(zoom x $D 1 1.06),format=yuv420p,trim=0:$XF,setpts=PTS-STARTPTS[pz];"
+prev=p1; acc=$D; j=2
+while [ $j -le $K ]; do
+  FILTER="$FILTER[$prev][p$j]xfade=transition=fade:duration=$XF:offset=$(echo "$acc - $XF" | bc)[q$j];"
+  prev=q$j; acc=$(echo "$acc + $D - $XF" | bc); j=$((j+1))
+done
+LOOPT=$acc
+FILTER="$FILTER[$prev][pz]xfade=transition=fade:duration=$XF:offset=$(echo "$LOOPT - $XF" | bc)[lp];[$((K+1)):v]format=rgba[bb];[lp][bb]overlay=shortest=1,format=yuv420p[v]"
+$FF -loglevel error -y $INPUTS -filter_complex "$FILTER" -map '[v]' -an -t $LOOPT \
+  -c:v libx264 -crf 18 -preset slow -tune stillimage -movflags +faststart "$OUT/04_party_loop.mp4"
+
 rm -rf "$T"
-echo "wrote $OUT/01_intro_legends.mp4 and $OUT/03_party_end.mp4 ($LOOK)"
+echo "wrote $OUT/01_intro_legends.mp4, 03_party_end.mp4 and 04_party_loop.mp4 ($LOOK)"

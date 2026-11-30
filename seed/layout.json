@@ -19,7 +19,8 @@
   "videos": {
     "idle": "Videos/00_idle_legends.mp4",
     "intro": "Videos/01_intro_legends.mp4",
-    "lose": ""
+    "lose": "",
+    "won": "Videos/04_party_loop.mp4"
   },
   "spawn": {
     "pos": [

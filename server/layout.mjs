@@ -5,7 +5,7 @@ import path from 'node:path';
 // action sequences. Units are metres, angles degrees.
 export const DEFAULT_LAYOUT = {
   models: [],
-  videos: { idle: 'IdleLoop.mp4', intro: 'GameIntro.mp4', lose: '' },
+  videos: { idle: 'IdleLoop.mp4', intro: 'GameIntro.mp4', lose: '', won: '' }, // won: loop on the end screen
   spawn: { pos: [0, 1.5, 1.9], yaw: 0 },
   bounds: { min: [-3.7, -2.7], max: [3.7, 2.7] },
   zones: [],

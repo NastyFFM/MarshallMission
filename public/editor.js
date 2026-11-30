@@ -407,7 +407,7 @@ addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.re
 
 // ---- video slots ---------------------------------------------------------------------------------------------------
 function videosUI() {
-  $('videos').replaceChildren(...[['idle', 'Idle (Loop)'], ['intro', 'Intro'], ['lose', 'Verloren']].map(([k, label]) => {
+  $('videos').replaceChildren(...[['idle', 'Idle (Loop)'], ['intro', 'Intro'], ['lose', 'Verloren'], ['won', 'Nach dem Gewinn (Loop)']].map(([k, label]) => {
     const l = document.createElement('label');
     l.className = 'one';
     l.append(label, fileSelect(files, ['video'], layout.videos[k], (v) => { layout.videos[k] = v; markDirty(); }));
