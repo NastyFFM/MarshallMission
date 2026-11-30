@@ -141,3 +141,7 @@ body.embed #chatList { padding-inline: max(12px, calc(50% - 300px)); } /* landsc
 #plPlay { width: min(80vw, 360px); aspect-ratio: 1; border-radius: 50%; background: var(--accent); color: #000; font-size: 30px; font-weight: 900;
   line-height: 1.2; box-shadow: 0 0 60px rgb(var(--accent-rgb) / .53); }
 #plDone { font-size: 22px; color: var(--accent); text-align: center; }
+
+/* after the scan: what the player is about to do */
+.mission { margin: 0 0 12px; font-size: 17px; line-height: 1.4; text-align: center; color: #fff; }
+.mission b { display: block; font-size: 24px; color: var(--accent); margin-bottom: 4px; }

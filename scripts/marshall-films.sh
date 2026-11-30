@@ -71,8 +71,8 @@ inx() { echo "x='if(lt(t,$1),-W,-W*pow(max(0,1-(t-$1)/0.45),3))'"; }
 # --- mission screen (15 s)
 prep "$B/Winkende Rockstars an der Hoteltür.png" $T/p1.png "$F1"
 prep "$B/Klangwellen in der Luxus-Suite.png" $T/p2.png "$F2"
-layers $T a bottom 'MISSION BRIEFING' '300 FANS. ONE SUITE.' 'The legends are grabbing drinks at the bar.' 'When they get back, this suite has to rock.'
-layers $T b top 'ONLY YOU CAN DO THIS' 'SYNC THE SUITE!' 'Right now every room blasts its own song: total chaos.' 'Walk in. Press SYNC. One song in every room. GO!'
+layers $T a bottom 'MISSION BRIEFING' 'PARTY TONIGHT!' 'The legends are getting the drinks downstairs.' 'You get the suite ready for the party:' 'set up the Marshall Swift speakers in every room.'
+layers $T b top 'ONLY YOU CAN DO THIS' 'SYNC THE SUITE!' 'Right now every room blasts its own song: total chaos.' 'Walk in, press SYNC: one Marshall Swift system, one song. GO!'
 $FF -loglevel error -y \
   -loop 1 -t 7.5 -i $T/p1.png -loop 1 -t 7.5 -i $T/ag.png -loop 1 -t 7.5 -i $T/al.png -loop 1 -t 7.5 -i $T/ah.png -loop 1 -t 7.5 -i $T/at.png \
   -loop 1 -t 8 -i $T/p2.png -loop 1 -t 8 -i $T/bg.png -loop 1 -t 8 -i $T/bl.png -loop 1 -t 8 -i $T/bh.png -loop 1 -t 8 -i $T/bt.png \

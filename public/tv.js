@@ -712,7 +712,7 @@ function overlays(now) {
   const playSub = phase !== 'play' ? '' : !g.busy ? currentHint() || 'Find the glowing spot.' : actVid.hidden ? waitText || activeHint() : '';
   const [msg, sub] = {
     idle: ['', SOLO && !phone ? 'Connecting …' : ''], // the idle video carries the pitch and the "scan" call, nothing under the QR
-    intro: preIntroFrom && now - preIntroFrom >= PRE_FADE * 1000 ? ['Get ready.', 'The legends are counting on you.'] : ['', ''],
+    intro: preIntroFrom && now - preIntroFrom >= PRE_FADE * 1000 ? ['Get ready.', 'Party tonight – and you set it up.'] : ['', ''],
     calibrate: ['', 'Point your phone at the cross and switch on the flashlight'],
     tutorial: (SOLO ? [
       ['1/3 · Look around', 'Push the stick left or right to turn.'],
