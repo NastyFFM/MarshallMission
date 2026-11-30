@@ -279,8 +279,8 @@ const steps = Object.fromEntries(Object.entries(handlers).map(([type, h]) => [ty
 }]));
 
 // the voucher reaches the phone VOUCHER_AT s into the film right before "win" (the outro), not only after it.
-// ponytail: fixed 2 s; a per-action field in the editor if other zones need other timings
-const VOUCHER_AT = 2;
+// ponytail: fixed 6 s; a per-action field in the editor if other zones need other timings
+const VOUCHER_AT = 6;
 let voucherFilm = '';
 actVid.addEventListener('timeupdate', () => {
   if (voucherFilm && actVid.dataset.file === voucherFilm && actVid.currentTime >= VOUCHER_AT && send({ t: 'won' })) voucherFilm = '';

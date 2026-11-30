@@ -92,7 +92,7 @@ $FF -loglevel error -y -i "$OUT/01_intro_legends.mp4" -vn -c:a copy "$OUT/01_int
 
 # --- party montage: the legends storm in, then EndScreen/*-N.png sorted by N, 0.5 s crossfades, alternating zoom.
 # Marshall logo + "LEGENDS ON TOUR WITH YOU" stay on top the whole time; the title comes on the first and last shot.
-# The voucher reaches the phone 2 s in (VOUCHER_AT in tv.js).
+# The voucher reaches the phone 6 s in (VOUCHER_AT in tv.js).
 # brand layer: the Marshall script logo cut from the idle video (white on dark → alpha from brightness), claim below
 $FF -loglevel error -y -ss 3 -i MarshallAssets/kling_20261128_VIDEO_Use_the_up_845_0.mp4 -frames:v 1 $T/k.png
 python3 - $T <<'PY'
