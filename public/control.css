@@ -18,7 +18,7 @@ button {
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 button:active, button.down { filter: brightness(1.4); }
-.primary { background: #ff7300; color: #000; font-size: 28px; min-height: 110px; }
+.primary { background: #D2FF00; color: #000; font-size: 28px; min-height: 110px; }
 #play { flex-direction: row; align-items: stretch; gap: 10px; } /* light | slider | ACTION, all as tall as the slider */
 #play #lamp, #play #action { flex: 1; min-width: 0; min-height: 0; font-size: 20px; }
 /* forward/back slider: a vertical track with ▲/▼, the knob only moves up and down */
@@ -26,8 +26,8 @@ button:active, button.down { filter: brightness(1.4); }
 #pad::before, #pad::after { position: absolute; left: 0; right: 0; text-align: center; color: #666; font-size: 22px; pointer-events: none; }
 #pad::before { content: '▲'; top: 8px; }
 #pad::after { content: '▼'; bottom: 8px; }
-#knob { position: absolute; left: 50%; top: 50%; width: 70%; aspect-ratio: 1; margin: -35% 0 0 -35%; border-radius: 50%; background: #ff7300; pointer-events: none; }
-#action.glow { background: #ff8a2a; box-shadow: 0 0 0 4px #fff, 0 0 24px #ff7300; animation: ring .6s ease-in-out infinite; }
+#knob { position: absolute; left: 50%; top: 50%; width: 70%; aspect-ratio: 1; margin: -35% 0 0 -35%; border-radius: 50%; background: #D2FF00; pointer-events: none; }
+#action.glow { background: #ff8a2a; box-shadow: 0 0 0 4px #fff, 0 0 24px #D2FF00; animation: ring .6s ease-in-out infinite; }
 #controls.busy { opacity: .35; pointer-events: none; } /* an action sequence runs on the TV */
 #lamp { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
 #lamp.on { background: #e8c400; color: #000; }
@@ -47,7 +47,7 @@ button:active, button.down { filter: brightness(1.4); }
 @keyframes ring { 50% { transform: scale(1.08); } }
 #loader { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #111; font-size: 22px; }
 #loader .bar { width: 60vw; height: 8px; border-radius: 8px; background: #333; overflow: hidden; }
-#loaderBar { display: block; height: 100%; width: 0; background: #ff7300; transition: width .2s; }
+#loaderBar { display: block; height: 100%; width: 0; background: #D2FF00; transition: width .2s; }
 .volume { padding: 12px 14px; border-radius: 14px; background: #2a2a2a; font-size: 17px; text-align: center; }
 /* the group chat: round avatar from the chatAvatar setting (set in control.js), else the initial */
 .ava { flex: none; width: 36px; height: 36px; border-radius: 50%; background: #3a3a3a center / cover; display: inline-flex;
@@ -64,11 +64,11 @@ button:active, button.down { filter: brightness(1.4); }
 #chatBack { min-height: 0; padding: 0 10px; background: none; font-size: 34px; line-height: 1; }
 #chatList { flex: 1; overflow-y: auto; touch-action: pan-y; padding: 8px 12px 24px; display: flex; flex-direction: column; gap: 4px; }
 .bubble { max-width: 78%; padding: 9px 14px; border-radius: 20px; background: #2b2b2b; font-size: 16px; line-height: 1.35; align-self: flex-start; }
-.bubble.me { background: #ff7300; color: #000; align-self: flex-end; }
+.bubble.me { background: #D2FF00; color: #000; align-self: flex-end; }
 .bubble img, .bubble video { display: block; width: 100%; max-height: 50vh; object-fit: cover; border-radius: 12px; margin: -3px 0 6px; }
 .bubble .media { position: relative; }
 .bubble .media.vid::after { content: '▶'; position: absolute; inset: 0 0 6px; display: flex; align-items: center; justify-content: center; font-size: 44px; color: #fffd; }
-.from { font-size: 12px; color: #c9a45c; margin: 6px 14px 2px; align-self: flex-start; } /* which legend wrote it */
+.from { font-size: 12px; color: #D2FF00; margin: 6px 14px 2px; align-self: flex-start; } /* which legend wrote it */
 .time { font-size: 11px; color: #888; margin: 0 6px 6px; align-self: flex-start; }
 .time.me { align-self: flex-end; }
 #viewer { position: fixed; z-index: 5; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -90,13 +90,13 @@ button:active, button.down { filter: brightness(1.4); }
 #incoming .avatar { width: 150px; height: 150px; font-size: 70px; animation: ring 1s ease-in-out infinite; }
 #incomingOpen { width: 100%; max-width: 420px; min-height: 76px; border-radius: 40px; background: #1fbf4f; font-size: 22px; animation: ring 1s ease-in-out infinite; }
 #viewerTools { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; padding: 16px; }
-#viewerTools a, #viewerTools button { min-height: 0; padding: 12px 22px; border-radius: 22px; background: #ff7300; color: #000; text-decoration: none; font-size: 17px; }
+#viewerTools a, #viewerTools button { min-height: 0; padding: 12px 22px; border-radius: 22px; background: #D2FF00; color: #000; text-decoration: none; font-size: 17px; }
 #viewerTools p { width: 100%; text-align: center; font-size: 13px; font-weight: 400; color: #888; }
 
 /* web app + push buttons; only visible once renderChat() moved them into the chat */
 #ricoActions { display: none; }
 #chatList #ricoActions { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
-#ricoActions button { font: inherit; font-size: 15px; padding: 9px 14px; border: 0; border-radius: 20px; background: #ff7300; color: #000; }
+#ricoActions button { font: inherit; font-size: 15px; padding: 9px 14px; border: 0; border-radius: 20px; background: #D2FF00; color: #000; }
 #ricoActions button:disabled { opacity: .7; }
 #ricoActions p { flex-basis: 100%; margin: 0; font-size: 14px; color: #aaa; }
 
@@ -106,15 +106,15 @@ body.embed #chatList { padding-inline: max(12px, calc(50% - 300px)); } /* landsc
 
 /* voucher card (chat bubble and viewer): image, From the Legends, private code (tap = copy) + shop button */
 .voucher { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 14px; border-radius: 18px; text-align: center;
-  background: linear-gradient(135deg, #1e1a12, #000) center 15% / cover no-repeat; border: 2px solid #c9a45c; user-select: text; -webkit-user-select: text; }
+  background: linear-gradient(135deg, #1e1a12, #000) center 15% / cover no-repeat; border: 2px solid #D2FF00; user-select: text; -webkit-user-select: text; }
 .vTitle { font-size: 30px; font-weight: 900; letter-spacing: .04em; }
 .vImg { width: 100%; border-radius: 12px; }
-.vText { font-size: 15px; color: #f1e6c8; }
-.vLabel { margin-top: 6px; font-size: 13px; color: #a99a78; text-transform: uppercase; letter-spacing: .08em; }
-.vCode { min-height: 0; padding: 12px 22px; border: 2px dashed #c9a45c; border-radius: 14px; background: #0006; color: #c9a45c;
+.vText { font-size: 15px; color: #FFFFFF; }
+.vLabel { margin-top: 6px; font-size: 13px; color: #BBBBBB; text-transform: uppercase; letter-spacing: .08em; }
+.vCode { min-height: 0; padding: 12px 22px; border: 2px dashed #D2FF00; border-radius: 14px; background: #0006; color: #D2FF00;
   font: 800 26px/1.1 ui-monospace, monospace; letter-spacing: .08em; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.vCode small { font: 400 11px system-ui, sans-serif; color: #a99a78; letter-spacing: 0; }
-.vShop { margin-top: 6px; padding: 14px 22px; border-radius: 28px; background: #ff7300; color: #000; text-decoration: none; font-size: 17px; font-weight: 700; }
+.vCode small { font: 400 11px system-ui, sans-serif; color: #BBBBBB; letter-spacing: 0; }
+.vShop { margin-top: 6px; padding: 14px 22px; border-radius: 28px; background: #D2FF00; color: #000; text-decoration: none; font-size: 17px; font-weight: 700; }
 #viewerCard { width: 100%; max-width: 420px; padding: 0 16px; }
 #viewerCard:empty { display: none; }
 #viewerCard .vTitle { font-size: 26px; }
@@ -130,11 +130,11 @@ body.embed #chatList { padding-inline: max(12px, calc(50% - 300px)); } /* landsc
 .round.dark { background: #fff3; }
 
 /* progress during play: how many rooms already play the party song */
-#rooms { text-align: center; font-size: 16px; color: #c9a45c; margin-top: 4px; }
+#rooms { text-align: center; font-size: 16px; color: #D2FF00; margin-top: 4px; }
 
 /* party playlist from the TV: one big orange button, nothing else */
 #playlist { position: fixed; z-index: 6; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
   padding: 24px; background: radial-gradient(#2a1d0c, #000 70%); }
-#plPlay { width: min(80vw, 360px); aspect-ratio: 1; border-radius: 50%; background: #ff7300; color: #000; font-size: 30px; font-weight: 900;
-  line-height: 1.2; box-shadow: 0 0 60px #ff730088; }
-#plDone { font-size: 22px; color: #ff7300; text-align: center; }
+#plPlay { width: min(80vw, 360px); aspect-ratio: 1; border-radius: 50%; background: #D2FF00; color: #000; font-size: 30px; font-weight: 900;
+  line-height: 1.2; box-shadow: 0 0 60px #D2FF0088; }
+#plDone { font-size: 22px; color: #D2FF00; text-align: center; }

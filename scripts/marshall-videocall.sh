@@ -22,13 +22,13 @@ for n, lines in enumerate([['Hey! Look what we', 'brought from the bar!'], ['Sta
     for y in range(0, 760):  # dark fade from the top so the text reads on the bright crowd
         d.line([(0, y), (W, y)], fill=(0, 0, 0, int(190 * (1 - y / 760))))
     for i, t in enumerate(lines):
-        d.text((W / 2, 330 + i * 90), t, font=F, fill='#F3E9D2', anchor='mm', stroke_width=4, stroke_fill='#000000')
+        d.text((W / 2, 330 + i * 90), t, font=F, fill='#FFFFFF', anchor='mm', stroke_width=4, stroke_fill='#000000')
     im.save(f'{sys.argv[1]}/sub{n}.png')
 PY
 
 $FF -loglevel error -y -loop 1 -t $SECS -i "$IMG" -loop 1 -t $SECS -i "$T/sub0.png" -loop 1 -t $SECS -i "$T/sub1.png" -f lavfi -t $SECS -i anullsrc=r=44100:cl=stereo -t $SECS \
   -filter_complex "\
-[0:v]scale=2160:3840:flags=lanczos,unsharp=5:5:0.6,zoompan=z='1.04+0.06*on/($SECS*25)':x='iw/2-iw/zoom/2+20*sin(on/17)':y='ih/2-ih/zoom/2+14*sin(on/23)':d=1:s=1080x1920:fps=25[bg];\
+[0:v]hue=s=0,eq=contrast=1.15,scale=2160:3840:flags=lanczos,unsharp=5:5:0.6,zoompan=z='1.04+0.06*on/($SECS*25)':x='iw/2-iw/zoom/2+20*sin(on/17)':y='ih/2-ih/zoom/2+14*sin(on/23)':d=1:s=1080x1920:fps=25[bg];\
 [1:v]format=rgba,fade=in:st=0.6:d=0.4:alpha=1,fade=out:st=4.6:d=0.3:alpha=1[s0];\
 [2:v]format=rgba,fade=in:st=5.0:d=0.4:alpha=1[s1];\
 [bg][s0]overlay[b1];[b1][s1]overlay,format=yuv420p[v];\

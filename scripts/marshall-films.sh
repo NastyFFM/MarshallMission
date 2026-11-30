@@ -27,17 +27,17 @@ fl, fh, fb = (ImageFont.truetype(F + 'Arial Bold.ttf', 34), ImageFont.truetype(F
               ImageFont.truetype(F + 'Arial Bold.ttf', 40))
 y = 90 if top else 1000 - 160 - 55 * len(lines)
 x = 110
-d.text((x, y), ' '.join(label.upper()), font=fl, fill='#FF7300')
-d.text((x, y + 45), head, font=fh, fill='#F3E9D2')
+d.text((x, y), ' '.join(label.upper()), font=fl, fill='#D2FF00')
+d.text((x, y + 45), head, font=fh, fill='#FFFFFF')
 for i, t in enumerate(lines):
-    d.text((x, y + 195 + i * 55), t, font=fb, fill='#F3E9D2')
+    d.text((x, y + 195 + i * 55), t, font=fb, fill='#FFFFFF')
 im.save(out)
 PY
 }
 
 # zoom <image> <secs> <z0> <z1>: filter chain for one still, 25 fps, 1920x1080
-# lanczos upscale + light sharpening: the stills are only 1672 px wide, a plain bilinear upscale looks soft on a TV
-zoom() { echo "scale=3840:2160:flags=lanczos,unsharp=5:5:0.6,zoompan=z='$3+($4-$3)*on/($2*25)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1920x1080:fps=25"; }
+# Marshall look: black and white (hue=s=0), neon green text. lanczos upscale + light sharpening: the stills are only 1672 px wide, a plain bilinear upscale looks soft on a TV
+zoom() { echo "hue=s=0,eq=contrast=1.15,scale=3840:2160:flags=lanczos,unsharp=5:5:0.6,zoompan=z='$3+($4-$3)*on/($2*25)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1920x1080:fps=25"; }
 
 # layers <dir> <prefix> <top|bottom> <label> <headline> <line>...: separate transparent 1920x1080 layers
 # (<prefix>g dark fade, <prefix>l label, <prefix>h headline, <prefix>t body) so each can slide in on its own
@@ -61,16 +61,16 @@ g.save(f'{d_}/{pre}g.png')
 x = 110
 l = new(); d = ImageDraw.Draw(l)  # label on an orange tag
 w = d.textlength(label, font=fl)
-d.rounded_rectangle([x - 14, y - 8, x + w + 14, y + 50], 8, fill='#FF7300')
+d.rounded_rectangle([x - 14, y - 8, x + w + 14, y + 50], 8, fill='#D2FF00')
 d.text((x, y), label, font=fl, fill='#000')
 l.save(f'{d_}/{pre}l.png')
 h = new(); d = ImageDraw.Draw(h)
 d.text((x + 6, y + 70 + 6), head, font=fh, fill=(0, 0, 0, 160))  # hard shadow
-d.text((x, y + 70), head, font=fh, fill='#F3E9D2')
+d.text((x, y + 70), head, font=fh, fill='#FFFFFF')
 h.save(f'{d_}/{pre}h.png')
 b = new(); d = ImageDraw.Draw(b)
 for i, s in enumerate(lines):
-    d.text((x, y + 235 + i * 62), s, font=fb, fill='#FF7300' if i == len(lines) - 1 else '#F3E9D2', stroke_width=3, stroke_fill='#000')
+    d.text((x, y + 235 + i * 62), s, font=fb, fill='#D2FF00' if i == len(lines) - 1 else '#FFFFFF', stroke_width=3, stroke_fill='#000')
 b.save(f'{d_}/{pre}t.png')
 PY
 }
