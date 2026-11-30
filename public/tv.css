@@ -143,3 +143,4 @@ body.solo #audioOut { display: none; }
 #proto b { font-size: 1.15vw; font-weight: 900; letter-spacing: .05em; margin-bottom: .3vw; }
 body.solo #proto { top: 2vh; right: 30vh; width: 18vh; font-size: 1.7vh; } /* phone-only game: sized by height */
 body.solo #proto b { font-size: 2.4vh; }
+:root.look-color #qr { background: #fff; box-shadow: 0 0 3vh #fff8; } /* colour look: plain black-on-white QR */
