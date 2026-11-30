@@ -51,6 +51,7 @@ const vids = layout.videos || {};
 const roles = [[idleA, vids.idle], [idleB, vids.idle], [introVid, vids.intro], [loseVid, vids.lose]];
 // end screen: the party loop (if set) replaces the idle film in the two loop players; QR comes after WON_QR_S
 const WON_QR_S = 15;
+const PHONE_GONE_MS = 3000; // end screen: this long without the phone → back to idle
 const actionFiles = zones.flatMap((z) => (z.actions ?? []).flatMap((a) => [a.type === 'tvVideo' ? a.file : '', a.type === 'phoneMessage' ? a.tvVideoOnOpen : '']));
 // background music: the home song on the idle screen; on the end screen the party song, continuing where the end film left it
 const BGM = 'audio/home.mp3', PARTY_SONG = 'audio/party.mp3', SYNC_SOUND = 'audio/sync.m4a';
@@ -423,7 +424,9 @@ function connect() {
   ws.onclose = () => { phoneGone(); if (!replaced) setTimeout(connect, 1000); };
 }
 const send = (m) => ws?.readyState === WebSocket.OPEN && (ws.send(JSON.stringify(m)), true);
+let phoneLostAt = 0;
 function phoneGone() {
+  if (phone) phoneLostAt = performance.now();
   phone = false;
   input.jx = input.jy = 0;
   if (['call', 'phoneMessage', 'playlist'].includes(stepType)) stepCtrl?.abort(); // can't finish without the phone: skip it
@@ -586,8 +589,9 @@ function sync() {
   scene.setAim(aim.x, aim.y);
   scene.setLight(g.light && !DARK.has(g.phase));
   if (g.phase === 'won' && !wonSent && send({ t: 'won' })) wonSent = true;
-  // game over: the party loop keeps running, also when the phone is gone; the next player scans the QR from here.
-  // The server keeps the win, so that phone still gets its voucher when it comes back.
+  // game over and the phone has been gone for a moment (page closed, display off): back to the idle screen for the
+  // next player. The grace covers a short reconnect. The server keeps the win, so that phone still gets its voucher.
+  if (g.phase === 'won' && wonSent && !phone && performance.now() - phoneLostAt > PHONE_GONE_MS) g = newGameRequested(g);
   // available zones glow as soon as the room shows (calibration, every tutorial step), and in play while nothing runs
   const glowOn = (g.phase === 'play' && !g.busy) || g.phase === 'tutorial' || g.phase === 'calibrate';
   scene.setZoneGlow(Object.fromEntries(zones.map((z) => [z.id, glowOn && z.glow !== false && available(z, fired)])));
