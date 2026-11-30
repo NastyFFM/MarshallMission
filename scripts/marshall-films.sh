@@ -135,13 +135,14 @@ N=$((n+1)); FIRST=4.5; MID=3.2; LAST=4
 python3 scripts/marshall-montage.py $T/endv.mp4 $FIRST $MID $LAST $(i=0; while [ $i -lt $N ]; do echo $T/e$i.png; i=$((i+1)); done)
 TOTAL=$(ffprobe -v error -show_entries format=duration -of csv=p=0 $T/endv.mp4)
 LS=$(echo "$TOTAL - $LAST" | bc)
-# title on the first shot (1–4 s) and the last shot, brand on top all the time, the party song from the top
+# title on the first shot (1–4 s) and the last shot, brand on top all the time, the party song from the top.
+# No fade at the end: the TV goes straight on into the party loop and the party song continues (tv.js)
 $FF -loglevel error -y -i $T/endv.mp4 -loop 1 -t $TOTAL -i $T/t3.png -loop 1 -t $TOTAL -i $T/t3.png -loop 1 -t $TOTAL -i $T/brand.png \
   -i $A/audio/party.mp3 -filter_complex "\
 [1:v]format=rgba,fade=in:st=1:d=0.8:alpha=1,fade=out:st=3.6:d=0.4:alpha=1[t1];[2:v]format=rgba,fade=in:st=$LS:d=0.8:alpha=1[t2];\
 [3:v]format=rgba,fade=in:st=0.3:d=0.6:alpha=1[br];[0:v][t1]overlay[o1];[o1][t2]overlay[o2];[o2][br]overlay,format=yuv420p,\
-fade=in:d=0.3,fade=out:st=$(echo "$TOTAL - 0.8" | bc):d=0.8[v];\
-[4:a]atrim=0:$TOTAL,asetpts=PTS-STARTPTS,afade=in:d=0.1,afade=out:st=$(echo "$TOTAL - 1.2" | bc):d=1.2[a]" \
+fade=in:d=0.3[v];\
+[4:a]atrim=0:$TOTAL,asetpts=PTS-STARTPTS,afade=in:d=0.1[a]" \
   -map '[v]' -map '[a]' -t $TOTAL -c:v libx264 -crf 16 -preset slow -c:a aac -b:a 128k -movflags +faststart "$OUT/03_party_end.mp4"
 $FF -loglevel error -y -i "$OUT/03_party_end.mp4" -vn -c:a copy "$OUT/03_party_end.m4a"
 

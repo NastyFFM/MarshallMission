@@ -67,12 +67,12 @@ function setLoopFilm(f) {
   for (const v of [idleA, idleB]) { v.dataset.file = f; v.src = assetUrl(assetPath(f)); }
 }
 const bgm = $('bgm');
-function setBgm(f, at = 0) {
+function setBgm(f, at = 0, vol = 0) {
   if (bgm.dataset.file === f) return;
   bgm.pause();
   bgm.src = assetUrl(assetPath(f));
   bgm.dataset.file = f;
-  bgm.volume = 0;
+  bgm.volume = vol;
   bgm.currentTime = at;
 }
 setBgm(BGM);
@@ -162,6 +162,7 @@ function playAct(file, signal, { muted = false, hold = false, keep = false } = {
 const ENDED_CAP_MS = 180000;
 // zone films go through black: scene → black → film → black → scene (videos() animates filmBlack)
 const FILM_FADE_MS = 700;
+let lastEndFilm = ''; // the film right before 'win'; it hands over to the end screen without a fade
 let filmBlack = 0, filmBlackShown = 0, lastVideosAt = 0;
 async function playFilm(file, signal) {
   if (!file || signal.aborted) return fail();
@@ -170,10 +171,12 @@ async function playFilm(file, signal) {
     await sleep(FILM_FADE_MS, signal);
     filmBlack = 0;
     await playAct(file, signal, { keep: true });
+    // the end film runs straight into the end screen's party loop: no fade to black, it stays up until 'won' takes over
+    if (file === lastEndFilm) return;
     filmBlack = 1; // last frame stays while it goes black
     await sleep(FILM_FADE_MS, signal);
   } finally {
-    actVid.hidden = true;
+    if (file !== lastEndFilm) actVid.hidden = true;
     filmBlack = 0;
   }
 }
@@ -282,6 +285,7 @@ actVid.addEventListener('timeupdate', () => {
 function runZone(z) {
   const w = z.actions.findIndex((a) => a.type === 'win');
   voucherFilm = w > 0 && z.actions[w - 1].type === 'tvVideo' ? z.actions[w - 1].file : '';
+  lastEndFilm = voucherFilm;
   fired = { ...fired, [z.id]: true };
   g = setBusy(g, true);
   hintText = '';
@@ -556,7 +560,10 @@ function sync() {
     $('idle').classList.toggle('dim', g.phase === 'won' && !party); // no party loop: the idle loop runs dimmed behind "Check your phone"
     if (g.phase === 'idle' || g.phase === 'won') setLoopFilm(party ? vids.won : vids.idle);
     // end screen: the party song picks up where the end film (its sound is the same song from the top) stopped
-    if (g.phase === 'won') setBgm(PARTY_SONG, Number.isFinite(actVid.duration) ? actVid.duration : 0);
+    if (g.phase === 'won') {
+      setBgm(PARTY_SONG, Number.isFinite(actVid.duration) ? actVid.duration : 0, 1); // straight on at film level
+      if (!actVid.hidden) { actVid.pause(); actVid.hidden = true; } // the end film's last frame gives way to the loop
+    }
     else if (g.phase === 'idle') setBgm(BGM);
     if (g.phase === 'idle') { scene.resetPlayer(); mix.stop(); }
     if (ROOM.has(g.phase) && !ROOM.has(lastPhase)) mix.start(); // solo skips calibrate within the same frame
@@ -641,7 +648,8 @@ const BGM_VOL = 0.5, BGM_DUCK = 0.12, BGM_FADE_S = 1.5;
 let bgmAt = 0;
 function backgroundMusic(now) {
   const room = ['idle', 'won'].includes(g.phase) && actVid.hidden && filmBlack === 0;
-  const target = !room ? 0 : ricoNotice() ? BGM_DUCK : BGM_VOL;
+  // the party song continues the end film's sound, so it plays at film level (full), not as quiet background
+  const target = !room ? 0 : ricoNotice() ? BGM_DUCK : bgm.dataset.file === PARTY_SONG ? 1 : BGM_VOL;
   const step = Math.min(1, (now - (bgmAt || now)) / 1000 / BGM_FADE_S) * BGM_VOL;
   bgmAt = now;
   const d = target - bgm.volume;
