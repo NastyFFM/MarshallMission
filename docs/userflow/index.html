@@ -42,6 +42,12 @@
   figure.ph img { width: 150px; }
   figcaption { font-size: 12px; color: var(--dim); margin-top: 4px; max-width: 420px; }
   .dim { color: var(--dim); font-size: 13px; }
+  .tag.film { background: #fff; color: #000; }
+  .flow a.filmlink { border-color: #fff; }
+  .legend { color: var(--dim); font-size: 13px; margin: -2px 0 10px; }
+  .filmnote { background: #222; border-left: 3px solid #fff; padding: 8px 12px; border-radius: 6px; font-size: 14px; margin: 0 0 12px; }
+  .nopic { border: 1px dashed #555; border-radius: 10px; padding: 40px 14px; text-align: center; color: var(--dim); margin: 0 0 14px; }
+  figure.ph.big img { width: 240px; }
   code { background: #222; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
   .todo { border: 2px dashed var(--new); border-radius: 10px; padding: 14px; color: var(--text); width: 100%; }
   .todo b { color: var(--new); }
@@ -68,23 +74,24 @@
 </div>
 
 <h3>Ablauf auf einen Blick</h3>
+<p class="legend">🎬 = Film, der neu erstellt werden muss (2, 3, 4, 10, 13a, 13b, 15). Alle Filme ohne Textelemente.</p>
 <nav class="flow">
   <a href="#s1"><b>1</b>Warten + QR</a>
-  <a href="#s2"><b>2</b>Scan → Handy</a>
-  <a href="#s3"><b>3</b>Get ready</a>
-  <a href="#s4"><b>4</b>Missionsfilm</a>
+  <a href="#s2" class="filmlink"><b>2</b>Scan → Handy 🎬</a>
+  <a href="#s3" class="filmlink"><b>3</b>Get ready 🎬</a>
+  <a href="#s4" class="filmlink"><b>4</b>Missionsfilm 🎬</a>
   <a href="#s5"><b>5</b>Kalibrieren</a>
   <a href="#s6"><b>6</b>Tutorial</a>
   <a href="#s7"><b>7</b>SYNC Wohnzimmer</a>
   <a href="#s8"><b>8</b>SYNC Iggys Zimmer</a>
   <a href="#s9"><b>9</b>Suite in sync</a>
-  <a href="#s10"><b>10</b>Anruf der Legends</a>
+  <a href="#s10" class="filmlink"><b>10</b>Anruf der Legends 🎬</a>
   <a href="#s11"><b>11</b>Playlist starten</a>
   <a href="#s12" class="new"><b>12</b>NEU: Zur Tür + öffnen</a>
-  <a href="#s13"><b>13a</b>Party-Film</a>
-  <a href="#s13b" class="new"><b>13b</b>NEU: Danke + Voucher</a>
+  <a href="#s13" class="filmlink"><b>13a</b>Party-Film 🎬</a>
+  <a href="#s13b" class="new filmlink"><b>13b</b>NEU: Danke + Voucher 🎬</a>
   <a href="#s14"><b>14</b>Voucher</a>
-  <a href="#s15"><b>15</b>Party-Loop + QR</a>
+  <a href="#s15" class="filmlink"><b>15</b>Party-Loop + QR 🎬</a>
 </nav>
 
 <!-- 1 -->
@@ -116,7 +123,8 @@
 
 <!-- 2 -->
 <section class="scene" id="s2">
-  <div class="head"><span class="num">2</span><h2>Nach dem Scan: die Mission auf dem Handy</h2><span class="tag">Handy</span></div>
+  <div class="head"><span class="num">2</span><h2>Nach dem Scan: die Mission auf dem Handy</h2><span class="tag">Handy</span><span class="tag film">🎬 Film erstellen</span></div>
+  <p class="filmnote">🎬 Dieser Film muss erstellt werden. Bitte <b>ohne Textelemente</b> liefern: alle Texte, Logos und QR-Codes kommen live von der Software.</p>
   <div class="grid">
     <div>
       <h3>Was passiert</h3>
@@ -138,7 +146,8 @@
 
 <!-- 3 -->
 <section class="scene" id="s3">
-  <div class="head"><span class="num">3</span><h2>Get ready</h2><span class="tag">TV + Handy</span><span class="tag dur">ca. 3 s</span></div>
+  <div class="head"><span class="num">3</span><h2>Get ready</h2><span class="tag">TV + Handy</span><span class="tag dur">ca. 3 s</span><span class="tag film">🎬 Film erstellen</span></div>
+  <p class="filmnote">🎬 Dieser Film muss erstellt werden. Bitte <b>ohne Textelemente</b> liefern: alle Texte, Logos und QR-Codes kommen live von der Software.</p>
   <div class="grid">
     <div>
       <h3>Was passiert</h3>
@@ -159,7 +168,8 @@
 
 <!-- 4 -->
 <section class="scene" id="s4">
-  <div class="head"><span class="num">4</span><h2>Missionsfilm: Party tonight!</h2><span class="tag">TV</span><span class="tag dur">15 s</span></div>
+  <div class="head"><span class="num">4</span><h2>Missionsfilm: Party tonight!</h2><span class="tag">TV</span><span class="tag dur">15 s</span><span class="tag film">🎬 Film erstellen</span></div>
+  <p class="filmnote">🎬 Dieser Film muss erstellt werden. Bitte <b>ohne Textelemente</b> liefern: alle Texte, Logos und QR-Codes kommen live von der Software.</p>
   <div class="grid">
     <div>
       <h3>4a · Mission Briefing (bleibt)</h3>
@@ -179,14 +189,12 @@
       <p>ONLY YOU CAN DO THIS · <b>SYNC THE SUITE!</b> · Right now every room blasts its own song: total chaos. Walk in, press SYNC: one Marshall Swift system, one song. GO!</p>
       <p class="dim">Ersetzt „Klangwellen in der Luxus-Suite.png“. Das alte Bild zeigt ein Wellen-Minispiel mit deutschem Text, das es im Spiel nicht gibt.</p>
       <h3>Grafik / Technik</h3>
-      <ul><li>Die Texte werden im Film animiert: Arial Black, Label-Kasten in der Akzentfarbe.</li></ul>
+      <ul><li>Die Texte legt die Software über den Film: Arial Black, Label-Kasten in der Akzentfarbe. Im Platzhalter-Film sind sie heute noch eingebrannt.</li></ul>
     </div>
     <div>
       <div class="shots">
         <figure class="tv"><a href="img/ss_4a.jpg" target="_blank"><img src="img/ss_4a.jpg" alt="4a Mission Briefing"></a><figcaption>4a, Look Color: bleibt so</figcaption></figure>
-        <figure class="tv small"><a href="img/mission1_neon.jpg" target="_blank"><img src="img/mission1_neon.jpg" alt="4a Neon"></a><figcaption>4a, Neon</figcaption></figure>
         <figure class="tv"><a href="img/ss_4b.jpg" target="_blank"><img src="img/ss_4b.jpg" alt="4b heute"></a><figcaption>4b heute: wird ersetzt</figcaption></figure>
-        <figure class="tv small"><a href="img/mission2_neon.jpg" target="_blank"><img src="img/mission2_neon.jpg" alt="4b Neon heute"></a><figcaption>4b heute, Neon</figcaption></figure>
       </div>
       <div class="todo" style="margin-top:14px">
         <b>Neu für 4b</b>
@@ -308,7 +316,8 @@
 
 <!-- 10 -->
 <section class="scene" id="s10">
-  <div class="head"><span class="num">10</span><h2>Anruf der Legends</h2><span class="tag">Handy</span><span class="tag dur">10 s</span></div>
+  <div class="head"><span class="num">10</span><h2>Anruf der Legends</h2><span class="tag">Handy</span><span class="tag dur">10 s</span><span class="tag film">🎬 Film erstellen</span></div>
+  <p class="filmnote">🎬 Dieser Film muss erstellt werden. Bitte <b>ohne Textelemente</b> liefern: alle Texte, Logos und QR-Codes kommen live von der Software.</p>
   <div class="grid">
     <div>
       <h3>Was passiert</h3>
@@ -328,11 +337,7 @@
       </ul>
     </div>
     <div class="shots">
-      <figure class="tv"><a href="img/tv_msg_neon.jpg" target="_blank"><img src="img/tv_msg_neon.jpg" alt="TV: Check your phone"></a><figcaption>TV während des Anrufs</figcaption></figure>
-      <figure class="ph"><a href="img/ph_msg_neon.jpg" target="_blank"><img src="img/ph_msg_neon.jpg" alt="Handy: Anruf annehmen"></a><figcaption>Handy: annehmen</figcaption></figure>
-      <figure class="ph"><a href="img/ph_call_neon.jpg" target="_blank"><img src="img/ph_call_neon.jpg" alt="Handy: Video-Anruf"></a><figcaption>Handy: im Anruf</figcaption></figure>
-      <figure class="ph"><a href="img/ss_10.jpg" target="_blank"><img src="img/ss_10.jpg" alt="Anruf zweiter Untertitel"></a><figcaption>Film, 2. Untertitel</figcaption></figure>
-      <figure class="ph"><a href="img/call2_color.jpg" target="_blank"><img src="img/call2_color.jpg" alt="Anruf Color"></a><figcaption>Color</figcaption></figure>
+      <figure class="ph big"><a href="img/call2_color.jpg" target="_blank"><img src="img/call2_color.jpg" alt="Anruf, Look Color"></a><figcaption>Anruf-Film, Look Color</figcaption></figure>
     </div>
   </div>
 </section>
@@ -405,7 +410,8 @@
 
 <!-- 13 -->
 <section class="scene" id="s13">
-  <div class="head"><span class="num">13a</span><h2>Party-Film: The suite goes loud</h2><span class="tag">TV</span><span class="tag dur">24 s</span></div>
+  <div class="head"><span class="num">13a</span><h2>Party-Film: The suite goes loud</h2><span class="tag">TV</span><span class="tag dur">24 s</span><span class="tag film">🎬 Film erstellen</span></div>
+  <p class="filmnote">🎬 Dieser Film muss erstellt werden. Bitte <b>ohne Textelemente</b> liefern: alle Texte, Logos und QR-Codes kommen live von der Software.</p>
   <div class="grid">
     <div>
       <h3>Was passiert</h3>
@@ -424,17 +430,15 @@
       </ul>
     </div>
     <div class="shots">
-      <figure class="tv"><a href="img/ss_13.jpg" target="_blank"><img src="img/ss_13.jpg" alt="Party-Film Anfang"></a><figcaption>Anfang: Legends stürmen rein</figcaption></figure>
-      <figure class="tv"><a href="img/end1_neon.jpg" target="_blank"><img src="img/end1_neon.jpg" alt="Party-Film Titel"></a><figcaption>Titel</figcaption></figure>
-      <figure class="tv"><a href="img/end2_neon.jpg" target="_blank"><img src="img/end2_neon.jpg" alt="Party-Film Schluss"></a><figcaption>Letztes Bild</figcaption></figure>
-      <figure class="tv small"><a href="img/end1_color.jpg" target="_blank"><img src="img/end1_color.jpg" alt="Party-Film Color"></a><figcaption>Color</figcaption></figure>
+      <figure class="tv"><a href="img/end1_color.jpg" target="_blank"><img src="img/end1_color.jpg" alt="Party-Film, Look Color"></a><figcaption>Party-Film, Look Color</figcaption></figure>
     </div>
   </div>
 </section>
 
 <!-- 13b NEW -->
 <section class="scene new" id="s13b">
-  <div class="head"><span class="num">13b</span><h2>Ein Legend sagt Danke und schickt den Voucher</h2><span class="tag new">NEU · noch nicht gebaut</span><span class="tag">TV + Handy</span></div>
+  <div class="head"><span class="num">13b</span><h2>Ein Legend sagt Danke und schickt den Voucher</h2><span class="tag new">NEU · noch nicht gebaut</span><span class="tag">TV + Handy</span><span class="tag film">🎬 Film erstellen</span></div>
+  <p class="filmnote">🎬 Dieser Film muss erstellt werden. Bitte <b>ohne Textelemente</b> liefern: alle Texte, Logos und QR-Codes kommen live von der Software.</p>
   <div class="grid">
     <div>
       <h3>Was passiert</h3>
@@ -449,6 +453,8 @@
       <p>Legend: „You made this party happen. This one's from us – thank you!“</p>
       <p>TV-Untertitel: A gift from the legends – check your phone!</p>
     </div>
+    <div>
+    <p class="nopic">Kein Preview-Bild vorhanden</p>
     <div class="todo">
       <b>Braucht Grafik / Film</b>
       <div class="mock">
@@ -456,6 +462,7 @@
         <div><b>Handy-Moment</b>Nahaufnahme: Er tippt auf seinem Handy, eine Marshall-Voucher-Karte fliegt raus. Das ist der Moment, in dem der Voucher beim Spieler ankommt.</div>
         <div><b>Zurück zur Party</b>Übergang zurück in die Party-Diashow und den Party-Loop. Der Song läuft durch.</div>
       </div>
+    </div>
     </div>
   </div>
 </section>
@@ -485,7 +492,8 @@
 
 <!-- 15 -->
 <section class="scene" id="s15">
-  <div class="head"><span class="num">15</span><h2>Party-Loop mit QR für den nächsten Spieler</h2><span class="tag">TV</span><span class="tag dur">Endlosschleife</span></div>
+  <div class="head"><span class="num">15</span><h2>Party-Loop mit QR für den nächsten Spieler</h2><span class="tag">TV</span><span class="tag dur">Endlosschleife</span><span class="tag film">🎬 Film erstellen</span></div>
+  <p class="filmnote">🎬 Dieser Film muss erstellt werden. Bitte <b>ohne Textelemente</b> liefern: alle Texte, Logos und QR-Codes kommen live von der Software.</p>
   <div class="grid">
     <div>
       <h3>Was passiert</h3>
