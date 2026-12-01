@@ -26,6 +26,18 @@
         "ADMIN_PASSWORD": "geheim"
       },
       "port": 8445
+    },
+    {
+      "name": "userflow-docs",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8446",
+        "-d",
+        "docs/userflow"
+      ],
+      "port": 8446
     }
   ]
 }

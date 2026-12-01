@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marshall Legends on Tour – Userflow</title>
+<style>
+  :root { --bg: #0d0d0d; --card: #171717; --line: #2a2a2a; --text: #f2f2f2; --dim: #9a9a9a; --neon: #D2FF00; --orange: #FF7300; --new: #ff3da6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font: 900 44px/1.05 "Arial Black", Arial, sans-serif; margin: 0 0 6px; text-transform: uppercase; }
+  h1 span { color: var(--neon); }
+  h2 { font-size: 24px; margin: 0; }
+  h3 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin: 18px 0 6px; }
+  p { margin: 0 0 8px; }
+  a { color: var(--neon); }
+  .lead { color: var(--dim); max-width: 760px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 28px; }
+  .pill { border: 1px solid var(--line); border-radius: 99px; padding: 4px 12px; font-size: 13px; color: var(--dim); }
+  .flow { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 40px; counter-reset: f; }
+  .flow a { text-decoration: none; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+  .flow a b { color: var(--neon); margin-right: 4px; }
+  .flow a.new { border-color: var(--new); }
+  .flow a.new b { color: var(--new); }
+  section.scene { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; margin: 0 0 22px; scroll-margin-top: 16px; }
+  section.scene.new { border: 2px solid var(--new); }
+  .head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+  .num { font: 900 30px "Arial Black", Arial, sans-serif; color: var(--neon); min-width: 42px; }
+  .new .num { color: var(--new); }
+  .tag { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: #262626; color: var(--dim); }
+  .tag.new { background: var(--new); color: #000; }
+  .tag.dur { background: #262626; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 2fr); gap: 24px; }
+  ul { margin: 0; padding-left: 18px; }
+  li { margin: 2px 0; }
+  .shots { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+  figure { margin: 0; }
+  figure img { display: block; border-radius: 8px; border: 1px solid var(--line); background: #000; }
+  figure.tv img { width: 100%; max-width: 420px; }
+  figure.tv.small img { max-width: 200px; }
+  figure.ph img { width: 150px; }
+  figcaption { font-size: 12px; color: var(--dim); margin-top: 4px; max-width: 420px; }
+  code { background: #222; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  .todo { border: 2px dashed var(--new); border-radius: 10px; padding: 14px; color: var(--text); width: 100%; }
+  .todo b { color: var(--new); }
+  .mock { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+  .mock div { border: 1px dashed #555; border-radius: 8px; padding: 10px; font-size: 13px; color: var(--dim); flex: 1 1 180px; }
+  .mock div b { display: block; color: var(--text); margin-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  td, th { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; vertical-align: top; }
+  th { color: var(--dim); font-weight: 600; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } h1 { font-size: 32px; } figure.ph img { width: 120px; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Marshall <span>Legends on Tour</span></h1>
+<p class="lead">Userflow für das Retail-Game: Szene für Szene, was auf dem TV und auf dem Handy passiert, mit den aktuellen Screenshots und Grafiken. Grundlage für die finalen Grafiken. Alle Bilder, Videos und 3D-Modelle sind Platzhalter.</p>
+<div class="meta">
+  <span class="pill">Stand: 1.12.2026 · Pitch 8.12.2026</span>
+  <span class="pill">TV: 1920×1080 · Handy: Hochformat</span>
+  <span class="pill">Screenshots: Look „Neon“</span>
+  <span class="pill">Klick aufs Bild = volle Größe</span>
+</div>
+
+<h3>Ablauf auf einen Blick</h3>
+<nav class="flow">
+  <a href="#s1"><b>1</b>Warten + QR</a>
+  <a href="#s2"><b>2</b>Scan → Handy</a>
+  <a href="#s3"><b>3</b>Get ready</a>
+  <a href="#s4"><b>4</b>Missionsfilm</a>
+  <a href="#s5"><b>5</b>Kalibrieren</a>
+  <a href="#s6"><b>6</b>Tutorial</a>
+  <a href="#s7"><b>7</b>SYNC Wohnzimmer</a>
+  <a href="#s8"><b>8</b>SYNC Iggys Zimmer</a>
+  <a href="#s9"><b>9</b>Suite in sync</a>
+  <a href="#s10"><b>10</b>Anruf der Legends</a>
+  <a href="#s11"><b>11</b>Playlist starten</a>
+  <a href="#s12" class="new"><b>12</b>NEU: Zur Tür + öffnen</a>
+  <a href="#s13"><b>13</b>Party-Film</a>
+  <a href="#s14"><b>14</b>Voucher</a>
+  <a href="#s15"><b>15</b>Party-Loop + QR</a>
+</nav>
+
+<!-- 1 -->
+<section class="scene" id="s1">
+  <div class="head"><span class="num">1</span><h2>Warten: die Legends auf dem Sofa</h2><span class="tag">TV</span><span class="tag dur">Endlosschleife</span></div>
+  <div class="grid">
+    <div>
+      <h3>Was passiert</h3>
+      <ul>
+        <li>Das TV zeigt die Legends auf dem Sofa in einer Videoschleife, mit Logo und QR-Code.</li>
+        <li>Der Hintergrundsong läuft.</li>
+        <li>Wer den QR-Code scannt, ist der Spieler.</li>
+      </ul>
+      <h3>Texte</h3>
+      <p>SCAN TO PLAY · THE TOUR STARTS IN THIS ROOM.</p>
+      <h3>Grafik / Assets</h3>
+      <ul>
+        <li><code>00_idle_legends.mp4</code> (Kling-Video, Logo und Schriftzug sind im Video)</li>
+        <li>QR-Code und Leuchtrahmen kommen live vom TV</li>
+      </ul>
+    </div>
+    <div class="shots">
+      <figure class="tv"><a href="img/tv_idle_neon.jpg" target="_blank"><img src="img/tv_idle_neon.jpg" alt="TV im Wartezustand mit QR-Code"></a><figcaption>TV, Neon</figcaption></figure>
+      <figure class="tv small"><a href="img/idle_color.jpg" target="_blank"><img src="img/idle_color.jpg" alt="Wartevideo Color"></a><figcaption>Video, Look Color (dort ist der QR weiß)</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="scene" id="s2">
+  <div class="head"><span class="num">2</span><h2>Nach dem Scan: die Mission auf dem Handy</h2><span class="tag">Handy</span></div>
+  <div class="grid">
+    <div>
+      <h3>Was passiert</h3>
+      <ul>
+        <li>Das Handy öffnet den Controller und erklärt kurz die Mission.</li>
+        <li>Der Spieler tippt auf START.</li>
+      </ul>
+      <h3>Texte</h3>
+      <p><b>Party tonight!</b> The legends are getting the drinks. You set up the Marshall Swift speakers so the whole suite plays in sync.</p>
+      <p>🔊 Turn up the volume – on the TV/PC and on your phone · START</p>
+    </div>
+    <div class="shots">
+      <figure class="ph"><a href="img/ph_idle_neon.jpg" target="_blank"><img src="img/ph_idle_neon.jpg" alt="Handy: Mission und START"></a><figcaption>Handy</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="scene" id="s3">
+  <div class="head"><span class="num">3</span><h2>Get ready</h2><span class="tag">TV + Handy</span><span class="tag dur">ca. 3 s</span></div>
+  <div class="grid">
+    <div>
+      <h3>Was passiert</h3>
+      <ul>
+        <li>Ein kurzer Übergang auf dem TV, bevor der Film startet.</li>
+        <li>Das Handy sagt: auf den TV schauen.</li>
+      </ul>
+      <h3>Texte</h3>
+      <p>TV: Get ready. · Party tonight – and you set it up.</p>
+      <p>Handy: Get ready – look at the TV! 📺</p>
+    </div>
+    <div class="shots">
+      <figure class="tv"><a href="img/tv_getready_neon.jpg" target="_blank"><img src="img/tv_getready_neon.jpg" alt="TV: Get ready"></a><figcaption>TV</figcaption></figure>
+      <figure class="ph"><a href="img/ph_intro_neon.jpg" target="_blank"><img src="img/ph_intro_neon.jpg" alt="Handy: look at the TV"></a><figcaption>Handy (gilt auch für Szene 4)</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="scene" id="s4">
+  <div class="head"><span class="num">4</span><h2>Missionsfilm: Party tonight!</h2><span class="tag">TV</span><span class="tag dur">15 s</span></div>
+  <div class="grid">
+    <div>
+      <h3>Was passiert</h3>
+      <ul>
+        <li>Folie 1: Die Legends winken an der Hoteltür und gehen an die Bar, um Drinks zu holen.</li>
+        <li>Folie 2: In der Suite spielt jeder Raum seinen eigenen Song. Der Spieler soll sie synchronisieren.</li>
+      </ul>
+      <h3>Texte</h3>
+      <p>MISSION BRIEFING · <b>PARTY TONIGHT!</b> · The legends are getting the drinks downstairs. You get the suite ready for the party: set up the Marshall Swift speakers in every room.</p>
+      <p>ONLY YOU CAN DO THIS · <b>SYNC THE SUITE!</b> · Right now every room blasts its own song: total chaos. Walk in, press SYNC: one Marshall Swift system, one song. GO!</p>
+      <h3>Grafik / Assets</h3>
+      <ul>
+        <li>„Winkende Rockstars an der Hoteltür.png“</li>
+        <li>„Klangwellen in der Luxus-Suite.png“ (hat noch deutschen UI-Text im Bild)</li>
+        <li>Die Texte werden im Film animiert (Arial Black, Label-Kasten in der Akzentfarbe).</li>
+      </ul>
+    </div>
+    <div class="shots">
+      <figure class="tv"><a href="img/mission1_neon.jpg" target="_blank"><img src="img/mission1_neon.jpg" alt="Missionsfilm Folie 1"></a><figcaption>Folie 1, Neon</figcaption></figure>
+      <figure class="tv"><a href="img/mission2_neon.jpg" target="_blank"><img src="img/mission2_neon.jpg" alt="Missionsfilm Folie 2"></a><figcaption>Folie 2, Neon</figcaption></figure>
+      <figure class="tv small"><a href="img/mission1_color.jpg" target="_blank"><img src="img/mission1_color.jpg" alt="Folie 1 Color"></a><figcaption>Color</figcaption></figure>
+      <figure class="tv small"><a href="img/mission2_color.jpg" target="_blank"><img src="img/mission2_color.jpg" alt="Folie 2 Color"></a><figcaption>Color</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="scene" id="s5">
+  <div class="head"><span class="num">5</span><h2>Handy kalibrieren</h2><span class="tag">TV + Handy</span></div>
+  <div class="grid">
+    <div>
+      <h3>Was passiert</h3>
+      <ul>
+        <li>Der Spieler steht in der 3D-Suite.</li>
+        <li>Er richtet das Handy auf das Kreuz und tippt auf LIGHT ON. Das Handy ist ab jetzt die Taschenlampe.</li>
+      </ul>
+      <h3>Texte</h3>
+      <p>TV: Point your phone at the cross and switch on the flashlight</p>
+      <p>Handy: Point your phone at the cross · LIGHT ON</p>
+    </div>
+    <div class="shots">
+      <figure class="tv"><a href="img/tv_calib_neon.jpg" target="_blank"><img src="img/tv_calib_neon.jpg" alt="TV: Kalibrieren"></a><figcaption>TV: 3D-Suite (Platzhalter-Modell)</figcaption></figure>
+      <figure class="ph"><a href="img/ph_calib_neon.jpg" target="_blank"><img src="img/ph_calib_neon.jpg" alt="Handy: LIGHT ON"></a><figcaption>Handy</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="scene" id="s6">
+  <div class="head"><span class="num">6</span><h2>Tutorial</h2><span class="tag">TV + Handy</span><span class="tag dur">3 Schritte</span></div>
+  <div class="grid">
+    <div>
+      <h3>Was passiert</h3>
+      <ul>
+        <li>1/3 Look around: Mit der Lampe an den linken oder rechten Bildrand zeigen, um sich zu drehen.</li>
+        <li>2/3: Mit dem Joystick laufen.</li>
+        <li>3/3: Kurze Info zur Aufgabe, dann startet das Spiel.</li>
+        <li>Rechts unten erklärt eine kleine Handy-Grafik, welche Taste wofür ist.</li>
+      </ul>
+      <h3>Handy-Controller</h3>
+      <p>Light off (halten = neu kalibrieren) · Joystick · SYNC</p>
+    </div>
+    <div class="shots">
+      <figure class="tv"><a href="img/tv_tut_neon.jpg" target="_blank"><img src="img/tv_tut_neon.jpg" alt="TV: Tutorial"></a><figcaption>TV: Tutorial-Schritt 1</figcaption></figure>
+      <figure class="ph"><a href="img/ph_play_neon.jpg" target="_blank"><img src="img/ph_play_neon.jpg" alt="Handy: Controller"></a><figcaption>Handy: Controller</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="scene" id="s7">
+  <div class="head"><span class="num">7</span><h2>Wohnzimmer finden und SYNC drücken</h2><span class="tag">TV + Handy</span></div>
+  <div class="grid">
+    <div>
+      <h3>Was passiert</h3>
+      <ul>
+        <li>Jeder Raum spielt seinen eigenen Song, und die Klangwellen haben jeweils eine eigene Farbe.</li>
+        <li>Der Spieler läuft zum leuchtenden Punkt. Dort erscheint ein SYNC-Ring, und SYNC auf dem Handy blinkt.</li>
+        <li>Nach SYNC übernimmt der Raum den Haupt-Song, und die Wellen färben sich um.</li>
+      </ul>
+      <h3>Texte</h3>
+      <p>Rooms in sync 0/2 · Find the glowing spot. · Press SYNC – connect the living room</p>
+      <h3>Hinweis</h3>
+      <p>Der aktive SYNC-Button ist auf dem Handy noch orange, auch im Neon-Look. Bitte festlegen.</p>
+    </div>
+    <div class="shots">
+      <figure class="tv"><a href="img/tv_play_neon.jpg" target="_blank"><img src="img/tv_play_neon.jpg" alt="TV: Start in der Suite"></a><figcaption>TV: Start, 0/2</figcaption></figure>
+      <figure class="tv"><a href="img/tv_zone_neon.jpg" target="_blank"><img src="img/tv_zone_neon.jpg" alt="TV: SYNC-Punkt im Wohnzimmer"></a><figcaption>TV: am SYNC-Punkt</figcaption></figure>
+      <figure class="tv"><a href="img/tv_sync1_neon.jpg" target="_blank"><img src="img/tv_sync1_neon.jpg" alt="TV: Wohnzimmer synchron"></a><figcaption>TV: nach SYNC, 1/2</figcaption></figure>
+      <figure class="ph"><a href="img/ph_zone_neon.jpg" target="_blank"><img src="img/ph_zone_neon.jpg" alt="Handy: SYNC aktiv"></a><figcaption>Handy: SYNC aktiv</figcaption></figure>
+      <figure class="ph"><a href="img/ph_sync1_neon.jpg" target="_blank"><img src="img/ph_sync1_neon.jpg" alt="Handy: nach SYNC"></a><figcaption>Handy: kurz gesperrt</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="scene" id="s8">
+  <div class="head"><span class="num">8</span><h2>Iggys Zimmer synchronisieren</h2><span class="tag">TV + Handy</span></div>
+  <div class="grid">
+    <div>
+      <h3>Was passiert</h3>
+      <ul>
+        <li>Zweiter Raum rechts vom Start: Hier läuft Iggys eigener Song mit blauen Wellen.</li>
+        <li>Nach SYNC spielt die ganze Suite den gleichen Song.</li>
+      </ul>
+      <h3>Texte</h3>
+      <p>Press SYNC – bring Iggy's room in sync · Rooms in sync 2/2</p>
+    </div>
+    <div class="shots">
+      <figure class="tv"><a href="img/tv_zone2_neon.jpg" target="_blank"><img src="img/tv_zone2_neon.jpg" alt="TV: SYNC-Punkt in Iggys Zimmer"></a><figcaption>TV: am SYNC-Punkt</figcaption></figure>
+      <figure class="tv"><a href="img/tv_sync2_neon.jpg" target="_blank"><img src="img/tv_sync2_neon.jpg" alt="TV: Iggys Zimmer synchron"></a><figcaption>TV: nach SYNC, 2/2</figcaption></figure>
+      <figure class="ph"><a href="img/ph_sync2_neon.jpg" target="_blank"><img src="img/ph_sync2_neon.jpg" alt="Handy: 2/2"></a><figcaption>Handy</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="scene" id="s9">
+  <div class="head"><span class="num">9</span><h2>Suite in sync</h2><span class="tag">TV</span><span class="tag dur">3 s</span></div>
+  <div class="grid">
+    <div>
+      <h3>Was passiert</h3>
+      <ul><li>Eine kurze Bestätigung: Alle Räume spielen jetzt synchron.</li></ul>
+      <h3>Texte</h3>
+      <p>Suite in sync · Every room plays the same song.</p>
+    </div>
+    <div class="shots">
+      <figure class="tv"><a href="img/tv_done_neon.jpg" target="_blank"><img src="img/tv_done_neon.jpg" alt="TV: Suite in sync"></a><figcaption>TV</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="scene" id="s10">
+  <div class="head"><span class="num">10</span><h2>Anruf der Legends</h2><span class="tag">Handy</span><span class="tag dur">10 s</span></div>
+  <div class="grid">
+    <div>
+      <h3>Was passiert</h3>
+      <ul>
+        <li>Das Handy klingelt: Die Legends rufen von der Bar an.</li>
+        <li>Der Spieler nimmt an. Das Video läuft mit der Stimme der Legends, und der Song auf dem TV wird leiser.</li>
+        <li>Das TV schickt den Spieler aufs Handy.</li>
+      </ul>
+      <h3>Texte</h3>
+      <p>Untertitel: Hey! Look what we brought from the bar! · Start the party song and open the door!</p>
+      <p>TV: 📱 New video message from Legends on Tour · Check your phone.</p>
+      <h3>Grafik / Assets</h3>
+      <ul>
+        <li>„Videocall.png“ als Standbild mit Zoom (Hochformat 1080×1920)</li>
+        <li>Ton: <code>phonecall.m4a</code></li>
+        <li>Auf dem Annehmen-Screen steht noch „video message“, obwohl es ein Anruf ist. Bitte festlegen.</li>
+      </ul>
+    </div>
+    <div class="shots">
+      <figure class="tv"><a href="img/tv_msg_neon.jpg" target="_blank"><img src="img/tv_msg_neon.jpg" alt="TV: Check your phone"></a><figcaption>TV während des Anrufs</figcaption></figure>
+      <figure class="ph"><a href="img/ph_msg_neon.jpg" target="_blank"><img src="img/ph_msg_neon.jpg" alt="Handy: Anruf annehmen"></a><figcaption>Handy: annehmen</figcaption></figure>
+      <figure class="ph"><a href="img/ph_call_neon.jpg" target="_blank"><img src="img/ph_call_neon.jpg" alt="Handy: Video-Anruf"></a><figcaption>Handy: im Anruf</figcaption></figure>
+      <figure class="ph"><a href="img/call2_neon.jpg" target="_blank"><img src="img/call2_neon.jpg" alt="Anruf zweiter Untertitel"></a><figcaption>Film, 2. Untertitel</figcaption></figure>
+      <figure class="ph"><a href="img/call2_color.jpg" target="_blank"><img src="img/call2_color.jpg" alt="Anruf Color"></a><figcaption>Color</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="scene" id="s11">
+  <div class="head"><span class="num">11</span><h2>Party-Playlist starten</h2><span class="tag">Handy</span></div>
+  <div class="grid">
+    <div>
+      <h3>Was passiert</h3>
+      <ul>
+        <li>Nach dem Anruf zeigt das Handy einen einzigen großen Button.</li>
+        <li>Nach dem Tippen startet der Party-Song in allen Räumen.</li>
+      </ul>
+      <h3>Texte</h3>
+      <p>Handy: ▶ Start the party playlist → Now playing in every room</p>
+      <p>TV: 📱 Start the party playlist on your phone!</p>
+      <h3>Song</h3>
+      <p>„Smash the Frame“ (<code>party.mp3</code>)</p>
+      <h3>Heute</h3>
+      <p>Danach folgt sofort der Party-Film (Szene 13). Neu kommt dazwischen Szene 12.</p>
+    </div>
+    <div class="shots">
+      <figure class="tv"><a href="img/tv_playlist_neon.jpg" target="_blank"><img src="img/tv_playlist_neon.jpg" alt="TV: Playlist starten"></a><figcaption>TV</figcaption></figure>
+      <figure class="ph"><a href="img/ph_playlist_neon.jpg" target="_blank"><img src="img/ph_playlist_neon.jpg" alt="Handy: Start the party playlist"></a><figcaption>Handy: Button</figcaption></figure>
+      <figure class="ph"><a href="img/ph_playing_neon.jpg" target="_blank"><img src="img/ph_playing_neon.jpg" alt="Handy: Now playing"></a><figcaption>Handy: nach dem Tippen</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 12 NEW -->
+<section class="scene new" id="s12">
+  <div class="head"><span class="num">12</span><h2>Zur Tür gehen und öffnen</h2><span class="tag new">NEU · noch nicht gebaut</span><span class="tag">TV + Handy</span></div>
+  <div class="grid">
+    <div>
+      <h3>Was passiert</h3>
+      <ul>
+        <li>Der neue Song läuft in der ganzen Suite.</li>
+        <li>Das TV bittet den Spieler, zur Eingangstür der Suite zu gehen.</li>
+        <li>Die Tür leuchtet als Ziel, so wie vorher die SYNC-Punkte.</li>
+        <li>An der Tür wird aus dem Aktions-Button auf dem Handy „OPEN“. Der Spieler drückt ihn, und die Tür geht auf.</li>
+        <li>Danach startet der Party-Film: Die Legends stürmen mit ihren Freunden die Suite (Szene 13).</li>
+      </ul>
+      <h3>Textvorschlag</h3>
+      <p>TV: <b>The party is at the door!</b> · Go to the door and let the legends in.</p>
+      <p>An der Tür: Press OPEN – let the party in</p>
+    </div>
+    <div class="todo">
+      <b>Braucht Grafik / Design</b>
+      <div class="mock">
+        <div><b>TV-Einblendung</b>Hinweis „Zur Tür“ im Stil von „Suite in sync“, optional mit Pfeil oder Türsymbol.</div>
+        <div><b>Tür-Marker in 3D</b>Leuchtender Ring oder Lichtkegel an der Tür, in der Akzentfarbe. Er ersetzt den SYNC-Ring.</div>
+        <div><b>Handy-Button</b>„OPEN“ statt „SYNC“, im aktiven Zustand blinkend. Optional ein Tür-Icon.</div>
+        <div><b>Optional: Übergang</b>Ein kurzes Bild der aufgehenden Tür (Ego-Sicht, Hand an der Klinke) vor dem Party-Film.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="scene" id="s13">
+  <div class="head"><span class="num">13</span><h2>Party-Film: The suite goes loud</h2><span class="tag">TV</span><span class="tag dur">24 s</span></div>
+  <div class="grid">
+    <div>
+      <h3>Was passiert</h3>
+      <ul>
+        <li>Die Legends stürmen mit den Gästen die Suite. Danach folgt eine Party-Diashow mit schnellen Flash-Zooms.</li>
+        <li>Oben stehen die ganze Zeit Marshall-Logo und „LEGENDS ON TOUR WITH YOU“.</li>
+        <li>Der Party-Song läuft durch und geht nahtlos in Szene 15 weiter.</li>
+        <li>Nach 6 Sekunden kommt der Voucher aufs Handy.</li>
+      </ul>
+      <h3>Texte</h3>
+      <p><b>THE SUITE GOES LOUD.</b> · Every room. One song. Marshall Swift.</p>
+      <h3>Grafik / Assets</h3>
+      <ul>
+        <li>„Rocklegenden stürmen die Suite.png“ als erstes Bild</li>
+        <li>Ordner EndScreen, 5 Bilder (Backstage-Lachen, Iggy surft, Aufzug, Jimi spielt, Kaffee und Pommes)</li>
+        <li>Das Logo ist zurzeit aus dem Kling-Video ausgeschnitten. Eine echte Logo-Datei fehlt noch.</li>
+      </ul>
+    </div>
+    <div class="shots">
+      <figure class="tv"><a href="img/tv_playing_neon.jpg" target="_blank"><img src="img/tv_playing_neon.jpg" alt="Party-Film Anfang"></a><figcaption>Anfang: Legends stürmen rein</figcaption></figure>
+      <figure class="tv"><a href="img/end1_neon.jpg" target="_blank"><img src="img/end1_neon.jpg" alt="Party-Film Titel"></a><figcaption>Titel</figcaption></figure>
+      <figure class="tv"><a href="img/end2_neon.jpg" target="_blank"><img src="img/end2_neon.jpg" alt="Party-Film Schluss"></a><figcaption>Letztes Bild</figcaption></figure>
+      <figure class="tv small"><a href="img/end1_color.jpg" target="_blank"><img src="img/end1_color.jpg" alt="Party-Film Color"></a><figcaption>Color</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="scene" id="s14">
+  <div class="head"><span class="num">14</span><h2>Voucher von den Legends</h2><span class="tag">Handy</span></div>
+  <div class="grid">
+    <div>
+      <h3>Was passiert</h3>
+      <ul>
+        <li>Die Legends schicken ein Geschenk. Der Spieler öffnet es und bekommt seinen Voucher-Code.</li>
+        <li>Tippen kopiert den Code, der Button führt zu marshall.com.</li>
+      </ul>
+      <h3>Texte</h3>
+      <p>Legends on Tour sent you a gift 🎁 · View</p>
+      <p>FROM THE LEGENDS · Thanks for starting the party. Here's something from Marshall for you. · YOUR PRIVATE VOUCHER CODE · tap to copy · Redeem on marshall.com ›</p>
+      <h3>Grafik / Assets</h3>
+      <ul><li>„Voucher background.png“ (Legends-Selfie), Marshall-Logo</li></ul>
+    </div>
+    <div class="shots">
+      <figure class="ph"><a href="img/ph_gift_neon.jpg" target="_blank"><img src="img/ph_gift_neon.jpg" alt="Handy: Geschenk"></a><figcaption>Handy: Geschenk kommt</figcaption></figure>
+      <figure class="ph"><a href="img/ph_voucher_neon.jpg" target="_blank"><img src="img/ph_voucher_neon.jpg" alt="Handy: Voucher"></a><figcaption>Handy: Voucher</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="scene" id="s15">
+  <div class="head"><span class="num">15</span><h2>Party-Loop mit QR für den nächsten Spieler</h2><span class="tag">TV</span><span class="tag dur">Endlosschleife</span></div>
+  <div class="grid">
+    <div>
+      <h3>Was passiert</h3>
+      <ul>
+        <li>Die Party-Diashow läuft endlos, der Party-Song läuft weiter.</li>
+        <li>Erst „PARTY STARTED. Check your phone.“, nach 15 Sekunden ein QR-Code für den nächsten Spieler.</li>
+        <li>Wenn das Handy 3 Sekunden weg ist, geht das TV zurück zu Szene 1.</li>
+      </ul>
+      <h3>Texte</h3>
+      <p>Scan the code – the next party starts with you!</p>
+    </div>
+    <div class="shots">
+      <figure class="tv"><a href="img/tv_wonqr_neon.jpg" target="_blank"><img src="img/tv_wonqr_neon.jpg" alt="TV: Party-Loop mit QR"></a><figcaption>TV mit QR</figcaption></figure>
+      <figure class="tv small"><a href="img/loop_color.jpg" target="_blank"><img src="img/loop_color.jpg" alt="Party-Loop Color"></a><figcaption>Loop, Color</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<h3 style="margin-top:40px">Für den Designer</h3>
+<section class="scene">
+  <table>
+    <tr><th>Thema</th><th>Stand</th></tr>
+    <tr><td>Zwei Looks</td><td><b>Neon</b> (<code>/neon</code>): Schwarz-Weiß mit <span class="sw" style="background:var(--neon)"></span>#D2FF00, das Neon steckt auch in den Bildern.<br><b>Color</b> (<code>/color</code>): Originalfarben mit <span class="sw" style="background:var(--orange)"></span>#FF7300. Jede Grafik wird für beide Looks gebraucht oder muss für beide funktionieren.</td></tr>
+    <tr><td>Formate</td><td>TV-Filme und Stills 1920×1080. Anruf-Video Hochformat 1080×1920. Handy-UI ist HTML: Texte und Buttons bitte als Layout, nicht als Bild.</td></tr>
+    <tr><td>Schrift</td><td>Filme: Arial Black / Arial Bold (Platzhalter). UI: System-Schrift.</td></tr>
+    <tr><td>Bild-Quellen</td><td><code>MarshallAssets/Bildassets/</code>: Winkende Rockstars, Klangwellen, Videocall, Rocklegenden stürmen die Suite, Voucher background, EndScreen/1–5</td></tr>
+    <tr><td>Offen</td><td>Echte Marshall-Logo-Datei · KlingAI-Wasserzeichen im Wartevideo · deutscher Text im Klangwellen-Bild · finale 3D-Suite (zurzeit Platzhalter) · Prototyp-Störer fällt am Ende weg · Szene 12 (Tür) komplett</td></tr>
+  </table>
+</section>
+
+</main>
+</body>
+</html>
