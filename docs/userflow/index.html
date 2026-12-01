@@ -41,6 +41,7 @@
   figure.tv.small img { max-width: 200px; }
   figure.ph img { width: 150px; }
   figcaption { font-size: 12px; color: var(--dim); margin-top: 4px; max-width: 420px; }
+  .dim { color: var(--dim); font-size: 13px; }
   code { background: #222; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
   .todo { border: 2px dashed var(--new); border-radius: 10px; padding: 14px; color: var(--text); width: 100%; }
   .todo b { color: var(--new); }
@@ -80,7 +81,8 @@
   <a href="#s10"><b>10</b>Anruf der Legends</a>
   <a href="#s11"><b>11</b>Playlist starten</a>
   <a href="#s12" class="new"><b>12</b>NEU: Zur Tür + öffnen</a>
-  <a href="#s13"><b>13</b>Party-Film</a>
+  <a href="#s13"><b>13a</b>Party-Film</a>
+  <a href="#s13b" class="new"><b>13b</b>NEU: Danke + Voucher</a>
   <a href="#s14"><b>14</b>Voucher</a>
   <a href="#s15"><b>15</b>Party-Loop + QR</a>
 </nav>
@@ -92,7 +94,7 @@
     <div>
       <h3>Was passiert</h3>
       <ul>
-        <li>Das TV zeigt die Legends auf dem Sofa in einer Videoschleife, mit Logo und QR-Code.</li>
+        <li>Das TV zeigt die Legends auf dem Sofa in einer Videoschleife. Darüber liegen Logo, Schriftzug und QR-Code.</li>
         <li>Der Hintergrundsong läuft.</li>
         <li>Wer den QR-Code scannt, ist der Spieler.</li>
       </ul>
@@ -100,13 +102,14 @@
       <p>SCAN TO PLAY · THE TOUR STARTS IN THIS ROOM.</p>
       <h3>Grafik / Assets</h3>
       <ul>
-        <li><code>00_idle_legends.mp4</code> (Kling-Video, Logo und Schriftzug sind im Video)</li>
-        <li>QR-Code und Leuchtrahmen kommen live vom TV</li>
+        <li><code>00_idle_legends.mp4</code>: die Legends auf dem Sofa, als Video ohne Text und Logo</li>
+        <li>Marshall-Logo, Schriftzug „LEGENDS ON TOUR“, „SCAN TO PLAY“ und der QR-Code kommen <b>live von der Software</b>. Bitte nicht ins Video einbauen.</li>
+        <li>Im aktuellen Platzhalter-Video sind Logo und Schriftzug noch eingebrannt.</li>
       </ul>
     </div>
     <div class="shots">
-      <figure class="tv"><a href="img/tv_idle_neon.jpg" target="_blank"><img src="img/tv_idle_neon.jpg" alt="TV im Wartezustand mit QR-Code"></a><figcaption>TV, Neon</figcaption></figure>
-      <figure class="tv small"><a href="img/idle_color.jpg" target="_blank"><img src="img/idle_color.jpg" alt="Wartevideo Color"></a><figcaption>Video, Look Color (dort ist der QR weiß)</figcaption></figure>
+      <figure class="tv"><a href="img/ss_1.jpg" target="_blank"><img src="img/ss_1.jpg" alt="TV im Wartezustand mit QR-Code, Color"></a><figcaption>TV, Look Color (der QR ist dort weiß)</figcaption></figure>
+      <figure class="tv small"><a href="img/tv_idle_neon.jpg" target="_blank"><img src="img/tv_idle_neon.jpg" alt="TV im Wartezustand, Neon"></a><figcaption>Neon</figcaption></figure>
     </div>
   </div>
 </section>
@@ -124,6 +127,8 @@
       <h3>Texte</h3>
       <p><b>Party tonight!</b> The legends are getting the drinks. You set up the Marshall Swift speakers so the whole suite plays in sync.</p>
       <p>🔊 Turn up the volume – on the TV/PC and on your phone · START</p>
+      <h3>Wichtig: die Rolle des Spielers</h3>
+      <p>Der Spieler wird nicht allein gelassen, während die Legends feiern gehen. Er ist der <b>Held der Party</b>: Er bereitet alles vor, auch die Synchronisierung der Marshall-Swift-Boxen. Das soll in allen Texten und Bildern spürbar sein (Handy, Get-ready und Missionsfilm).</p>
     </div>
     <div class="shots">
       <figure class="ph"><a href="img/ph_idle_neon.jpg" target="_blank"><img src="img/ph_idle_neon.jpg" alt="Handy: Mission und START"></a><figcaption>Handy</figcaption></figure>
@@ -157,26 +162,40 @@
   <div class="head"><span class="num">4</span><h2>Missionsfilm: Party tonight!</h2><span class="tag">TV</span><span class="tag dur">15 s</span></div>
   <div class="grid">
     <div>
-      <h3>Was passiert</h3>
+      <h3>4a · Mission Briefing (bleibt)</h3>
       <ul>
-        <li>Folie 1: Die Legends winken an der Hoteltür und gehen an die Bar, um Drinks zu holen.</li>
-        <li>Folie 2: In der Suite spielt jeder Raum seinen eigenen Song. Der Spieler soll sie synchronisieren.</li>
+        <li>Die Legends winken an der Hoteltür und gehen an die Bar, um Drinks zu holen.</li>
+        <li>Der Spieler bereitet als Gastgeber die Party vor (siehe die Rolle des Spielers in Szene 2).</li>
       </ul>
-      <h3>Texte</h3>
       <p>MISSION BRIEFING · <b>PARTY TONIGHT!</b> · The legends are getting the drinks downstairs. You get the suite ready for the party: set up the Marshall Swift speakers in every room.</p>
-      <p>ONLY YOU CAN DO THIS · <b>SYNC THE SUITE!</b> · Right now every room blasts its own song: total chaos. Walk in, press SYNC: one Marshall Swift system, one song. GO!</p>
-      <h3>Grafik / Assets</h3>
+      <p class="dim">Bild: „Winkende Rockstars an der Hoteltür.png“</p>
+      <h3>4b · Sync the suite (neue Variante)</h3>
       <ul>
-        <li>„Winkende Rockstars an der Hoteltür.png“</li>
-        <li>„Klangwellen in der Luxus-Suite.png“ (hat noch deutschen UI-Text im Bild)</li>
-        <li>Die Texte werden im Film animiert (Arial Black, Label-Kasten in der Akzentfarbe).</li>
+        <li>Die Suite ist <b>von oben</b> zu sehen: alle Räume aus der Vogelperspektive.</li>
+        <li>Eine <b>Kamerafahrt</b> führt durch die Räume.</li>
+        <li>In jedem Raum steht ein Marshall-Swift-Lautsprecher mit <b>sichtbaren Soundwaves</b>. Jeder Raum hat eine eigene Farbe, weil jeder seinen eigenen Song spielt. Das ist das Chaos, das der Spieler auflöst.</li>
+        <li>Die Texte bleiben gleich.</li>
       </ul>
+      <p>ONLY YOU CAN DO THIS · <b>SYNC THE SUITE!</b> · Right now every room blasts its own song: total chaos. Walk in, press SYNC: one Marshall Swift system, one song. GO!</p>
+      <p class="dim">Ersetzt „Klangwellen in der Luxus-Suite.png“. Das alte Bild zeigt ein Wellen-Minispiel mit deutschem Text, das es im Spiel nicht gibt.</p>
+      <h3>Grafik / Technik</h3>
+      <ul><li>Die Texte werden im Film animiert: Arial Black, Label-Kasten in der Akzentfarbe.</li></ul>
     </div>
-    <div class="shots">
-      <figure class="tv"><a href="img/mission1_neon.jpg" target="_blank"><img src="img/mission1_neon.jpg" alt="Missionsfilm Folie 1"></a><figcaption>Folie 1, Neon</figcaption></figure>
-      <figure class="tv"><a href="img/mission2_neon.jpg" target="_blank"><img src="img/mission2_neon.jpg" alt="Missionsfilm Folie 2"></a><figcaption>Folie 2, Neon</figcaption></figure>
-      <figure class="tv small"><a href="img/mission1_color.jpg" target="_blank"><img src="img/mission1_color.jpg" alt="Folie 1 Color"></a><figcaption>Color</figcaption></figure>
-      <figure class="tv small"><a href="img/mission2_color.jpg" target="_blank"><img src="img/mission2_color.jpg" alt="Folie 2 Color"></a><figcaption>Color</figcaption></figure>
+    <div>
+      <div class="shots">
+        <figure class="tv"><a href="img/ss_4a.jpg" target="_blank"><img src="img/ss_4a.jpg" alt="4a Mission Briefing"></a><figcaption>4a, Look Color: bleibt so</figcaption></figure>
+        <figure class="tv small"><a href="img/mission1_neon.jpg" target="_blank"><img src="img/mission1_neon.jpg" alt="4a Neon"></a><figcaption>4a, Neon</figcaption></figure>
+        <figure class="tv"><a href="img/ss_4b.jpg" target="_blank"><img src="img/ss_4b.jpg" alt="4b heute"></a><figcaption>4b heute: wird ersetzt</figcaption></figure>
+        <figure class="tv small"><a href="img/mission2_neon.jpg" target="_blank"><img src="img/mission2_neon.jpg" alt="4b Neon heute"></a><figcaption>4b heute, Neon</figcaption></figure>
+      </div>
+      <div class="todo" style="margin-top:14px">
+        <b>Neu für 4b</b>
+        <div class="mock">
+          <div><b>Vogelperspektive</b>Draufsicht auf die ganze Suite. Alle Räume sind gleichzeitig sichtbar, die Decke ist offen.</div>
+          <div><b>Kamerafahrt</b>Von oben in die Räume hinein und durch sie hindurch, Raum für Raum.</div>
+          <div><b>Lautsprecher + Wellen</b>Ein Marshall Swift pro Raum, mit sichtbaren Soundwaves in jeweils eigener Farbe, so wie im Spiel.</div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -312,7 +331,7 @@
       <figure class="tv"><a href="img/tv_msg_neon.jpg" target="_blank"><img src="img/tv_msg_neon.jpg" alt="TV: Check your phone"></a><figcaption>TV während des Anrufs</figcaption></figure>
       <figure class="ph"><a href="img/ph_msg_neon.jpg" target="_blank"><img src="img/ph_msg_neon.jpg" alt="Handy: Anruf annehmen"></a><figcaption>Handy: annehmen</figcaption></figure>
       <figure class="ph"><a href="img/ph_call_neon.jpg" target="_blank"><img src="img/ph_call_neon.jpg" alt="Handy: Video-Anruf"></a><figcaption>Handy: im Anruf</figcaption></figure>
-      <figure class="ph"><a href="img/call2_neon.jpg" target="_blank"><img src="img/call2_neon.jpg" alt="Anruf zweiter Untertitel"></a><figcaption>Film, 2. Untertitel</figcaption></figure>
+      <figure class="ph"><a href="img/ss_10.jpg" target="_blank"><img src="img/ss_10.jpg" alt="Anruf zweiter Untertitel"></a><figcaption>Film, 2. Untertitel</figcaption></figure>
       <figure class="ph"><a href="img/call2_color.jpg" target="_blank"><img src="img/call2_color.jpg" alt="Anruf Color"></a><figcaption>Color</figcaption></figure>
     </div>
   </div>
@@ -386,7 +405,7 @@
 
 <!-- 13 -->
 <section class="scene" id="s13">
-  <div class="head"><span class="num">13</span><h2>Party-Film: The suite goes loud</h2><span class="tag">TV</span><span class="tag dur">24 s</span></div>
+  <div class="head"><span class="num">13a</span><h2>Party-Film: The suite goes loud</h2><span class="tag">TV</span><span class="tag dur">24 s</span></div>
   <div class="grid">
     <div>
       <h3>Was passiert</h3>
@@ -394,7 +413,6 @@
         <li>Die Legends stürmen mit den Gästen die Suite. Danach folgt eine Party-Diashow mit schnellen Flash-Zooms.</li>
         <li>Oben stehen die ganze Zeit Marshall-Logo und „LEGENDS ON TOUR WITH YOU“.</li>
         <li>Der Film selbst ist stumm. Der Party-Song aus Szene 11 läuft weiter und geht nahtlos in Szene 15 über.</li>
-        <li>Nach 6 Sekunden kommt der Voucher aufs Handy.</li>
       </ul>
       <h3>Texte</h3>
       <p><b>THE SUITE GOES LOUD.</b> · Every room. One song. Marshall Swift.</p>
@@ -406,10 +424,38 @@
       </ul>
     </div>
     <div class="shots">
-      <figure class="tv"><a href="img/tv_playing_neon.jpg" target="_blank"><img src="img/tv_playing_neon.jpg" alt="Party-Film Anfang"></a><figcaption>Anfang: Legends stürmen rein</figcaption></figure>
+      <figure class="tv"><a href="img/ss_13.jpg" target="_blank"><img src="img/ss_13.jpg" alt="Party-Film Anfang"></a><figcaption>Anfang: Legends stürmen rein</figcaption></figure>
       <figure class="tv"><a href="img/end1_neon.jpg" target="_blank"><img src="img/end1_neon.jpg" alt="Party-Film Titel"></a><figcaption>Titel</figcaption></figure>
       <figure class="tv"><a href="img/end2_neon.jpg" target="_blank"><img src="img/end2_neon.jpg" alt="Party-Film Schluss"></a><figcaption>Letztes Bild</figcaption></figure>
       <figure class="tv small"><a href="img/end1_color.jpg" target="_blank"><img src="img/end1_color.jpg" alt="Party-Film Color"></a><figcaption>Color</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 13b NEW -->
+<section class="scene new" id="s13b">
+  <div class="head"><span class="num">13b</span><h2>Ein Legend sagt Danke und schickt den Voucher</h2><span class="tag new">NEU · noch nicht gebaut</span><span class="tag">TV + Handy</span></div>
+  <div class="grid">
+    <div>
+      <h3>Was passiert</h3>
+      <ul>
+        <li>13a bleibt wie es ist. Danach folgt eine zweite Sequenz.</li>
+        <li>Mitten in der Party dreht sich einer der Legends zur Kamera und spricht direkt mit dem Spieler: Danke, dass du die Party möglich gemacht hast.</li>
+        <li>Er tippt auf seinem Handy und schickt dem Spieler einen <b>Marshall-Voucher</b>.</li>
+        <li>Im selben Moment kommt das Geschenk auf dem Handy des Spielers an (Szene 14).</li>
+        <li>Danach geht die Party weiter (Szene 15).</li>
+      </ul>
+      <h3>Textvorschlag</h3>
+      <p>Legend: „You made this party happen. This one's from us – thank you!“</p>
+      <p>TV-Untertitel: A gift from the legends – check your phone!</p>
+    </div>
+    <div class="todo">
+      <b>Braucht Grafik / Film</b>
+      <div class="mock">
+        <div><b>Legend spricht</b>Ein Legend in der feiernden Suite schaut direkt in die Kamera und sagt Danke. Mit Ton, etwa 5–8 s.</div>
+        <div><b>Handy-Moment</b>Nahaufnahme: Er tippt auf seinem Handy, eine Marshall-Voucher-Karte fliegt raus. Das ist der Moment, in dem der Voucher beim Spieler ankommt.</div>
+        <div><b>Zurück zur Party</b>Übergang zurück in die Party-Diashow und den Party-Loop. Der Song läuft durch.</div>
+      </div>
     </div>
   </div>
 </section>
@@ -421,7 +467,7 @@
     <div>
       <h3>Was passiert</h3>
       <ul>
-        <li>Die Legends schicken ein Geschenk. Der Spieler öffnet es und bekommt seinen Voucher-Code.</li>
+        <li>Das Geschenk kommt in dem Moment, in dem der Legend es im Film abschickt (13b). Der Spieler öffnet es und bekommt seinen Voucher-Code.</li>
         <li>Tippen kopiert den Code, der Button führt zu marshall.com.</li>
       </ul>
       <h3>Texte</h3>
@@ -465,8 +511,8 @@
     <tr><td>Zwei Looks</td><td><b>Neon</b> (<code>/neon</code>): Schwarz-Weiß mit <span class="sw" style="background:var(--neon)"></span>#D2FF00, das Neon steckt auch in den Bildern.<br><b>Color</b> (<code>/color</code>): Originalfarben mit <span class="sw" style="background:var(--orange)"></span>#FF7300. Jede Grafik wird für beide Looks gebraucht oder muss für beide funktionieren.</td></tr>
     <tr><td>Formate</td><td>TV-Filme und Stills 1920×1080. Anruf-Video Hochformat 1080×1920. Handy-UI ist HTML: Texte und Buttons bitte als Layout, nicht als Bild.</td></tr>
     <tr><td>Schrift</td><td>Filme: Arial Black / Arial Bold (Platzhalter). UI: System-Schrift.</td></tr>
-    <tr><td>Bild-Quellen</td><td><code>MarshallAssets/Bildassets/</code>: Winkende Rockstars, Klangwellen, Videocall, Rocklegenden stürmen die Suite, Voucher background, EndScreen/1–5</td></tr>
-    <tr><td>Offen</td><td>Echte Marshall-Logo-Datei · KlingAI-Wasserzeichen im Wartevideo · deutscher Text im Klangwellen-Bild · finale 3D-Suite (zurzeit Platzhalter) · Prototyp-Störer fällt am Ende weg · Szene 12: Tür im Modell, Marker und Button</td></tr>
+    <tr><td>Bild-Quellen</td><td><code>MarshallAssets/Bildassets/</code>: Winkende Rockstars, Videocall, Rocklegenden stürmen die Suite, Voucher background, EndScreen/1–5</td></tr>
+    <tr><td>Offen</td><td>Echte Marshall-Logo-Datei · KlingAI-Wasserzeichen im Wartevideo · finale 3D-Suite (zurzeit Platzhalter) · Prototyp-Störer fällt am Ende weg · Szene 4b neu (Vogelperspektive) · Szene 12: Tür im Modell, Marker und Button · Szene 13b komplett</td></tr>
   </table>
 </section>
 
