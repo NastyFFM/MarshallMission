@@ -180,6 +180,41 @@
           ]
         },
         {
+          "type": "done",
+          "title": "The party is at the door!",
+          "text": "Go and let the legends in.",
+          "seconds": 3
+        },
+        {
+          "type": "hint",
+          "text": "Go to the door and let the legends in!",
+          "seconds": 0
+        }
+      ]
+    },
+    {
+      "id": "z_door",
+      "name": "Tür",
+      "pos": [
+        -3.4,
+        0,
+        1.8
+      ],
+      "size": [
+        3,
+        2.5,
+        3
+      ],
+      "trigger": "action",
+      "hint": "Press OPEN – let the party in",
+      "label": "OPEN",
+      "after": [
+        "z_alle"
+      ],
+      "once": true,
+      "glow": true,
+      "actions": [
+        {
           "type": "tvVideo",
           "file": "Videos/03_party_end.mp4"
         },

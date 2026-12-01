@@ -56,6 +56,7 @@ export function zoneForm(box, zone, ctx) {
   row(box, 'Name', text(zone, 'name', 60));
   row(box, 'Auslöser', options(TRIGGERS, zone.trigger, (v) => { zone.trigger = v; changed(); }));
   row(box, 'Hinweis', text(zone, 'hint', 120));
+  row(box, 'Knopf-Text (leer = Standard)', text(zone, 'label', 12));
   const others = zones.filter((z) => z !== zone);
   const after = el('div', { className: 'checks' }, ...others.map((z) => el('label', {},
     check(zone.after.includes(z.id), (on) => { zone.after = on ? [...zone.after, z.id] : zone.after.filter((id) => id !== z.id); }), z.name || z.id)));

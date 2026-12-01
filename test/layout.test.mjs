@@ -123,3 +123,17 @@ test('zone size up to 60 is kept, 61 is clamped to 60', () => {
   const l = sanitizeLayout({ zones: [{ size: [60, 4, 61] }] });
   assert.deepEqual(l.zones[0].size, [60, 4, 60]);
 });
+
+test('zone label: the action button text a zone gives, clipped to 12 chars', () => {
+  const l = sanitizeLayout({ zones: [{ id: 'a', label: 'OPEN' }, { id: 'b', label: 'A VERY LONG LABEL' }, { id: 'c', label: 5 }] });
+  assert.deepEqual(l.zones.map((z) => z.label), ['OPEN', 'A VERY LONG ', '']);
+});
+
+test('seed layout: the door opens only after the suite is in sync and plays the end film', () => {
+  const l = sanitizeLayout(JSON.parse(fs.readFileSync(new URL('../seed/layout.json', import.meta.url), 'utf8')));
+  const door = l.zones.find((z) => z.id === 'z_door');
+  assert.equal(door.label, 'OPEN');
+  assert.deepEqual(door.after, ['z_alle']);
+  assert.deepEqual(door.actions.map((a) => a.type), ['tvVideo', 'win']);
+  assert.ok(!l.zones.find((z) => z.id === 'z_alle').actions.some((a) => a.type === 'win'));
+});

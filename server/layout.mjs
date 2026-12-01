@@ -73,7 +73,7 @@ export function sanitizeLayout(input) {
   const zids = uniqueIds(zi, 'z');
   const zones = zi.map((z, i) => ({
     id: zids[i], name: str(z.name, 60), pos: vec(z.pos, [0, 0, 0]), size: vec(z.size, [1, 1, 1], 0.05, 60),
-    trigger: TRIGGERS.includes(z.trigger) ? z.trigger : 'enter', hint: str(z.hint, 120),
+    trigger: TRIGGERS.includes(z.trigger) ? z.trigger : 'enter', hint: str(z.hint, 120), label: str(z.label, 12),
     after: [...new Set(Array.isArray(z.after) ? z.after : [])].filter((a) => a !== zids[i] && zids.includes(a)),
     once: typeof z.once === 'boolean' ? z.once : true, glow: typeof z.glow === 'boolean' ? z.glow : true,
     actions: (Array.isArray(z.actions) ? z.actions : []).slice(0, 20).map((a) => action(a, sids)).filter(Boolean),

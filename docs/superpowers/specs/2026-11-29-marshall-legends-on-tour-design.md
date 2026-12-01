@@ -170,3 +170,5 @@ Neu: `actionLabel`, `chatName`, `chatAvatar`, `shopUrl`, `speakerModel`, `mixVol
 - Formulare für Boxen im Editor.
 - Gestaltung der Playlist-Ansicht und des HUD.
 - Reihenfolge der Umsetzung.
+
+**Änderung 2026-12-01 (User):** Nach dem Anruf startet der Spieler die Playlist; ab „Play“ läuft der Party-Song (`audio/party.mp3`) in der ganzen Suite, die Raum-Songs gehen aus. Neuer Zwischenschritt: Das TV schickt den Spieler zur Tür (`done` + `hint`), die Zone `z_door` (Durchgang links vom Start, nach `z_alle`) leuchtet, der Aktions-Button heißt dort „OPEN“ (neues Zonenfeld `label`). OPEN startet den Party-Film (stumm, der Song läuft weiter) und den Gewinn.

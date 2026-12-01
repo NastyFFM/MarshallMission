@@ -477,7 +477,7 @@ function render() {
   $('playlist').hidden = !playlist;
   $('plPlay').hidden = !!playlist?.done;
   $('plDone').hidden = !playlist?.done;
-  text('action', settings.actionLabel || DEFAULTS.actionLabel);
+  text('action', state.label || settings.actionLabel || DEFAULTS.actionLabel); // a zone may name it (e.g. OPEN at the door)
   $('rooms').hidden = view !== 'play' || !state.total;
   text('rooms', `${state.synced ?? 0}/${state.total ?? 0} rooms in sync`);
   $('chat').hidden = !chatOpen;

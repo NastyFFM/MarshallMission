@@ -31,6 +31,7 @@ let ws, replaced = false, phone = false, settings = null, g = null, scene = null
 let lastInputAt = 0, input = { yaw: 0, pitch: 0, jx: 0, jy: 0 }, calib = { yaw: 0, pitch: 0 };
 const aim = { x: 0, y: 0 };
 let sessionId = '', publicUrl = location.origin, qrUntil = 0, sentState = '', lastPhase = null, wonSent = false;
+let shownLabel = ''; // the action label a zone gives right now ('' = the default from the settings)
 let version = '', reloadPending = false;
 try { sessionId = localStorage.getItem(KEY) || ''; } catch {}
 
@@ -112,6 +113,7 @@ let seqCtrl = null, stepCtrl = null, stepType = ''; // the running sequence, and
 let hintText = '', hintUntil = 0, waitText = ''; // hint action text; what the TV waits for on the phone
 let actSynced = false; // actVid follows the phone (its sound plays there), so the TV sends no `av` for it
 let msgSeq = 0, lastMsgId = '';
+let partyOn = false; // Play tapped in the playlist: the party song plays everywhere, the room tracks are off
 let synced = new Set(), syncFadeUntil = 0; // synced speaker ids; the cross-fade of the last SYNC runs until then
 const SYNC_FADE_MS = 1500;
 const bus = new EventTarget(); // phone messages (btn, opened, ended, av) for the handlers
@@ -173,7 +175,7 @@ async function playFilm(file, signal) {
   try {
     await sleep(FILM_FADE_MS, signal);
     filmBlack = 0;
-    await playAct(file, signal, { keep: true });
+    await playAct(file, signal, { keep: true, muted: partyOn }); // party: the song runs on, the film stays silent
     // the end film runs straight into the end screen's party loop: no fade to black, it stays up until 'won' takes over
     if (file === lastEndFilm) return;
     filmBlack = 1; // last frame stays while it goes black
@@ -208,7 +210,11 @@ const handlers = {
     signal.addEventListener('abort', stop, { once: true });
     const timer = setTimeout(stop, openTimeoutMs);
     try { await when('btn', (m) => m.name === 'playlist', ctrl.signal); }
-    finally { clearTimeout(timer); signal.removeEventListener('abort', stop); }
+    finally {
+      clearTimeout(timer); signal.removeEventListener('abort', stop);
+      // Play or timeout: the party song starts in every room (it keeps running through the end film into the end screen)
+      if (!signal.aborted) { partyOn = true; setBgm(PARTY_SONG, 0, 1); }
+    }
   },
   hint(a) {
     hintText = a.text;
@@ -310,6 +316,7 @@ function resetZones() {
   prevIn = new Set();
   nowIn = new Set();
   hintText = '';
+  partyOn = false;
   synced = new Set();
   scene?.setSpeakers?.(synced);
   mix.stop();
@@ -358,8 +365,7 @@ $('mute').addEventListener('click', (e) => {
 });
 applyMute();
 // the action button's name (SYNC by default), as on the phone
-function applyActionLabel() {
-  const label = settings?.actionLabel || 'SYNC';
+function applyActionLabel(label = settings?.actionLabel || 'SYNC') {
   for (const el of document.querySelectorAll('.actionLabel')) el.textContent = label;
 }
 // the bubble goes fullscreen (never back out); the click itself also unlocks the sound (see video.js)
@@ -454,7 +460,7 @@ function handle(m) {
     case 'settings':
       settings = m.settings;
       applyMute();
-      applyActionLabel();
+      applyActionLabel(shownLabel || undefined);
       if (!g) { g = newGame(settings); scene = createScene($('scene'), settings, layout); }
       else scene.setLighting(settings); // light applies live for tuning; the rest from the next game
       break;
@@ -570,7 +576,7 @@ function sync() {
       setBgm(PARTY_SONG, Number.isFinite(actVid.duration) ? actVid.duration : 0, 1); // straight on at film level
       if (!actVid.hidden) { actVid.pause(); actVid.hidden = true; } // the end film's last frame gives way to the loop
     }
-    else if (g.phase === 'idle') setBgm(BGM);
+    else if (g.phase === 'idle') { partyOn = false; setBgm(BGM); }
     if (g.phase === 'idle') { scene.resetPlayer(); mix.stop(); }
     if (ROOM.has(g.phase) && !ROOM.has(lastPhase)) mix.start(); // solo skips calibrate within the same frame
     if (g.phase === 'idle' || g.phase === 'won') idleLoop.start();
@@ -598,11 +604,13 @@ function sync() {
   const tutStep = g.phase === 'tutorial' ? g.tut.step : 0;
   if (tutStep > lastTutStep && TUT_CHEERS[tutStep]) cheerFor(...TUT_CHEERS[tutStep], 2000);
   lastTutStep = tutStep;
-  const actionable = (g.phase === 'play' || g.phase === 'tutorial') && !g.busy && !!actionableZone(zones, nowIn, fired);
+  const actZone = (g.phase === 'play' || g.phase === 'tutorial') && !g.busy ? actionableZone(zones, nowIn, fired) : null;
+  const actionable = !!actZone, label = actZone?.label || '';
+  if (label !== shownLabel) { shownLabel = label; applyActionLabel(label || undefined); }
   const hint = currentHint();
   const n = syncedCount(speakers, synced), total = speakers.length;
-  const key = JSON.stringify([g.phase, g.light, hint, actionable, g.busy, phoneAudio(), n, total]);
-  if (key !== sentState && send({ t: 'state', phase: g.phase, light: g.light, hint, actionable, busy: g.busy, phoneAudio: phoneAudio(), synced: n, total })) sentState = key;
+  const key = JSON.stringify([g.phase, g.light, hint, actionable, label, g.busy, phoneAudio(), n, total]);
+  if (key !== sentState && send({ t: 'state', phase: g.phase, light: g.light, hint, actionable, label, busy: g.busy, phoneAudio: phoneAudio(), synced: n, total })) sentState = key;
 }
 
 // Phone audio mode: tell the phone which film runs and where, so it plays the matching <Film>.m4a in sync.
@@ -611,7 +619,7 @@ function sync() {
 let avKey = '', avSentAt = 0;
 function syncPhoneAudio(now) {
   // the idle video is silent (the background music plays instead), so the phone gets the music there too
-  const el = !phoneAudio() ? null : !introVid.hidden ? introVid : !actVid.hidden ? (actSynced ? null : actVid)
+  const el = !phoneAudio() ? null : !introVid.hidden ? introVid : partyOn ? bgm : !actVid.hidden ? (actSynced ? null : actVid)
     : !loseVid.hidden ? loseVid : bgm;
   const playing = !!el && !el.paused && !el.ended;
   const file = playing ? el.dataset.file : null; // with extension, so the phone fetches exactly this file
@@ -632,7 +640,7 @@ let mixKey = '', mixSentAt = 0, engineKey = '';
 function speakerMix(now) {
   const room = ROOM.has(g.phase);
   const gains = room ? speakerGains(speakers, scene.playerPos(), synced) : null;
-  const level = !room || !actVid.hidden || filmBlack > 0 ? 0 : g.busy && DUCK_STEPS.has(stepType) ? MIX_DUCK : 1;
+  const level = !room || partyOn || !actVid.hidden || filmBlack > 0 ? 0 : g.busy && DUCK_STEPS.has(stepType) ? MIX_DUCK : 1;
   const volume = Number(settings?.mixVolume ?? 1); // sent along, so the phone follows admin changes live
   const key = JSON.stringify([gains && Object.values(gains).map((v) => v.map(round20)), level, volume]);
   // the engine only hears about changes (its ramps smooth the 0.05 steps)
@@ -654,7 +662,7 @@ function speakerMix(now) {
 const BGM_VOL = 0.5, BGM_DUCK = 0.12, BGM_FADE_S = 1.5;
 let bgmAt = 0;
 function backgroundMusic(now) {
-  const room = ['idle', 'won'].includes(g.phase) && actVid.hidden && filmBlack === 0;
+  const room = (partyOn && g.phase === 'play') || (['idle', 'won'].includes(g.phase) && actVid.hidden && filmBlack === 0);
   // the party song continues the end film's sound, so it plays at film level (full), not as quiet background
   const target = !room ? 0 : ricoNotice() ? BGM_DUCK : bgm.dataset.file === PARTY_SONG ? 1 : BGM_VOL;
   const step = Math.min(1, (now - (bgmAt || now)) / 1000 / BGM_FADE_S) * BGM_VOL;
