@@ -89,7 +89,7 @@ button:active, button.down { filter: brightness(1.4); }
 #incoming .who { font-size: 34px; font-weight: 500; }
 #incomingInfo { margin-top: 6px; font-size: 17px; font-weight: 400; opacity: .8; }
 #incoming .avatar { width: 150px; height: 150px; font-size: 70px; animation: ring 1s ease-in-out infinite; }
-#incomingOpen { width: 100%; max-width: 420px; min-height: 76px; border-radius: 40px; background: #1fbf4f; font-size: 22px; animation: ring 1s ease-in-out infinite; }
+#incomingOpen { width: 100%; max-width: 420px; min-height: 76px; border-radius: 40px; background: var(--accent); color: #000; font-size: 22px; animation: ring 1s ease-in-out infinite; }
 #viewerTools { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; padding: 16px; }
 #viewerTools a, #viewerTools button { min-height: 0; padding: 12px 22px; border-radius: 22px; background: var(--accent); color: #000; text-decoration: none; font-size: 17px; }
 #viewerTools p { width: 100%; text-align: center; font-size: 13px; font-weight: 400; color: #888; }

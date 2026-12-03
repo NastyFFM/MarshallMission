@@ -216,11 +216,7 @@
       "actions": [
         {
           "type": "tvVideo",
-          "file": "Videos/Band/01_Video/13a_Marshall_PartyFilm.mp4"
-        },
-        {
-          "type": "tvVideo",
-          "file": "Videos/Band/01_Video/13b_Marshall_SendVoucher.mp4"
+          "file": "Videos/Band/01_Video/13_Marshall_PartyVoucher.mp4"
         },
         {
           "type": "win"

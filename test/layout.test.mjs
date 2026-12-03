@@ -129,12 +129,12 @@ test('zone label: the action button text a zone gives, clipped to 12 chars', () 
   assert.deepEqual(l.zones.map((z) => z.label), ['OPEN', 'A VERY LONG ', '']);
 });
 
-test('seed layout: the door opens only after the suite is in sync and plays the party film, then the voucher film', () => {
+test('seed layout: the door opens only after the suite is in sync and plays the party film with the voucher film cut in', () => {
   const l = sanitizeLayout(JSON.parse(fs.readFileSync(new URL('../seed/layout.json', import.meta.url), 'utf8')));
   const door = l.zones.find((z) => z.id === 'z_door');
   assert.equal(door.label, 'OPEN');
   assert.deepEqual(door.after, ['z_alle']);
-  assert.deepEqual(door.actions.map((a) => a.type), ['tvVideo', 'tvVideo', 'win']);
-  assert.match(door.actions[1].file, /13b_Marshall_SendVoucher/); // the voucher reaches the phone during this film
+  assert.deepEqual(door.actions.map((a) => a.type), ['tvVideo', 'win']);
+  assert.match(door.actions[0].file, /13_Marshall_PartyVoucher/); // the voucher reaches the phone during this film
   assert.ok(!l.zones.find((z) => z.id === 'z_alle').actions.some((a) => a.type === 'win'));
 });
