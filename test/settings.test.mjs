@@ -87,7 +87,7 @@ test('removed keys are gone', () => {
 
 test('voucher image, text and Rico avatar', () => {
   assert.equal(DEFAULTS.voucherImage, 'voucher_marshall.jpg');
-  assert.equal(DEFAULTS.chatAvatar, 'legends_avatar.jpg');
+  assert.equal(DEFAULTS.chatAvatar, 'band_avatar.jpg');
   assert.equal(sanitize({ voucherText: 'x'.repeat(250) }).voucherText.length, 200);
   assert.equal(sanitize({ voucherImage: '../x.png' }).voucherImage, 'voucher_marshall.jpg');
   assert.equal(sanitize({ voucherImage: 'a/b.png' }).voucherImage, 'a/b.png');

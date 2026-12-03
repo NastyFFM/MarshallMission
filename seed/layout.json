@@ -2,7 +2,7 @@
   "models": [
     {
       "id": "m1",
-      "file": "3dModels/Hotel/BandHotel_flat.glb",
+      "file": "3dModels/suite.glb",
       "pos": [
         0,
         0,
@@ -10,9 +10,9 @@
       ],
       "rotY": 0,
       "scale": [
-        20,
-        20,
-        20
+        0.8,
+        0.8,
+        0.8
       ]
     }
   ],
@@ -24,20 +24,20 @@
   },
   "spawn": {
     "pos": [
-      1.2,
+      2,
       1.6,
-      -5.8
+      3.2
     ],
     "yaw": 0
   },
   "bounds": {
     "min": [
-      -10,
-      -13.2
+      -18.2,
+      -9.2
     ],
     "max": [
-      10,
-      0
+      17.3,
+      4.5
     ]
   },
   "speakers": [
@@ -45,11 +45,11 @@
       "id": "living",
       "name": "Living room",
       "pos": [
-        1.2,
-        0.6,
-        -9.6
+        10,
+        0.08,
+        2
       ],
-      "color": "#d2ff00",
+      "color": "#ff7300",
       "track": "audio/home.mp3",
       "radius": 7,
       "bpm": 100,
@@ -59,9 +59,9 @@
       "id": "iggy",
       "name": "Iggy",
       "pos": [
-        -5.9,
-        0.6,
-        -7.7
+        13.6,
+        0.08,
+        -3.2
       ],
       "color": "#29d3ff",
       "track": "audio/iggy.mp3",
@@ -75,9 +75,9 @@
       "id": "z_living",
       "name": "Wohnzimmer",
       "pos": [
-        1.2,
+        10,
         0,
-        -9.6
+        2
       ],
       "size": [
         6,
@@ -100,14 +100,14 @@
       "id": "z_iggy",
       "name": "Iggy",
       "pos": [
-        -4.8,
+        13.6,
         0,
-        -6.5
+        -3.2
       ],
       "size": [
-        5,
+        6,
         2.5,
-        4
+        6
       ],
       "trigger": "action",
       "hint": "Press SYNC – bring Iggy's room in sync",
@@ -125,14 +125,14 @@
       "id": "z_alle",
       "name": "Alle",
       "pos": [
+        -0.45,
         0,
-        0,
-        -6.6
+        -2.35
       ],
       "size": [
-        20,
+        36.5,
         3,
-        13.2
+        14.7
       ],
       "trigger": "enter",
       "hint": "",
@@ -196,14 +196,14 @@
       "id": "z_door",
       "name": "Tür",
       "pos": [
-        1.25,
+        -3.4,
         0,
-        -2
+        1.8
       ],
       "size": [
         3,
         2.5,
-        4
+        3
       ],
       "trigger": "action",
       "hint": "Press OPEN – let the party in",

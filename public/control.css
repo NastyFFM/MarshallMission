@@ -1,5 +1,4 @@
-/* look: neon (default) or color (html.look-color, see look.js) */
-:root { --accent: #D2FF00; --accent-rgb: 210 255 0; } :root.look-color { --accent: #FF7300; --accent-rgb: 255 115 0; }
+:root { --accent: #FF7300; --accent-rgb: 255 115 0; } /* Marshall orange */
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; }
 body {

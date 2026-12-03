@@ -7,7 +7,7 @@
   "background_color": "#000",
   "theme_color": "#000",
   "icons": [
-    { "src": "/assets/legends_avatar.jpg", "sizes": "192x192", "type": "image/jpeg" },
-    { "src": "/assets/legends_avatar.jpg", "sizes": "512x512", "type": "image/jpeg" }
+    { "src": "/assets/band_avatar.jpg", "sizes": "192x192", "type": "image/jpeg" },
+    { "src": "/assets/band_avatar.jpg", "sizes": "512x512", "type": "image/jpeg" }
   ]
 }

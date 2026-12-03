@@ -4,23 +4,15 @@
 #   03_party_end.mp4      party montage (party song audio/party.mp3 from the top): the legends storm in, then EndScreen/*-N.png; Marshall logo + claim throughout
 #   04_party_loop.mp4     endless loop of the EndScreen stills for the end screen (layout videos.won)
 # Both slideshows cut quick flash zooms of other stills in between (scripts/marshall-montage.py).
-# Two looks (see public/look.js):
-#   LOOK=neon  (default) black and white with neon green highlights → assets/Videos/
-#   LOOK=color original colours, orange accents                    → assets/color/Videos/
-# Run from repo root: sh scripts/marshall-films.sh; LOOK=color sh scripts/marshall-films.sh
+# Original colours, orange accents → assets/color/Videos/ (placeholder films, replaced by assets/Videos/Band/).
+# Run from repo root: sh scripts/marshall-films.sh
 # Images come from MarshallAssets/ (not in git).
 set -e
 FF=${FFMPEG:-ffmpeg}
 B=MarshallAssets/Bildassets
-LOOK=${LOOK:-neon}
 A=assets
 T=$(mktemp -d)
-. scripts/marshall-neon.sh
-if [ "$LOOK" = color ]; then
-  OUT=$A/color/Videos; export ACC='#FF7300' TXT='#F3E9D2'; F1=null; F2=null
-else
-  OUT=$A/Videos; export ACC='#D2FF00' TXT='#FFFFFF'; F1=$NEON; F2=$NEON_STRONG
-fi
+OUT=$A/color/Videos; export ACC='#FF7300' TXT='#F3E9D2'; F1=null; F2=null
 mkdir -p "$OUT"
 
 # prep <src> <dst.png> <filter>: the look is applied once per still (a per-frame geq would take minutes)
@@ -154,4 +146,4 @@ $FF -loglevel error -y -i $T/loopv.mp4 -loop 1 -t $LOOPT -i $T/brand.png -filter
   -map '[v]' -an -t $LOOPT -c:v libx264 -crf 18 -preset slow -movflags +faststart "$OUT/04_party_loop.mp4"
 
 rm -rf "$T"
-echo "wrote $OUT/01_intro_legends.mp4, 03_party_end.mp4 and 04_party_loop.mp4 ($LOOK)"
+echo "wrote $OUT/01_intro_legends.mp4, 03_party_end.mp4 and 04_party_loop.mp4"

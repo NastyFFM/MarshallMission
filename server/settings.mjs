@@ -20,7 +20,7 @@ export const DEFAULTS = {
   voucherText: "Thanks for starting the party. Here's something from Marshall for you.",
   actionLabel: 'SYNC', // label of the action button on the phone
   chatName: 'Legends on Tour',
-  chatAvatar: 'legends_avatar.jpg',
+  chatAvatar: 'band_avatar.jpg',
   shopUrl: 'https://www.marshall.com/',
   speakerModel: '3dModels/swift.glb', // speaker model file (Marshall Swift M), '' = built-in placeholder
   mixVolume: 0.8,

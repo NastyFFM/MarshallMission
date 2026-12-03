@@ -1,14 +1,12 @@
 import * as THREE from 'three';
-import { loadModel, placeModel, rad, makeSpeakerMesh, placeSpeaker, blackAndWhite } from './world.js';
+import { loadModel, placeModel, rad, makeSpeakerMesh, placeSpeaker } from './world.js';
 import { createWaves } from './waves.js';
-import { LOOK } from './look.js';
 
-// look: neon = black-and-white room, neon green accents; color = the room as modelled, orange accents
-const BW = LOOK !== 'color', ACCENT = BW ? 0xD2FF00 : 0xFF7300;
+const ACCENT = 0xFF7300; // Marshall orange: zone glow rings and lights
 
 const TILT = -0.2; // ponytail: fixed downward tilt so floor rings stay in view
 const GLOW = 3; // zone point-light intensity at full pulse
-const NEON = 3; // the two corner lights; low, just a tint
+const CORNER = 3; // the two corner lights; low, just a tint
 const mat = (color) => new THREE.MeshLambertMaterial({ color });
 
 // The room comes from the editor's layout: GLB models, spawn, trigger zones, walkable area.
@@ -28,10 +26,10 @@ export function createScene(canvas, settings, layout) {
   spot.position.set(0, 0, 0); // SpotLight defaults to (0,1,0)
   camera.add(spot, spot.target);
 
-  // neon look: magenta and teal near opposite room corners
+  // coloured accent lights: magenta and teal near opposite room corners
   const { min, max } = layout.bounds;
   for (const [color, x, z] of [[0xff2bd6, min[0] + 0.5, min[1] + 0.5], [0x19e6d4, max[0] - 0.5, max[1] - 0.5]]) {
-    const l = new THREE.PointLight(color, NEON, 8, 2);
+    const l = new THREE.PointLight(color, CORNER, 8, 2);
     l.position.set(x, 2.2, z);
     scene.add(l);
   }
@@ -42,12 +40,11 @@ export function createScene(canvas, settings, layout) {
   floor.position.y = -0.005;
   scene.add(floor);
   for (const m of layout.models) {
-    loadModel(m.file).then((obj) => { if (obj) { placeModel(obj, m); scene.add(BW ? blackAndWhite(obj) : obj); } });
+    loadModel(m.file).then((obj) => { if (obj) { placeModel(obj, m); scene.add(obj); } });
   }
 
   // speakers: the speakerModel GLB (one clone each) or the box placeholder; waves and room lights around them
-  // the seed's neon home speaker turns orange in the colour look
-  const speakers = (layout.speakers ?? []).map((sp) => (!BW && sp.color.toLowerCase() === '#d2ff00' ? { ...sp, color: '#ff7300' } : sp));
+  const speakers = layout.speakers ?? [];
   const homeColor = speakers.find((sp) => sp.home)?.color ?? '#ffffff';
   (s.speakerModel ? loadModel(s.speakerModel) : Promise.resolve(null)).then((model) => {
     for (const sp of speakers) {

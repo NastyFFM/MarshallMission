@@ -1,6 +1,5 @@
 import { preload } from './preload.js';
 import { createMix } from './audio-mix.js';
-import { LOOK, lookFile } from './look.js';
 
 const $ = (id) => document.getElementById(id);
 const text = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
@@ -13,7 +12,7 @@ let embedShown = null;
 const LIVE = new Set(['calibrate', 'tutorial', 'play']);
 const TEXT = { intro: 'Get ready – look at the TV! 📺', timeout: 'Time’s up!', won: 'You did it! Look at the TV 📺' };
 
-const DEFAULTS = { deviceMode: 'own', chatAvatar: 'legends_avatar.jpg', chatName: 'Legends on Tour', actionLabel: 'SYNC', shopUrl: 'https://www.marshall.com/' };
+const DEFAULTS = { deviceMode: 'own', chatAvatar: 'band_avatar.jpg', chatName: 'Legends on Tour', actionLabel: 'SYNC', shopUrl: 'https://www.marshall.com/' };
 let settings = { ...DEFAULTS };
 let state = { phase: 'idle', light: false };
 let dead = null;
@@ -114,7 +113,7 @@ function connect() {
 
 // Rico's media (message videos/images, voucher) come preloaded as blob URLs once the page is ready, so they start without buffering
 let preloaded = (p) => p;
-const asset = (f) => preloaded(`/assets/${encodeURI(lookFile(f))}`);
+const asset = (f) => preloaded(`/assets/${encodeURI(f)}`);
 
 // ---- Rico chat: history from /api/chat (seed, read-only), then rico.chat in localStorage
 // rico.chat entries: { from: 'rico'|'me', text, kind: 'text'|'image'|'video', file, at } (+ id, sid, sync, opened/openedSent, ended/endedSent, stale for
@@ -238,7 +237,7 @@ function onMsg({ id, kind, file, text, sync }) {
 
 let voucherShown = false; // once per page load the voucher opens the chat, also when it was already in it
 // the voucher: "From the Legends" card with its image, the player's private code (tap = copy) and a button to the shop
-const LOGO = 'marshall_logo.png'; // white script logo, cut from the idle video (scripts/marshall-look.sh)
+const LOGO = 'marshall_logo.png'; // white script logo
 function voucherCard(e) {
   const el = (tag, cls, txt) => Object.assign(document.createElement(tag), { className: cls, textContent: txt });
   const card = el('div', 'voucher');
@@ -341,7 +340,7 @@ ring.loop = true;
 // sound along: <file>.m4a if there is one (small, preloaded), else the file itself (streamed); also the background music
 const film = new Audio();
 const FILMS = ['IdleLoop', 'GameIntro', 'End']; // + the layout's intro and zone films (added after /api/layout)
-let filmUrl = (f) => `/assets/${lookFile(`${f}.m4a`)}`; // after preloading: the .m4a's blob URL, or the film
+let filmUrl = (f) => `/assets/${f}.m4a`; // after preloading: the .m4a's blob URL, or the film
 let lastAv = null, soundOn = false; // soundOn: the player confirmed sound in phone audio mode (once per page load)
 function syncFilm(av) {
   lastAv = av;
@@ -594,13 +593,13 @@ const mixFiles = [...mixSpeakers.map((sp) => sp.track), homeTrack, SYNC_SOUND];
 const filmPaths = [...new Set(FILMS)].map(filmUrl); // small; tried always, since each TV can switch to phone audio itself
 // the files Rico sends during the game (phoneMessage actions) and the voucher, as asset() names them
 const ricoFiles = [...zoneActions.map((a) => (a.type === 'phoneMessage' && a.kind !== 'text' ? a.file : a.type === 'playlist' ? a.cover : '')),
-  settings.voucherImage, LOGO, ...mixFiles].filter(Boolean).map((f) => `/assets/${encodeURI(lookFile(f))}`); // same paths as asset()
+  settings.voucherImage, LOGO, ...mixFiles].filter(Boolean).map((f) => `/assets/${encodeURI(f)}`); // same paths as asset()
 const assetUrl = RICO ? (p) => p : await preload([...new Set([...SOUNDS.map(([, p]) => p), ...filmPaths, ...ricoFiles])], (f) => { $('loaderBar').style.width = `${Math.round(f * 100)}%`; });
 preloaded = assetUrl;
 for (const [audio, p] of SOUNDS) audio.src = assetUrl(p);
 { // the TV may name the film with or without extension; no preloaded .m4a → stream the film itself
   const path = filmUrl;
-  filmUrl = (f) => { const base = f.replace(/\.\w+$/, ''); const u = assetUrl(path(base)); return u.startsWith('blob:') ? u : `/assets/${lookFile(base === f ? `${f}.mp4` : f)}`; };
+  filmUrl = (f) => { const base = f.replace(/\.\w+$/, ''); const u = assetUrl(path(base)); return u.startsWith('blob:') ? u : `/assets/${base === f ? `${f}.mp4` : f}`; };
 }
 // iPhone only lets a sound play later if it was started once in a tap (START); that needs a source that
 // surely exists – the ringtone; the first film message / call then swaps in the real track

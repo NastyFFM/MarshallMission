@@ -8,7 +8,6 @@ import { useAssetUrls, assetPath } from './world.js';
 import { preload } from './preload.js';
 import { speakerGains, syncedCount } from './mix.js';
 import { createMix } from './audio-mix.js';
-import { LOOK } from './look.js';
 
 const $ = (id) => document.getElementById(id);
 const ACTIVE = new Set(['tutorial', 'play']);
@@ -17,7 +16,7 @@ let cheer = null, lastTutStep = 0; // cheer = { big, sub, from, ms }
 const cheerFor = (big, sub, ms) => { cheer = { big, sub, from: performance.now(), ms }; };
 const TUT_CHEERS = { 2: ['👍 Great turn!', 'You’ve got the hang of looking around.'], 3: ['🚶 Nicely done!', 'Now you can walk around.'] };
 const DARK = new Set(['idle', 'intro', 'calibrate']);
-const KEY = `santa.tv.session.${LOOK}`; // a /color and a /neon TV in one browser keep their own sessions
+const KEY = 'santa.tv.session.color'; // same key as before, so a running TV keeps its session
 const SMOOTH = 0.5; // per 60 fps frame
 const DEV = new URLSearchParams(location.search).has('dev');
 // solo: the game runs on the phone itself (landscape, on-screen stick + buttons) – the default on touch devices.
@@ -379,7 +378,7 @@ fetch('/api/info').then((r) => r.json()).then((i) => { publicUrl = i.publicUrl |
 // so the server and the message flow stay the same as with a real phone. It says when it has something to show.
 const phoneFrame = $('phoneFrame');
 function loadPhoneFrame() {
-  const src = `/control?s=${encodeURIComponent(sessionId)}&embed${LOOK === 'color' ? '&look=color' : ''}`;
+  const src = `/control?s=${encodeURIComponent(sessionId)}&embed`;
   if (phoneFrame.getAttribute('src') !== src) phoneFrame.src = src;
 }
 const toPhone = (m) => phoneFrame.contentWindow?.postMessage(m, location.origin);
@@ -440,7 +439,7 @@ function phoneGone() {
 
 function drawQr() {
   if (!sessionId || typeof qrcode === 'undefined') return;
-  const url = `${publicUrl}/control?s=${encodeURIComponent(sessionId)}${LOOK === 'color' ? '&look=color' : ''}`;
+  const url = `${publicUrl}/control?s=${encodeURIComponent(sessionId)}`;
   const qr = qrcode(0, 'M');
   qr.addData(url);
   qr.make();
