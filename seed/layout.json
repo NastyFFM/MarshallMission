@@ -45,9 +45,9 @@
       "id": "living",
       "name": "Living room",
       "pos": [
-        10,
-        0.08,
-        2
+        13.0,
+        0.26,
+        2.15
       ],
       "color": "#ff7300",
       "track": "audio/home.mp3",
@@ -59,9 +59,9 @@
       "id": "iggy",
       "name": "Iggy",
       "pos": [
-        13.6,
-        0.08,
-        -3.2
+        -9.25,
+        0.84,
+        -5.75
       ],
       "color": "#29d3ff",
       "track": "audio/iggy.mp3",
@@ -75,9 +75,9 @@
       "id": "z_living",
       "name": "Wohnzimmer",
       "pos": [
-        10,
+        13.0,
         0,
-        2
+        2.15
       ],
       "size": [
         6,
@@ -100,14 +100,14 @@
       "id": "z_iggy",
       "name": "Iggy",
       "pos": [
-        13.6,
+        -9.25,
         0,
-        -3.2
+        -5.75
       ],
       "size": [
-        6,
+        8,
         2.5,
-        6
+        5
       ],
       "trigger": "action",
       "hint": "Press SYNC – bring Iggy's room in sync",
