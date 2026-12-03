@@ -474,6 +474,7 @@ function render() {
   text('msg', msg);
   if (reloadPending && view === 'idle' && !chatOpen && !viewing && !incoming) return location.reload();
   for (const v of ['idle', 'calib', 'play', 'newGame', 'call']) $(v).hidden = v !== view;
+  const bg = $('missionBg'); bg.hidden = view !== 'idle'; if (bg.hidden) bg.pause(); else bg.play().catch(() => {});
   $('playlist').hidden = !playlist;
   $('plPlay').hidden = !!playlist?.done;
   $('plDone').hidden = !playlist?.done;

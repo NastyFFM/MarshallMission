@@ -86,10 +86,10 @@ test('removed keys are gone', () => {
 });
 
 test('voucher image, text and Rico avatar', () => {
-  assert.equal(DEFAULTS.voucherImage, 'voucher_legends.jpg');
+  assert.equal(DEFAULTS.voucherImage, 'voucher_marshall.jpg');
   assert.equal(DEFAULTS.chatAvatar, 'legends_avatar.jpg');
   assert.equal(sanitize({ voucherText: 'x'.repeat(250) }).voucherText.length, 200);
-  assert.equal(sanitize({ voucherImage: '../x.png' }).voucherImage, 'voucher_legends.jpg');
+  assert.equal(sanitize({ voucherImage: '../x.png' }).voucherImage, 'voucher_marshall.jpg');
   assert.equal(sanitize({ voucherImage: 'a/b.png' }).voucherImage, 'a/b.png');
   assert.equal(sanitize({ voucherText: 5 }).voucherText, DEFAULTS.voucherText);
 });
@@ -110,6 +110,6 @@ test('label lengths, mixVolume and speakerModel', () => {
   assert.equal(sanitize({ chatName: 'x'.repeat(60) }).chatName.length, 40);
   assert.equal(sanitize({ mixVolume: 3 }).mixVolume, 1);
   assert.equal(DEFAULTS.mixVolume, 0.8);
-  assert.equal(sanitize({ speakerModel: '../x.glb' }).speakerModel, '');
+  assert.equal(sanitize({ speakerModel: '../x.glb' }).speakerModel, '3dModels/swift.glb');
   assert.equal(sanitize({ speakerModel: 'sp.glb' }).speakerModel, 'sp.glb');
 });

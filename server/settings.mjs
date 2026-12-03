@@ -16,13 +16,13 @@ export const DEFAULTS = {
   lookPitchDeg: 10, // the view tilts up/down with the flashlight by up to this much
   invertPitch: false,
   voucherCode: 'MARSHALL-DEMO',
-  voucherImage: 'voucher_legends.jpg',
+  voucherImage: 'voucher_marshall.jpg',
   voucherText: "Thanks for starting the party. Here's something from Marshall for you.",
   actionLabel: 'SYNC', // label of the action button on the phone
   chatName: 'Legends on Tour',
   chatAvatar: 'legends_avatar.jpg',
   shopUrl: 'https://www.marshall.com/',
-  speakerModel: '', // optional speaker model file, '' = built-in placeholder
+  speakerModel: '3dModels/swift.glb', // speaker model file (Marshall Swift M), '' = built-in placeholder
   mixVolume: 0.8,
   ambientLight: 0.03,
   lampIntensity: 40,

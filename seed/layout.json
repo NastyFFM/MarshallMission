@@ -2,7 +2,7 @@
   "models": [
     {
       "id": "m1",
-      "file": "3dModels/suite.glb",
+      "file": "3dModels/Hotel/BandHotel_flat.glb",
       "pos": [
         0,
         0,
@@ -10,34 +10,34 @@
       ],
       "rotY": 0,
       "scale": [
-        0.8,
-        0.8,
-        0.8
+        20,
+        20,
+        20
       ]
     }
   ],
   "videos": {
-    "idle": "Videos/00_idle_legends.mp4",
-    "intro": "Videos/01_intro_legends.mp4",
+    "idle": "Videos/Band/01_Video/01_Marshall_idle_Group.mp4",
+    "intro": "Videos/Band/01_Video/04_Marshall_MissionFilm.mp4",
     "lose": "",
-    "won": "Videos/04_party_loop.mp4"
+    "won": "Videos/Band/01_Video/15_Marshall_PartyLoop.mp4"
   },
   "spawn": {
     "pos": [
-      2,
+      1.2,
       1.6,
-      3.2
+      -5.8
     ],
     "yaw": 0
   },
   "bounds": {
     "min": [
-      -18.2,
-      -9.2
+      -10,
+      -13.2
     ],
     "max": [
-      17.3,
-      4.5
+      10,
+      0
     ]
   },
   "speakers": [
@@ -45,9 +45,9 @@
       "id": "living",
       "name": "Living room",
       "pos": [
-        10,
-        0.08,
-        2
+        1.2,
+        0.6,
+        -9.6
       ],
       "color": "#d2ff00",
       "track": "audio/home.mp3",
@@ -59,9 +59,9 @@
       "id": "iggy",
       "name": "Iggy",
       "pos": [
-        13.6,
-        0.08,
-        -3.2
+        -5.9,
+        0.6,
+        -7.7
       ],
       "color": "#29d3ff",
       "track": "audio/iggy.mp3",
@@ -75,9 +75,9 @@
       "id": "z_living",
       "name": "Wohnzimmer",
       "pos": [
-        10,
+        1.2,
         0,
-        2
+        -9.6
       ],
       "size": [
         6,
@@ -100,14 +100,14 @@
       "id": "z_iggy",
       "name": "Iggy",
       "pos": [
-        13.6,
+        -4.8,
         0,
-        -3.2
+        -6.5
       ],
       "size": [
-        6,
+        5,
         2.5,
-        6
+        4
       ],
       "trigger": "action",
       "hint": "Press SYNC – bring Iggy's room in sync",
@@ -125,14 +125,14 @@
       "id": "z_alle",
       "name": "Alle",
       "pos": [
-        -0.45,
         0,
-        -2.35
+        0,
+        -6.6
       ],
       "size": [
-        36.5,
+        20,
         3,
-        14.7
+        13.2
       ],
       "trigger": "enter",
       "hint": "",
@@ -152,7 +152,7 @@
         {
           "type": "phoneMessage",
           "kind": "video",
-          "file": "Videos/02_videocall.mp4",
+          "file": "Videos/Band/01_Video/10_Marshall_VideoCall.mp4",
           "text": "We brought some friends 🤘 Start the party song and open the door!",
           "tvVideoOnOpen": ""
         },
@@ -196,14 +196,14 @@
       "id": "z_door",
       "name": "Tür",
       "pos": [
-        -3.4,
+        1.25,
         0,
-        1.8
+        -2
       ],
       "size": [
         3,
         2.5,
-        3
+        4
       ],
       "trigger": "action",
       "hint": "Press OPEN – let the party in",
@@ -216,7 +216,11 @@
       "actions": [
         {
           "type": "tvVideo",
-          "file": "Videos/03_party_end.mp4"
+          "file": "Videos/Band/01_Video/13a_Marshall_PartyFilm.mp4"
+        },
+        {
+          "type": "tvVideo",
+          "file": "Videos/Band/01_Video/13b_Marshall_SendVoucher.mp4"
         },
         {
           "type": "win"

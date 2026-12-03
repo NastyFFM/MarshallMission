@@ -791,7 +791,7 @@ function overlays(now) {
 // ponytail: dev aid. Fakes the phone from the console (santa.send({t:'btn',name:'start'})), or with /?dev the keyboard:
 // WASD = joystick, arrows = aim, Space = ACTION, L = light, Enter = start, N = newGame, R = recalibrate, Q = showQr,
 // H = hangUp, P = playlist Play, O / E = the last Rico message was opened / its video ended.
-window.santa = { send: handle, get game() { return g; }, set game(v) { g = v; }, get scene() { return scene; }, get fired() { return fired; } };
+window.santa = { send: handle, get game() { return g; }, set game(v) { g = v; }, get scene() { return scene; }, get fired() { return fired; }, get session() { return sessionId; } };
 const keys = new Set(), BTN = { ' ': 'action', l: 'light', Enter: 'start', n: 'newGame', r: 'recalibrate', q: 'showQr', h: 'hangUp', p: 'playlist' };
 const keyName = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
 if (DEV) addEventListener('keydown', (e) => {
