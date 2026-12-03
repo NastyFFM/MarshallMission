@@ -517,8 +517,8 @@ function frame(now) {
   if (g) {
     if (keys.size) keyboardInput(dt);
     if (SOLO) { lastInputAt = now; input = { yaw: 0, pitch: 0, jx: stick.x, jy: stick.y }; } // light stays in the middle
-    // no walking while a sequence runs – except a SYNC, which only fades the room's music: the player keeps moving
-    const s = g.settings, live = ACTIVE.has(g.phase) && phone && !(g.busy && stepType !== 'sync');
+    // walking and turning always work, also while a sequence (call, message, wait) runs – only a fullscreen film covers the room
+    const s = g.settings, live = ACTIVE.has(g.phase) && phone && actVid.hidden && loseVid.hidden;
     const mode = SOLO ? 'joystick' : s.controlMode; // solo turns with the stick, there is no flashlight to aim
     const raw = aimToScreen(input, calib, s), a = 1 - Math.pow(1 - SMOOTH, dt * 60);
     aim.x += (raw.x - aim.x) * a;
@@ -752,7 +752,7 @@ function overlays(now) {
   if (tutStep) $('tutPhone').dataset.step = tutStep;
   show('cross', phase === 'calibrate');
   // aim cursor while playing; big and red with "ACTION!" when an action zone can be triggered
-  const aimOn = ACTIVE.has(phase) && !g.busy;
+  const aimOn = ACTIVE.has(phase) && actVid.hidden;
   show('reticle', aimOn);
   if (aimOn) {
     $('reticle').style.transform = `translate(${(aim.x + 1) / 2 * innerWidth}px, ${(1 - aim.y) / 2 * innerHeight}px)`;
@@ -773,7 +773,7 @@ function overlays(now) {
   show('qr', !SOLO && !replaced && !!sessionId && ((qrFree && (ownPhones() || !phone)) || now < qrUntil));
   if (SOLO) {
     show('solo', ACTIVE.has(phase));
-    $('solo').classList.toggle('busy', !!g?.busy);
+    $('soloAction').classList.toggle('busy', !!g?.busy); // only ACTION is off during a sequence: walking and turning keep going
     $('soloAction').classList.toggle('glow', actionable);
     $('soloLight').classList.toggle('on', !!g?.light);
     show('soloStart', phone && qrFree);

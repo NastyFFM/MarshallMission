@@ -111,7 +111,7 @@ body.tutorial #msg { top: 11%; font-size: 3vw; color: #FFFFFF; } /* keep the mid
 /* ---- solo: the game on the phone itself, landscape. Stick bottom left, LIGHT + ACTION bottom right ---- */
 body.solo { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 body.solo #audioOut { display: none; }
-#solo.busy { opacity: .3; pointer-events: none; } /* an action sequence runs */
+#soloAction.busy { opacity: .3; pointer-events: none; } /* an action sequence runs: only ACTION is off */
 #stick { position: fixed; z-index: 12; left: max(5vw, env(safe-area-inset-left)); bottom: 7vh; width: 36vh; height: 36vh; border-radius: 50%;
   background: rgba(255, 255, 255, .08); border: 2px solid rgba(255, 255, 255, .3); touch-action: none; }
 #stickKnob { position: absolute; left: 50%; top: 50%; width: 40%; height: 40%; margin: -20% 0 0 -20%; border-radius: 50%;

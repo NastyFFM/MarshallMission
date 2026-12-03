@@ -29,7 +29,7 @@ button:active, button.down { filter: brightness(1.4); }
 #pad::after { content: '▼'; bottom: 8px; }
 #knob { position: absolute; left: 50%; top: 50%; width: 70%; aspect-ratio: 1; margin: -35% 0 0 -35%; border-radius: 50%; background: var(--accent); pointer-events: none; }
 #action.glow { background: #ff8a2a; box-shadow: 0 0 0 4px #fff, 0 0 24px var(--accent); animation: ring .6s ease-in-out infinite; }
-#controls.busy { opacity: .35; pointer-events: none; } /* an action sequence runs on the TV */
+#action.busy { opacity: .35; pointer-events: none; } /* an action sequence runs on the TV: only ACTION is off */
 #lamp { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
 #lamp.on { background: #e8c400; color: #000; }
 #lamp small { font-size: 11px; font-weight: 400; opacity: .7; }

@@ -488,8 +488,8 @@ function render() {
   $('soundOn').hidden = !askSound;
   $('start').hidden = askSound;
   text('volume', state.phoneAudio ? '🔊 The sound plays on your phone – turn the volume up' : '🔊 Turn up the volume – on the TV/PC and on your phone');
-  $('controls').classList.toggle('busy', !!state.busy); // an action sequence runs: controls dimmed and off
-  if ((view !== 'play' || state.busy) && padId !== null) resetPad();
+  $('action').classList.toggle('busy', !!state.busy); // an action sequence runs: only ACTION is off, walking and turning keep going
+  if (view !== 'play' && padId !== null) resetPad();
   $('lamp').classList.toggle('on', !!state.light);
   $('action').classList.toggle('glow', !!state.actionable); // an action zone can be triggered right now
   $('lampLabel').textContent = state.light ? 'Light off' : 'Light on';
