@@ -1,7 +1,6 @@
-// Two looks of the game: 'neon' (Marshall black and white with neon green, the default) and 'color' (the original
-// colours). The TV takes it from its route (/color, /neon), the phone from ?look= in the QR link.
-const q = new URLSearchParams(location.search).get('look');
-export const LOOK = location.pathname.startsWith('/color') || q === 'color' ? 'color' : 'neon';
+// Only the 'color' look is used now (original colours, orange accent) on every route: /, /neon and /color.
+// ponytail: the neon branches (scene.js BW, CSS defaults) stay dormant; delete them once nobody asks for neon again.
+export const LOOK = 'color';
 document.documentElement.classList.toggle('look-color', LOOK === 'color');
 
 // files that also exist in a colour version under assets/color/<same path> (scripts/marshall-films.sh LOOK=color)
