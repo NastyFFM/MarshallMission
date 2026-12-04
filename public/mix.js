@@ -19,6 +19,17 @@ export function speakerGains(speakers, pos, synced) {
   return out;
 }
 
+// Per speaker stereo pan -1 (left) … 1 (right), from where it stands relative to the player's view.
+// Centred when standing on it (no hard flip while walking through). ponytail: no front/back cue (stereo can't).
+export function speakerPans(speakers, pos, yaw) {
+  const out = {};
+  for (const s of speakers) {
+    const dx = s.pos[0] - pos.x, dz = s.pos[2] - pos.z, d = Math.hypot(dx, dz);
+    out[s.id] = d < 1e-6 ? 0 : ((dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d) * Math.min(1, d / 1.5);
+  }
+  return out;
+}
+
 // n shells, one new per beat, each growing 0 -> radius over n beats; ascending.
 export function waveRadii(t, bpm, radius, n = 6) {
   const beats = (t * bpm) / 60;

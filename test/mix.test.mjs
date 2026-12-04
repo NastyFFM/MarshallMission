@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gainAt, speakerGains, waveRadii, syncedCount } from '../public/mix.js';
+import { gainAt, speakerGains, speakerPans, waveRadii, syncedCount } from '../public/mix.js';
 
 const sp = (id, x, o = {}) => ({ id, name: id, pos: [x, 0, 0], color: '#fff', track: `${id}.mp3`, radius: 6, bpm: 60, home: false, ...o });
 const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) <= e, `${a} vs ${b}`);
@@ -49,4 +49,13 @@ test('syncedCount counts synced ids only', () => {
   const s = [sp('a', 0), sp('h', 1, { home: true })];
   assert.equal(syncedCount(s, new Set()), 0);
   assert.equal(syncedCount(s, new Set(['a', 'h', 'zzz'])), 2);
+});
+
+test('speakerPans: left/right from the view direction, centred on top', () => {
+  const s = [sp('r', 3), sp('l', -3), sp('here', 0)];
+  const p = speakerPans(s, { x: 0, z: 0 }, 0); // yaw 0 looks down -z, so +x is right
+  near(p.r, 1); near(p.l, -1); assert.equal(p.here, 0);
+  const turned = speakerPans(s, { x: 0, z: 0 }, Math.PI); // turned around: sides swap
+  near(turned.r, -1); near(turned.l, 1);
+  assert.ok(Math.abs(speakerPans([sp('ahead', 0, { pos: [0, 0, -3] })], { x: 0, z: 0 }, 0).ahead) < 1e-9);
 });

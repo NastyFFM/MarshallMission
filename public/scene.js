@@ -120,7 +120,7 @@ export function createScene(canvas, settings, layout) {
       synced = next;
       if (!next.size) t0 = performance.now();
     },
-    playerPos() { return { x: camera.position.x, z: camera.position.z }; },
+    playerPos() { return { x: camera.position.x, z: camera.position.z, yaw }; },
     move(dt, joyX, joyY, turnDegPerS) {
       yaw -= rad(turnDegPerS) * dt;
       camera.rotation.y = yaw; // pitch comes from setAim

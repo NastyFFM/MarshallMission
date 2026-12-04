@@ -27,10 +27,13 @@ export function createMix({ speakers, homeTrack, urlFor, volume = 1 }) {
     return cache.get(path);
   };
 
-  const gains = {}; // id -> [ownGain, homeGain]
+  const gains = {}; // id -> [ownGain, homeGain], both through the speaker's stereo panner
+  const pans = {}; // id -> StereoPannerNode (missing on old Safari: then mono)
   for (const s of speakers) {
     gains[s.id] = [ctx.createGain(), ctx.createGain()];
-    for (const g of gains[s.id]) { g.gain.value = 0; g.connect(master); }
+    pans[s.id] = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    pans[s.id]?.connect(master);
+    for (const g of gains[s.id]) { g.gain.value = 0; g.connect(pans[s.id] ?? master); }
   }
   let bufs = null; // { [id]: [ownBuf, homeBuf] }
   let sources = [];
@@ -73,6 +76,7 @@ export function createMix({ speakers, homeTrack, urlFor, volume = 1 }) {
       const v = next[id];
       if (!gains[id] || !Array.isArray(v)) continue;
       gains[id].forEach((g, i) => { if (Number.isFinite(v[i])) g.gain.setTargetAtTime(v[i], ctx.currentTime, rampS / 3); });
+      if (pans[id] && Number.isFinite(v[2])) pans[id].pan.setTargetAtTime(v[2], ctx.currentTime, 0.05); // [own, home, pan]
     }
   }
   let lastLevel = 1;
@@ -86,12 +90,13 @@ export function createMix({ speakers, homeTrack, urlFor, volume = 1 }) {
     setLevel(lastLevel);
   }
   function unlock() { if (ctx.state !== 'running') ctx.resume().catch(noop); }
-  async function playOnce(path) {
+  // speakerId: the sound comes out of that speaker's side (its panner)
+  async function playOnce(path, speakerId) {
     const buf = await load(path);
     if (!buf || ctx.state !== 'running') return; // no delayed burst after a late resume
     const src = ctx.createBufferSource();
     src.buffer = buf;
-    src.connect(master);
+    src.connect(pans[speakerId] ?? master);
     src.start();
   }
   return { ready, start, stop, setGains, setLevel, setVolume, unlock, playOnce };

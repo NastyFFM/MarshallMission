@@ -6,7 +6,7 @@ import { createScene } from './scene.js';
 import { play, soundBlocked, setMuted, createIdleLoop } from './video.js';
 import { useAssetUrls, assetPath } from './world.js';
 import { preload } from './preload.js';
-import { speakerGains, syncedCount } from './mix.js';
+import { speakerGains, speakerPans, syncedCount } from './mix.js';
 import { createMix } from './audio-mix.js';
 
 const $ = (id) => document.getElementById(id);
@@ -204,7 +204,7 @@ const handlers = {
     scene.setSpeakers?.(synced);
     syncFadeUntil = performance.now() + SYNC_FADE_MS;
     if (syncedCount(speakers, synced) < speakers.length) cheerFor('You rock!', 'Next one!', 2500);
-    if (!tvSilent()) mix.playOnce(SYNC_SOUND); // phone audio: the phone plays it when `state.synced` grows
+    if (!tvSilent()) mix.playOnce(SYNC_SOUND, a.speaker); // phone audio: the phone plays it when `state.synced` grows
     await sleep(SYNC_FADE_MS, signal);
   },
   // the party playlist opens on the phone; goes on when the player taps Play (or after the timeout, as skipped)
@@ -644,7 +644,9 @@ const round20 = (v) => Math.round(v * 20) / 20;
 let mixKey = '', mixSentAt = 0, engineKey = '';
 function speakerMix(now) {
   const room = ROOM.has(g.phase);
-  const gains = room ? speakerGains(speakers, scene.playerPos(), synced) : null;
+  const pos = scene.playerPos();
+  const gains = room ? speakerGains(speakers, pos, synced) : null;
+  if (gains) { const pans = speakerPans(speakers, pos, pos.yaw); for (const id in gains) gains[id].push(pans[id]); } // [own, home, pan]
   const level = !room || partyOn || !actVid.hidden || filmBlack > 0 ? 0 : g.busy && DUCK_STEPS.has(stepType) ? MIX_DUCK : 1;
   const volume = Number(settings?.mixVolume ?? 1); // sent along, so the phone follows admin changes live
   const key = JSON.stringify([gains && Object.values(gains).map((v) => v.map(round20)), level, volume]);
