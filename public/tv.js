@@ -789,7 +789,6 @@ function overlays(now) {
   // tutorial pictures on the right: the phone for turning and walking, a glowing spot for step 3
   const tutStep = phase === 'tutorial' && !cheering ? g.tut.step : 0;
   show('tutPhone', !SOLO && (tutStep === 1 || tutStep === 2));
-  show('tutGlow', tutStep === 3);
   if (tutStep) $('tutPhone').dataset.step = tutStep;
   show('cross', phase === 'calibrate');
   // aim cursor while playing; big and red with "ACTION!" when an action zone can be triggered

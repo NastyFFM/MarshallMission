@@ -54,25 +54,6 @@ video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover;
 @keyframes walkHoldLabel { 0%, 80% { color: #111110; } 20% { color: #686256; } }
 #tutPhone[data-step="2"] .walk small::after { animation: walkOnOff 2.4s step-end infinite; }
 @keyframes walkOnOff { 0% { content: 'OFF'; } 20% { content: 'ON'; } 80% { content: 'OFF'; } }
-/* step 3: a small dark room; a golden spot glows and lights up the sofa in front of it; the cursor finds it */
-#tutGlow { position: fixed; right: 3%; top: 50%; transform: translateY(-50%); pointer-events: none; }
-#tutGlow .room { position: relative; width: 22vw; height: 15vw; overflow: hidden; border-radius: 1.2vw; border: .2vw solid #444;
-  background: linear-gradient(#0d0d14 62%, #17110c 62%); box-shadow: 0 0 2vw rgba(0, 0, 0, .8); }
-#tutGlow i { position: absolute; display: block; }
-#tutGlow .halo { left: 50%; top: 66%; width: 18vw; height: 12vw; margin: -6vw 0 0 -9vw; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 190, 70, .85), rgba(255, 150, 40, .25) 55%, transparent); animation: beacon 1.1s ease-in-out infinite; }
-#tutGlow .disc { left: 50%; top: 70%; width: 5vw; height: 1.6vw; margin-left: -2.5vw; border-radius: 50%; background: #FFFFFF;
-  box-shadow: 0 0 1.5vw #ffb400; animation: beacon 1.1s ease-in-out infinite; }
-#tutGlow .sofa { left: 8%; top: 52%; width: 38%; height: 30%; border-radius: .8vw .8vw .4vw .4vw; background: #1d1f2a;
-  box-shadow: inset 0 .3vw .6vw rgba(255, 190, 70, .55); } /* the glow catching the sofa's edge */
-#tutGlow .cursor { left: 18%; top: 30%; width: 2.6vw; height: 2.6vw; margin: -1.3vw 0 0 -1.3vw; border: .25vw solid #fff; border-radius: 50%;
-  animation: findIt 3.2s ease-in-out infinite; }
-#tutGlow .cursor b { position: absolute; left: 50%; top: 115%; transform: translateX(-50%); padding: .05em .4em; border-radius: .3em;
-  background: var(--accent); color: #000; font-size: .9vw; white-space: nowrap; opacity: 0; animation: findItLabel 3.2s ease-in-out infinite; }
-@keyframes beacon { 50% { opacity: .45; } }
-@keyframes findIt { 0%, 25% { left: 18%; top: 30%; border-color: #fff; } 55%, 100% { left: 50%; top: 74%; } 55% { border-color: #fff; }
-  62%, 100% { border-color: var(--accent); width: 3.6vw; height: 3.6vw; margin: -1.8vw 0 0 -1.8vw; } }
-@keyframes findItLabel { 0%, 60% { opacity: 0; } 66%, 100% { opacity: 1; } }
 @keyframes tap { 50% { transform: scale(1.12); box-shadow: 0 0 1.2vw var(--accent); } }
 body.tutorial #msg { top: 11%; font-size: 3vw; color: var(--cream); } /* keep the middle free for the flashlight */
 #bottom { position: fixed; left: 5%; right: 5%; bottom: 4vh; display: flex; align-items: center; justify-content: center; gap: 1.5vw; pointer-events: none; }

@@ -502,9 +502,12 @@ function render() {
   if (reloadPending && view === 'idle' && !chatOpen && !viewing && !incoming) return location.reload();
   for (const v of ['idle', 'play', 'newGame', 'call']) $(v).hidden = v !== view;
   $('newGame').hidden = view !== 'newGame' || settings.deviceMode !== 'provided'; // provided phones: the next player starts here
-  const showReward = !!reward && rewardOpen && (p === 'won' || p === 'play');
+  if (p === 'intro' || p === 'calibrate' || p === 'tutorial') { reward = null; rewardOpen = false; } // a new round: the last win's voucher stays in the chat only
+  // one screen at a time: call > video > ringing > playlist > voucher > note
+  const covered = view === 'call' || !!viewing || !!incoming;
+  const showReward = !!reward && rewardOpen && (p === 'won' || p === 'play') && !covered && !playlist;
   $('voucher').hidden = !showReward;
-  $('note').hidden = !msg || showReward;
+  $('note').hidden = !msg || showReward || covered || !!playlist;
 
   // controls: calibrate = CONNECT TO PHONE; play = WALK + SYNC (OPEN DOOR once every room plays the song)
   const calib = p === 'calibrate', total = state.total ?? 0, synced = state.synced ?? 0;
@@ -533,7 +536,7 @@ function render() {
   if (ok) setTimeout(render, 2600);
   if (view !== 'play' && walking) walkUp();
 
-  $('playlist').hidden = !playlist;
+  $('playlist').hidden = !playlist || covered;
   if (playlist) {
     const on = !!playlist.done, t = on ? Date.now() - playlist.from : 0;
     $('playlist').classList.toggle('on', on);
@@ -547,7 +550,6 @@ function render() {
   $('openChat').hidden = !RICO;
   $('viewer').hidden = !viewing;
   $('incoming').hidden = !incoming || call === 'ringing' || call === 'talking';
-  if (!$('incoming').hidden) $('note').hidden = true; // the ringing screen covers "look at the TV"
   // footer label of the Figma frame
   text('footLabel', !$('incoming').hidden ? ($('incoming').classList.contains('msg') ? 'MESSAGE' : 'INCOMING CALL') : view === 'call' ? 'INCOMING CALL'
     : playlist ? 'MUSIC' : showReward ? 'YOUR REWARD' : view === 'play' ? 'CONTROLS' : 'WELCOME');
