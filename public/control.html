@@ -4,20 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>Legends on Tour</title>
+<title>Marshall – Mission Afterparty</title>
 <link rel="stylesheet" href="control.css">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/band_avatar.jpg">
 </head>
 <body>
-<!-- scene 2: the mission film behind the start screen (muted loop; texts and START come live on top) -->
-<video id="missionBg" src="/assets/Videos/Band/01_Video/02_Marshall_ScanMissionHandy.mp4" muted loop playsinline autoplay preload="auto" hidden></video>
 <div id="loader"><p>Loading …</p><div class="bar"><i id="loaderBar"></i></div></div>
+<!-- the Figma frame (540×1170, scaled to the phone): gold top line, logo, dividers, footer; every screen draws inside it -->
+<div id="chrome" class="frame">
+  <i class="topline"></i>
+  <img class="logo" src="/assets/marshall_logo.png" alt="Marshall">
+  <i class="rule" style="--y:225"></i>
+  <i class="rule" style="--y:1090"></i>
+  <p class="t foot" style="--y:1110">MARSHALL / MISSION AFTERPARTY</p>
+  <p class="t foot right" id="footLabel" style="--y:1110">WELCOME</p>
+</div>
 <div id="status"></div>
-<p id="rooms" hidden></p>
-<button id="openChat" aria-label="Messages">💬</button>
+<button id="openChat" aria-label="Messages" hidden>💬</button>
 <p id="sensorHint" hidden>Motion sensors need HTTPS</p>
-<p id="msg"></p>
+<!-- intro, end, time's up, errors: one line in the middle of the frame -->
+<section id="note" class="frame scr" hidden><p class="t" id="msg" style="--y:470; --fs:34"></p></section>
 
 <!-- new group chat message: tap opens the chat -->
 <button id="banner" hidden><span class="ava"></span><span><b class="chatName">Legends on Tour</b> · <span id="bannerText">New message</span></span></button>
@@ -55,49 +62,93 @@
   </div>
 </section>
 
-<!-- incoming video/picture/voucher: rings until tapped, then the viewer plays it -->
-<section id="incoming" hidden>
-  <div class="caller"><p class="who chatName">Legends on Tour</p><p id="incomingInfo">Incoming video message</p></div>
-  <div class="avatar ava"></div>
-  <button id="incomingOpen">▶  Watch video message</button>
+<!-- incoming video message (Figma "incoming video call") or the voucher message (Figma "new message"): rings until tapped -->
+<section id="incoming" class="frame scr" hidden>
+  <p class="t big" id="incomingTitle" style="--y:317; --fs:24">INCOMING VIDEO CALL</p>
+  <p class="t gold" id="incomingWho" style="--y:368; --fs:17">THE FRONTMAN</p>
+  <div class="avatar ava" style="--y:417"></div>
+  <p class="t name chatName" style="--y:639; --fs:30">THE FRONTMAN</p>
+  <p class="t thin" id="incomingInfo" style="--y:688; --fs:17">INCOMING CALL...</p>
+  <button id="incomingOpen" class="accept" style="--y:805"><img src="/assets/ui/camera.svg" alt=""></button>
+  <p class="t" id="incomingLabel" style="--y:928; --fs:17">ACCEPT</p>
+  <button id="incomingMsg" class="cta" style="--y:791">OPEN MESSAGE</button>
 </section>
 
-<section id="call" class="view" hidden>
-  <div class="caller">
-    <p class="who chatName">Legends on Tour</p>
-    <p id="callInfo">calling …</p>
-  </div>
-  <div class="avatar ava"></div>
-  <button id="answer" class="round green" aria-label="Answer"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></button>
-  <button id="hangup" class="round red" aria-label="Hang up" hidden><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></button>
+<!-- a call from the band (call action): the same look as the incoming video call -->
+<section id="call" class="frame scr view" hidden>
+  <p class="t big" style="--y:317; --fs:24">INCOMING CALL</p>
+  <div class="avatar ava" style="--y:417"></div>
+  <p class="t name chatName" style="--y:639; --fs:30">THE FRONTMAN</p>
+  <p class="t thin" id="callInfo" style="--y:688; --fs:17">INCOMING CALL...</p>
+  <button id="answer" class="accept" style="--y:805" aria-label="Answer"><img src="/assets/ui/camera.svg" alt=""></button>
+  <button id="hangup" class="accept red" style="--y:805" aria-label="Hang up" hidden><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></button>
 </section>
 
-<!-- party playlist (from the TV): one big button starts the party song in every room -->
-<section id="playlist" hidden>
-  <button id="plPlay">▶ Start the<br>party playlist</button>
-  <p id="plDone" hidden>Now playing in every room</p>
+<!-- party playlist (Figma "playlist paused / playing"): Play starts the party song in every room -->
+<section id="playlist" class="frame scr" hidden>
+  <div class="cover" style="--y:296"><img src="/assets/ui/cover_1.svg" alt=""><img src="/assets/ui/cover_2.svg" alt=""><img src="/assets/ui/cover_3.svg" alt="">
+    <img class="disc" src="/assets/ui/cover_4.svg" alt=""><img class="hole" src="/assets/ui/cover_5.svg" alt=""><p>Loud is<br>Coming Home</p></div>
+  <div class="album" style="--y:314"><small>TOUR BUS</small><b>Loud is<br>Coming Home</b><span>6 TRACKS · ROCK</span></div>
+  <i class="rule" style="--y:531"></i>
+  <button id="plPlay" style="--y:554" aria-label="Play"><img class="play" src="/assets/ui/play_icon.svg" alt=""><span class="pause"><img src="/assets/ui/pause_bar.svg" alt=""><img src="/assets/ui/pause_bar.svg" alt=""></span></button>
+  <span class="power" style="--y:565"><i></i></span><p class="t powerLabel" style="--y:618; --fs:12">POWER</p>
+  <p class="t plState" id="plState" style="--y:569; --fs:15">READY TO PLAY</p>
+  <p class="t plTime thin" id="plTime" style="--y:598; --fs:15">00:00 / 03:42</p>
+  <div class="plBar" style="--y:654"><i id="plBar"></i></div>
+  <p class="t tlHead" style="--y:691; --fs:16">TRACKLIST</p>
+  <ol id="tracks" style="--y:726"></ol>
+  <p id="plDone" hidden></p>
+</section>
+
+<!-- the reward (Figma "voucher 15 percent"): the player's private code -->
+<section id="voucher" class="frame scr" hidden>
+  <p class="t big" style="--y:295; --fs:31">YOU’VE EARNED IT!</p>
+  <img class="vFrame" src="/assets/ui/voucher_outer.svg" alt="" style="--y:406">
+  <img class="vFrame inner" src="/assets/ui/voucher_inner.svg" alt="" style="--y:421">
+  <p class="t" style="--y:459; --fs:16; color:#c9ab75">BACKSTAGE REWARD</p>
+  <p class="t" style="--y:470; --fs:124; color:#d4b579">15%</p>
+  <p class="t" style="--y:619; --fs:45; color:#f2ece0">OFF</p>
+  <p class="t" style="--y:700; --fs:17; color:#e7dcca">SELECTED MARSHALL PRODUCTS</p>
+  <i class="rule short" style="--y:751"></i>
+  <p class="t" style="--y:784; --fs:13; color:#c1b5a2">YOUR EXCLUSIVE AFTERPARTY VOUCHER</p>
+  <button class="t vCode" id="vCode" style="--y:815; --fs:28">MARSHALL15</button>
+  <button class="t vSave" id="vSave" style="--y:956; --fs:17">SAVE YOUR REWARD</button>
+  <p class="t thin" style="--y:1009; --fs:11; color:#77716a">CONCEPT VOUCHER · TERMS TO BE CONFIRMED</p>
 </section>
 
 <section id="controls">
-  <div id="idle" class="view" hidden>
-    <p class="mission"><b>Party tonight!</b> The legends are getting the drinks. You set up the Marshall Swift speakers so the whole suite plays in sync.</p>
-    <p class="volume" id="volume">🔊 Turn up the volume – on the TV/PC and on your phone</p>
+  <!-- start (Figma "01 start") -->
+  <div id="idle" class="frame scr view" hidden>
+    <p class="t big" style="--y:342; --fs:48">MISSION AFTERPARTY:<br>SYNC THE SUITE</p>
+    <p class="t intro" style="--y:513; --fs:17">THE OTHERS WILL BE RIGHT BACK WITH THE DRINKS.<br>Get the suite ready in time and discover<br>how to sync music with Swift speakers.<br><br><br>Start the game and follow the instructions on the TV.</p>
     <!-- phone audio mode: one tap turns the sound on (phones only allow sound after a tap), then START -->
-    <button id="soundOn" class="primary" hidden>🔊 Turn on sound</button>
-    <button data-btn="start" class="primary" id="start">START</button>
-    <button data-btn="showQr" id="showQr">Show QR</button>
+    <button id="soundOn" class="cta" style="--y:686" hidden>TURN ON SOUND</button>
+    <button data-btn="start" class="cta" id="start" style="--y:686">START</button>
+    <p class="t" id="volume" style="--y:827; --fs:15; color:#8c847a">VOLUME UP · TAKE CONTROL</p>
+    <button data-btn="showQr" id="showQr" class="t link" style="--y:880; --fs:15">SHOW QR</button>
   </div>
-  <div id="calib" class="view" hidden>
-    <button data-btn="light" class="primary">LIGHT ON</button>
-  </div>
-  <!-- slider in the middle where the thumb rests; light left, ACTION right -->
-  <div id="play" class="view" hidden>
-    <button id="lamp"><span id="lampLabel">Light off</span><small>hold = recalibrate</small><i id="holdBar"></i></button>
-    <div id="pad"><div id="knob"></div></div>
-    <button data-btn="action" class="primary" id="action">SYNC</button>
+  <!-- calibrate + play (Figma "walk / sync" states): flashlight = the phone's aim; WALK held = forward; SYNC = the zone's action -->
+  <div id="play" class="frame scr view" hidden>
+    <div id="roomHead">
+      <p class="t left" id="recal" style="--y:319; --fs:36">CONTROL THE ROOM</p>
+      <p class="t left thin" style="--y:363; --fs:16; color:#a9a197">Move through the suite. Bring the sound together.</p>
+      <p class="t" style="--y:470; --fs:14; color:#9b9489">CONNECT ALL ROOMS TO ONE SOUND</p>
+      <div class="suiteBar" style="--y:502"><i id="suiteBar"></i></div>
+      <p class="t" id="suiteLabel" style="--y:528; --fs:13; color:#827b70">SUITE CONNECTION / 01 OF 03</p>
+    </div>
+    <!-- after all rooms: the party playlist plays (Figma "walk off, sync inactive" with now playing) -->
+    <div id="nowPlaying" hidden>
+      <div class="cover" style="--y:296"><img src="/assets/ui/cover_1.svg" alt=""><img src="/assets/ui/cover_2.svg" alt=""><img src="/assets/ui/cover_3.svg" alt="">
+        <img class="disc" src="/assets/ui/cover_4.svg" alt=""><img class="hole" src="/assets/ui/cover_5.svg" alt=""><p>Loud is<br>Coming Home</p></div>
+      <div class="album" style="--y:314"><small>NOW PLAYING</small><b>Loud is<br>Coming Home</b><span>6 TRACKS · ROCK</span></div>
+    </div>
+    <button id="lamp" class="card dark toggle" style="--y:778" hidden><b>CONNECT TO PHONE</b><small id="lampLabel">OFF</small><img class="sw on" src="/assets/ui/switch_on.svg" alt=""><img class="sw off" src="/assets/ui/switch_off.svg" alt=""></button>
+    <button id="walk" class="card walk" style="--y:778"><b>WALK</b><small id="walkLabel">OFF</small></button>
+    <button data-btn="action" class="card sync" id="action" style="--y:906"><small id="actionSub">SPEAKER CONNECTION</small><b id="actionLabel">SYNCHRONIZE SPEAKER</b><img class="ok" src="/assets/ui/success.svg" alt=""><i class="tick">✓</i></button>
+    <p class="t hint" id="hint" style="--y:1028; --fs:16">MOVE CLOSER TO A SPEAKER TO SYNC</p>
   </div>
   <div id="newGame" class="view" hidden>
-    <button data-btn="newGame" class="primary">NEW GAME</button>
+    <button data-btn="newGame" class="cta" style="--y:1000">NEW GAME</button>
   </div>
 </section>
 <script type="module" src="control.js"></script>

@@ -158,24 +158,32 @@
         },
         {
           "type": "playlist",
-          "title": "Loud Is Coming Home",
+          "title": "Loud is Coming Home",
           "cover": "party_cover.jpg",
           "tracks": [
             {
-              "title": "Before We Take It All",
-              "artist": "Legends on Tour"
+              "title": "Back In Black",
+              "artist": "AC/DC"
             },
             {
-              "title": "Midnight Encore",
-              "artist": "Legends on Tour"
+              "title": "Rebel Rebel",
+              "artist": "David Bowie"
             },
             {
-              "title": "Loud Enough to Wake the Sky",
-              "artist": "Legends on Tour"
+              "title": "Barracuda",
+              "artist": "Heart"
             },
             {
-              "title": "Last Call at the Amp",
-              "artist": "Legends on Tour"
+              "title": "London Calling",
+              "artist": "The Clash"
+            },
+            {
+              "title": "Born to Be Wild",
+              "artist": "Steppenwolf"
+            },
+            {
+              "title": "Should I Stay or Should I Go",
+              "artist": "The Clash"
             }
           ]
         },

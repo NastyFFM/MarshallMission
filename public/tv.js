@@ -51,12 +51,17 @@ const vids = layout.videos || {};
 const roles = [[idleA, vids.idle], [idleB, vids.idle], [introVid, vids.intro], [loseVid, vids.lose]];
 // end screen: the party loop (if set) replaces the idle film in the two loop players; QR comes after WON_QR_S
 const WON_QR_S = 15;
+// the Figma text overlays (assets/ui/tv/ovNN.webp, named after the Figma frames 03–23)
+const OVERLAYS = ['03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23'];
+const ovFile = (k) => `ui/tv/ov${k}.webp`;
+// ponytail: the voucher part inside the door film 13_Marshall_PartyVoucher.mp4 (3 s party + 8.96 s voucher film); a layout field if the film changes
+const VOUCHER_PART = [3, 11.96];
 const PHONE_GONE_MS = 3000; // end screen: this long without the phone → back to idle
 const actionFiles = zones.flatMap((z) => (z.actions ?? []).flatMap((a) => [a.type === 'tvVideo' ? a.file : '', a.type === 'phoneMessage' ? a.tvVideoOnOpen : '']));
 // background music: the home song on the idle screen; on the end screen the party song, continuing where the end film left it
 const BGM = 'audio/home.mp3', PARTY_SONG = 'audio/party.mp3', SYNC_SOUND = 'audio/sync.m4a';
 const files = [...new Set([...(layout.models ?? []).map((m) => m.file), ...roles.map(([, f]) => f), vids.won, ...actionFiles, BGM, PARTY_SONG,
-  ...speakers.map((s) => s.track), SYNC_SOUND, boot.speakerModel].filter(Boolean))].map(assetPath);
+  ...speakers.map((s) => s.track), SYNC_SOUND, boot.speakerModel, ...OVERLAYS.map(ovFile)].filter(Boolean))].map(assetPath);
 const assetUrl = await preload(files, (f) => {
   $('loaderBar').style.width = `${Math.round(f * 100)}%`;
   $('loaderPct').textContent = `Loading … ${Math.round(f * 100)}%`;
@@ -104,7 +109,7 @@ let loseEnded = false, loseFrom = 0;
 loseVid.addEventListener('ended', () => { loseEnded = true; });
 loseVid.addEventListener('error', () => { loseEnded = true; });
 const ownPhones = () => settings?.deviceMode !== 'provided';
-const chatName = () => settings?.chatName || 'Legends on Tour'; // who messages / calls the player
+const chatName = () => settings?.chatName || 'The Frontman'; // who messages / calls the player
 
 // ---- zones and their action sequences ----
 let fired = {}, prevIn = new Set(), nowIn = new Set(), actionPressed = false;
@@ -198,6 +203,7 @@ const handlers = {
     synced = new Set(synced).add(a.speaker);
     scene.setSpeakers?.(synced);
     syncFadeUntil = performance.now() + SYNC_FADE_MS;
+    if (syncedCount(speakers, synced) < speakers.length) cheerFor('You rock!', 'Next one!', 2500);
     if (!tvSilent()) mix.playOnce(SYNC_SOUND); // phone audio: the phone plays it when `state.synced` grows
     await sleep(SYNC_FADE_MS, signal);
   },
@@ -711,6 +717,39 @@ const NOTICE_DIM = 0.75;
 const ricoNotice = () => g?.phase === 'play' && g.busy && actVid.hidden && !!waitText;
 
 const text = (id, v) => { const el = $(id); if (el.textContent !== v) el.textContent = v; };
+
+// which Figma overlay fits the game right now ('' = none, the live texts show). Solo keeps its own texts (stick, no QR).
+function overlayKey(phase, actionable, cheering) {
+  if (replaced || SOLO) return '';
+  const n = syncedCount(speakers, synced), all = speakers.length > 0 && n >= speakers.length;
+  if (phase === 'idle') return '03';
+  if (phase === 'intro') return '04';
+  if (phase === 'calibrate') return '05';
+  if (phase === 'tutorial') return cheering ? { 2: '07', 3: '09' }[g.tut.step] ?? '' : ['06', '08', '10'][g.tut.step - 1] ?? '';
+  if (phase === 'won') return g.phaseTime >= WON_QR_S ? '03' : '22'; // party, then the QR for the next player
+  if (phase !== 'play') return '';
+  if (!actVid.hidden) { // the door film: the voucher part says "check your phone"
+    const t = actVid.currentTime;
+    return actVid.dataset.file !== lastEndFilm ? '' : t >= VOUCHER_PART[0] && t < VOUCHER_PART[1] ? '23' : '22';
+  }
+  if (cheering && !all) return '13';
+  if (g.busy) {
+    if (stepType === 'sync' || (stepType === 'done' && !partyOn)) return all ? '16' : '13';
+    if (stepType === 'done') return '19';
+    if (stepType === 'phoneMessage' || stepType === 'call') return '17';
+    if (stepType === 'playlist') return '18';
+  }
+  if (all) return actionable ? '21' : '20';
+  return actionable ? (n ? '15' : '12') : (n ? '14' : '11');
+}
+let shownOv = '';
+function showOverlay(k) {
+  if (k === shownOv) return;
+  shownOv = k;
+  const el = $('ovl');
+  el.hidden = !k;
+  if (k) el.src = assetUrl(assetPath(ovFile(k)));
+}
 const show = (id, on) => { const el = $(id); if (el.hidden === on) el.hidden = !on; };
 
 function overlays(now) {
@@ -736,9 +775,11 @@ function overlays(now) {
   }[phase] ?? ['', ''];
   // praise first, then the usual instructions
   const cheering = !!cheer && (phase === 'tutorial' || phase === 'play') && now - cheer.from < cheer.ms;
-  text('msg', cheering ? '' : msg);
-  text('sub', cheering ? '' : sub);
-  show('congrats', cheering);
+  const ov = overlayKey(phase, actionable, cheering);
+  showOverlay(ov); // a Figma overlay carries all texts of its state: the live ones stay empty
+  text('msg', cheering || ov ? '' : msg);
+  text('sub', cheering || ov ? '' : sub);
+  show('congrats', cheering && !ov);
   if (cheering) {
     text('congratsBig', cheer.big);
     text('congratsSub', cheer.sub);
@@ -760,7 +801,7 @@ function overlays(now) {
   }
   const clock = ACTIVE.has(phase) && g.settings.totalSeconds > 0 && actVid.hidden;
   const rooms = phase === 'play' && actVid.hidden && speakers.length > 0;
-  show('hud', clock || rooms);
+  show('hud', (clock || rooms) && !ov);
   show('time', clock);
   if (clock) text('time', `${Math.max(0, Math.ceil(g.timeLeft))} s`);
   show('rooms', rooms);

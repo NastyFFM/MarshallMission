@@ -10,9 +10,12 @@ const EMBED = new URLSearchParams(location.search).has('embed');
 document.body.classList.toggle('embed', EMBED);
 let embedShown = null;
 const LIVE = new Set(['calibrate', 'tutorial', 'play']);
-const TEXT = { intro: 'Get ready – look at the TV! 📺', timeout: 'Time’s up!', won: 'You did it! Look at the TV 📺' };
+const TEXT = { intro: 'LOOK AT THE TV', timeout: 'TIME’S UP!', won: 'YOU DID IT! LOOK AT THE TV' };
+// the playlist on the phone (Figma "playlist"): what the party plays
+const TRACKS = [['Back In Black', 'AC/DC'], ['Rebel Rebel', 'David Bowie'], ['Barracuda', 'Heart'], ['London Calling', 'The Clash'],
+  ['Born to Be Wild', 'Steppenwolf'], ['Should I Stay or Should I Go', 'The Clash']];
 
-const DEFAULTS = { deviceMode: 'own', chatAvatar: 'band_avatar.jpg', chatName: 'Legends on Tour', actionLabel: 'SYNC', shopUrl: 'https://www.marshall.com/' };
+const DEFAULTS = { deviceMode: 'own', chatAvatar: 'band_avatar.jpg', chatName: 'The Frontman', actionLabel: 'SYNC', shopUrl: 'https://www.marshall.com/' };
 let settings = { ...DEFAULTS };
 let state = { phase: 'idle', light: false };
 let dead = null;
@@ -252,19 +255,27 @@ function voucherCard(e) {
   card.append(logo, el('p', 'vTitle', 'FROM THE LEGENDS'), ...(e.text ? [el('p', 'vText', e.text)] : []), el('p', 'vLabel', 'Your private voucher code'), code, shop);
   return card;
 }
+// the reward: "new message" rings first (Figma), OPEN MESSAGE shows the voucher screen with the player's private code
+let reward = null, rewardOpen = false;
 function onVoucher({ code, text, image }) {
   let seen = false;
   try { seen = sessionStorage.getItem(VOUCHER_KEY) === '1'; sessionStorage.setItem(VOUCHER_KEY, '1'); } catch {}
+  reward = { code: code || '' };
+  text = text || '';
+  $('vCode').textContent = reward.code || 'MARSHALL15';
   if (!seen) {
-    if (code) addChat({ kind: 'voucher', code, text: text || '', file: typeof image === 'string' ? image : '' });
-    const v = code && chat[chat.length - 1];
+    if (code) addChat({ kind: 'voucher', code, text, file: typeof image === 'string' ? image : '' });
     addChat({ text: "Keep this chat. We'll text you when we're back on tour.", actions: true });
-    if (v) ringIn(v, 'sent you a gift 🎁'); // the chat waits underneath for after the voucher
-  }
-  if (!seen || !voucherShown) openChat();
+    if (code) ringIn(chat[chat.length - 2]);
+  } else rewardOpen = true; // reconnect after the win: straight to the voucher
   regSw();
   voucherShown = true;
 }
+$('vCode').addEventListener('click', () => navigator.clipboard?.writeText(reward?.code || '').then(() => { $('vSave').textContent = 'CODE COPIED ✓'; }).catch(() => {}));
+$('vSave').addEventListener('click', () => {
+  navigator.clipboard?.writeText(reward?.code || '').catch(() => {});
+  window.open(settings.shopUrl || DEFAULTS.shopUrl, '_blank', 'noopener');
+});
 
 // ---- fullscreen viewer: image (Save/Share) or video (with sound; synced videos lead the TV via av)
 const vid = $('viewerVid'), img = $('viewerImg');
@@ -375,23 +386,29 @@ function ringing() {
 }
 // ---- incoming video/picture/voucher: rings and vibrates full screen until the player taps it, then plays/shows it
 let incoming = null;
-function ringIn(e, info) {
+function ringIn(e) {
   if (viewing) closeViewer();
   silence();
   incoming = e;
-  $('incomingInfo').textContent = info || (e.kind === 'video' ? 'Incoming video message' : 'sent you a photo');
-  $('incomingOpen').textContent = e.kind === 'video' ? '📹  Accept video message' : 'View';
+  // a video: Figma "incoming video call" (ACCEPT); the voucher or a picture: Figma "new message" (OPEN MESSAGE)
+  const msg = e.kind !== 'video';
+  $('incoming').classList.toggle('msg', msg);
+  $('incomingTitle').textContent = msg ? 'NEW MESSAGE' : 'INCOMING VIDEO CALL';
+  $('incomingInfo').textContent = msg ? 'YOU HAVE RECEIVED A MESSAGE' : 'INCOMING CALL...';
   ringing();
   incomingStop = setTimeout(silence, 30000); // ponytail: rings 30 s, the screen stays until tapped
   render();
 }
-$('incomingOpen').addEventListener('click', () => {
+function acceptIncoming() {
   if (!incoming) return;
   silence();
   const e = incoming;
   incoming = null;
-  openViewer(e); // inside the tap, so the video starts with sound
-});
+  if (e.kind === 'voucher') { rewardOpen = true; render(); }
+  else openViewer(e); // inside the tap, so the video starts with sound
+}
+$('incomingOpen').addEventListener('click', acceptIncoming);
+$('incomingMsg').addEventListener('click', acceptIncoming);
 function endCall() { silence(); call = null; }
 $('answer').addEventListener('pointerdown', (e) => {
   e.preventDefault();
@@ -439,21 +456,33 @@ function onMix({ gains, level, volume }) {
 // PLAYLIST_OPEN_MS mirrors openTimeoutMs in tv.js: the TV goes on after it, so the overlay closes too
 let playlist = null, playlistTimer = 0;
 const PLAYLIST_OPEN_MS = 60000;
-function onPlaylist() { // title, cover and tracks come along but the phone only shows the one button
+function onPlaylist() { // the TV's title/cover/tracks are ignored: the phone shows the Figma playlist
   clearTimeout(playlistTimer);
   const pl = playlist = { done: false };
   playlistTimer = setTimeout(() => { if (playlist === pl && !pl.done) { playlist = null; render(); } }, PLAYLIST_OPEN_MS);
 }
+$('tracks').replaceChildren(...TRACKS.map(([t, a], i) => {
+  const li = document.createElement('li');
+  li.append(Object.assign(document.createElement('i'), { textContent: String(i + 1).padStart(2, '0') }),
+    Object.assign(document.createElement('b'), { textContent: t }), Object.assign(document.createElement('span'), { textContent: a }));
+  return li;
+}));
+let plTick = 0;
 $('plPlay').addEventListener('click', () => {
   if (!playlist || playlist.done) return;
   playlist.done = true;
+  playlist.from = Date.now();
   btn('playlist');
   clearTimeout(playlistTimer);
-  playlistTimer = setTimeout(() => { playlist = null; render(); }, 2000);
+  clearInterval(plTick);
+  plTick = setInterval(render, 250); // NOW PLAYING: the time runs for the few seconds the screen stays
+  playlistTimer = setTimeout(() => { playlist = null; clearInterval(plTick); render(); }, 3500);
 });
 
 const mmss = (ms) => { const s = Math.floor(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 
+// a room just joined: the SYNC card shows success for a moment (Figma "sync success")
+let syncedSeen = 0, syncOkUntil = 0;
 function render() {
   $('showQr').hidden = settings.deviceMode !== 'provided'; // the QR is always on the TV in own-phone mode
   const p = state.phase;
@@ -461,38 +490,71 @@ function render() {
   if (dead) msg = dead;
   else if (call === 'ringing' || call === 'talking') {
     view = 'call';
-    $('callInfo').textContent = call === 'ringing' ? 'calling …' : mmss(Date.now() - callStart);
+    $('callInfo').textContent = call === 'ringing' ? 'INCOMING CALL...' : mmss(Date.now() - callStart);
     $('answer').hidden = call !== 'ringing';
     $('hangup').hidden = call !== 'talking';
   }
   else if (p === 'idle') view = 'idle';
-  else if (p === 'calibrate') { view = 'calib'; msg = 'Point your phone at the cross'; }
   else if (LIVE.has(p)) view = 'play';
   else if (p === 'won') { view = 'newGame'; msg = TEXT.won; }
   else msg = TEXT[p] ?? '';
   text('msg', msg);
   if (reloadPending && view === 'idle' && !chatOpen && !viewing && !incoming) return location.reload();
-  for (const v of ['idle', 'calib', 'play', 'newGame', 'call']) $(v).hidden = v !== view;
-  const bg = $('missionBg'); bg.hidden = view !== 'idle'; if (bg.hidden) bg.pause(); else bg.play().catch(() => {});
+  for (const v of ['idle', 'play', 'newGame', 'call']) $(v).hidden = v !== view;
+  $('newGame').hidden = view !== 'newGame' || settings.deviceMode !== 'provided'; // provided phones: the next player starts here
+  const showReward = !!reward && rewardOpen && (p === 'won' || p === 'play');
+  $('voucher').hidden = !showReward;
+  $('note').hidden = !msg || showReward;
+
+  // controls: calibrate = CONNECT TO PHONE; play = WALK + SYNC (OPEN DOOR once every room plays the song)
+  const calib = p === 'calibrate', total = state.total ?? 0, synced = state.synced ?? 0;
+  if (synced > syncedSeen && p === 'play') syncOkUntil = Date.now() + 2500;
+  syncedSeen = p === 'play' || p === 'tutorial' ? synced : 0;
+  const ok = Date.now() < syncOkUntil, door = total > 0 && synced >= total && !ok; // the last SYNC shows its success first
+  $('lamp').hidden = !calib;
+  $('walk').hidden = calib;
+  $('lamp').classList.toggle('on', !!state.light);
+  $('lampLabel').textContent = state.light ? 'ON' : 'OFF';
+  $('roomHead').hidden = door && !calib;
+  $('nowPlaying').hidden = !door || calib;
+  $('suiteBar').style.width = `${Math.max(8, (synced / ((total || 2) + 1)) * 100)}%`; // the door is the last step
+  text('suiteLabel', `SUITE CONNECTION / ${String(Math.min(synced + 1, (total || 2) + 1)).padStart(2, '0')} OF ${String((total || 2) + 1).padStart(2, '0')}`);
+  const act = $('action'), ready = !!state.actionable && !state.busy;
+  act.hidden = calib;
+  act.classList.toggle('done', ok);
+  act.classList.toggle('ready', ready && !ok);
+  act.classList.toggle('off', !ready && !ok);
+  text('actionSub', door ? 'THE PARTY PEOPLE ARE HERE' : 'SPEAKER CONNECTION');
+  text('actionLabel', door ? 'OPEN DOOR' : ok ? 'SPEAKER SYNCED' : 'SYNCHRONIZE SPEAKER');
+  const h = $('hint');
+  h.className = `t hint${calib ? '' : ok ? ' done' : ready ? ' ready' : ''}`;
+  text('hint', calib ? 'POINT YOUR PHONE AT THE CROSS' : ok ? 'SUCCESS — SYNCHRONIZATION COMPLETED'
+    : door ? (ready ? 'AT THE DOOR — TAP TO OPEN' : 'MOVE CLOSER TO THE DOOR') : ready ? 'SPEAKER IN RANGE — TAP TO SYNC' : 'MOVE CLOSER TO A SPEAKER TO SYNC');
+  if (ok) setTimeout(render, 2600);
+  if (view !== 'play' && walking) walkUp();
+
   $('playlist').hidden = !playlist;
-  $('plPlay').hidden = !!playlist?.done;
-  $('plDone').hidden = !playlist?.done;
-  text('action', state.label || settings.actionLabel || DEFAULTS.actionLabel); // a zone may name it (e.g. OPEN at the door)
-  $('rooms').hidden = view !== 'play' || !state.total;
-  text('rooms', `${state.synced ?? 0}/${state.total ?? 0} rooms in sync`);
+  if (playlist) {
+    const on = !!playlist.done, t = on ? Date.now() - playlist.from : 0;
+    $('playlist').classList.toggle('on', on);
+    text('plState', on ? 'NOW PLAYING' : 'READY TO PLAY');
+    text('plTime', `${mmss(t)} / 03:42`);
+    $('plBar').style.width = `${Math.min(100, t / 2220)}%`;
+    $('tracks').firstChild?.classList.toggle('now', on);
+  }
   $('chat').hidden = !chatOpen;
   $('chatBack').hidden = RICO;
+  $('openChat').hidden = !RICO;
   $('viewer').hidden = !viewing;
   $('incoming').hidden = !incoming || call === 'ringing' || call === 'talking';
+  if (!$('incoming').hidden) $('note').hidden = true; // the ringing screen covers "look at the TV"
+  // footer label of the Figma frame
+  text('footLabel', !$('incoming').hidden ? ($('incoming').classList.contains('msg') ? 'MESSAGE' : 'INCOMING CALL') : view === 'call' ? 'INCOMING CALL'
+    : playlist ? 'MUSIC' : showReward ? 'YOUR REWARD' : view === 'play' ? 'CONTROLS' : 'WELCOME');
   const askSound = !!state.phoneAudio && !soundOn;
   $('soundOn').hidden = !askSound;
   $('start').hidden = askSound;
-  text('volume', state.phoneAudio ? '🔊 The sound plays on your phone – turn the volume up' : '🔊 Turn up the volume – on the TV/PC and on your phone');
-  $('action').classList.toggle('busy', !!state.busy); // an action sequence runs: only ACTION is off, walking and turning keep going
-  if (view !== 'play' && padId !== null) resetPad();
-  $('lamp').classList.toggle('on', !!state.light);
-  $('action').classList.toggle('glow', !!state.actionable); // an action zone can be triggered right now
-  $('lampLabel').textContent = state.light ? 'Light off' : 'Light on';
+  text('volume', state.phoneAudio ? 'THE SOUND PLAYS ON YOUR PHONE – VOLUME UP' : 'VOLUME UP · TAKE CONTROL');
   const shown = chatOpen || !!playlist || !!viewing || !!incoming || call === 'ringing' || call === 'talking';
   if (EMBED && shown !== embedShown) { embedShown = shown; parent.postMessage({ show: shown }, location.origin); }
 }
@@ -506,44 +568,28 @@ for (const b of document.querySelectorAll('[data-btn]')) {
   b.addEventListener('pointerdown', (e) => { e.preventDefault(); btn(b.dataset.btn); });
 }
 
-// Lamp: short press = light, hold 1 s = recalibrate
-const lamp = $('lamp');
+// CONNECT TO PHONE (calibrate): switches the flashlight on – the TV takes the phone's aim as the middle
+$('lamp').addEventListener('pointerdown', (e) => { e.preventDefault(); btn('light'); });
+// ponytail: hold CONTROL THE ROOM 1 s = recalibrate (the old lamp's hold); invisible, for whoever runs the demo
 let holdTimer = null;
-lamp.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  lamp.setPointerCapture(e.pointerId);
-  lamp.classList.add('holding');
-  holdTimer = setTimeout(() => { holdTimer = null; lamp.classList.remove('holding'); btn('recalibrate'); }, 1000);
-});
-const lampUp = (e) => {
-  lamp.classList.remove('holding');
-  if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; if (e.type === 'pointerup') btn('light'); }
-};
-lamp.addEventListener('pointerup', lampUp);
-lamp.addEventListener('pointercancel', lampUp);
+$('recal').style.pointerEvents = 'auto';
+$('recal').addEventListener('pointerdown', () => { holdTimer = setTimeout(() => { holdTimer = null; buzz(80); btn('recalibrate'); }, 1000); });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('recal').addEventListener(ev, () => clearTimeout(holdTimer));
 
-// Joystick: forward/back only (jy = -1 forward, toward the top edge); turning is done with the flashlight.
-// jx stays 0, so strafing and joystick turning are off whatever the control mode.
-const pad = $('pad'), knob = $('knob');
-let padId = null;
-function padMove(e) {
-  const r = pad.getBoundingClientRect(), half = r.height / 2;
-  const y = Math.max(-1, Math.min(1, (e.clientY - r.top - half) / half));
-  jy = y;
-  knob.style.transform = `translateY(${y * half * 0.7}px)`;
+// WALK: held = forward (jy = -1), let go = stop; turning is done with the flashlight (jx stays 0)
+const walkBtn = $('walk');
+let walking = false;
+function walkUp() {
+  walking = false; jy = 0;
+  walkBtn.classList.remove('on'); $('walkLabel').textContent = 'OFF';
+  sendInput(performance.now());
 }
-pad.addEventListener('pointerdown', (e) => {
-  e.preventDefault(); padId = e.pointerId; pad.setPointerCapture(padId); padMove(e);
+walkBtn.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); walkBtn.setPointerCapture(e.pointerId);
+  walking = true; jy = -1;
+  walkBtn.classList.add('on'); $('walkLabel').textContent = 'ON';
 });
-pad.addEventListener('pointermove', (e) => { if (e.pointerId === padId) padMove(e); });
-function resetPad() {
-  const moved = jx || jy;
-  padId = null; jx = jy = 0; knob.style.transform = '';
-  if (moved) sendInput(performance.now());
-}
-const padUp = (e) => { if (e.pointerId === padId) resetPad(); };
-pad.addEventListener('pointerup', padUp);
-pad.addEventListener('pointercancel', padUp);
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) walkBtn.addEventListener(ev, () => { if (walking) walkUp(); });
 
 function sendInput(now) {
   if (EMBED || !orient || !LIVE.has(state.phase) || ws?.readyState !== WebSocket.OPEN) return;

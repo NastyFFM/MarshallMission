@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { loadModel, placeModel, rad, makeSpeakerMesh, placeSpeaker } from './world.js';
 import { createWaves } from './waves.js';
 
-const ACCENT = 0xFF7300; // Marshall orange: zone glow rings and lights
+const ACCENT = 0xD6B77D; // Marshall gold (Figma): zone glow rings and lights
 
 const TILT = -0.2; // ponytail: fixed downward tilt so floor rings stay in view
 const GLOW = 3; // zone point-light intensity at full pulse

@@ -19,7 +19,7 @@ export const DEFAULTS = {
   voucherImage: 'voucher_marshall.jpg',
   voucherText: "Thanks for starting the party. Here's something from Marshall for you.",
   actionLabel: 'SYNC', // label of the action button on the phone
-  chatName: 'Legends on Tour',
+  chatName: 'The Frontman',
   chatAvatar: 'band_avatar.jpg',
   shopUrl: 'https://www.marshall.com/',
   speakerModel: '3dModels/swift.glb', // speaker model file (Marshall Swift M), '' = built-in placeholder

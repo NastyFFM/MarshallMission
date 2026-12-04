@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>Legends on Tour – TV</title>
+  <title>Marshall – Mission Afterparty</title>
   <link rel="stylesheet" href="tv.css">
   <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
@@ -12,7 +12,7 @@
 </head>
 <body>
   <!-- shown from the very first paint until tv.js has preloaded all videos and models -->
-  <div id="loader"><p class="title">Legends on Tour</p><div class="bar"><i id="loaderBar"></i></div><p id="loaderPct">Loading …</p></div>
+  <div id="loader"><p class="title">MISSION AFTERPARTY</p><div class="bar"><i id="loaderBar"></i></div><p id="loaderPct">Loading …</p></div>
   <canvas id="scene"></canvas>
   <div id="idle">
     <video id="idleA" playsinline preload="auto" hidden></video>
@@ -24,18 +24,23 @@
   <video id="loseVid" playsinline preload="auto" hidden></video>
   <audio id="bgm" loop preload="auto"></audio> <!-- background music on the idle and end screens -->
   <div id="black"></div>
+  <!-- the Figma text overlays (1920×1080, transparent): one per game state, over the films and the 3D room -->
+  <img id="ovl" alt="" hidden>
   <div id="hud" hidden>
     <div id="time"></div>
     <div id="rooms" hidden></div>
   </div>
   <div id="cross" hidden></div>
   <div id="reticle" hidden><span class="actionLabel">SYNC</span></div>
-  <!-- tutorial: a small animated copy of the phone controller showing what to do in each step -->
+  <!-- tutorial: a small copy of the phone's controls screen showing what to do in each step -->
   <div id="tutPhone" hidden data-step="1">
     <span class="arrow left">⟵</span>
-    <div class="phone"><div class="controls">
-      <span class="lamp">Light</span><span class="slider"><i></i></span><span class="click actionLabel">SYNC</span>
-    </div></div>
+    <div class="phone">
+      <img class="logo" src="/assets/marshall_logo.png" alt="">
+      <p class="h">CONTROL THE ROOM</p>
+      <span class="walk"><b>WALK</b><small></small></span>
+      <span class="sync"><small>SPEAKER CONNECTION</small><b>SYNCHRONIZE SPEAKER</b></span>
+    </div>
     <span class="arrow right">⟶</span>
   </div>
   <!-- tutorial step 3: a glowing spot lighting up its surroundings (even behind a sofa) -->

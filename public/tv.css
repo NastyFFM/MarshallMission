@@ -1,5 +1,8 @@
-:root { --accent: #FF7300; --accent-rgb: 255 115 0; } /* Marshall orange */
-html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #fff; font: 600 2.2vw/1.3 system-ui, sans-serif; }
+:root { --accent: #D6B77D; --accent-rgb: 214 183 125; --cream: #F1EEE8; /* Marshall gold + cream (Figma) */
+  --narrow: "Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: var(--cream); font: 700 2.2vw/1.3 var(--narrow); font-stretch: condensed; }
+/* the Figma text overlay of the current state: 1920×1080, laid over films and the 3D room; contain so no text is cut off off 16:9 */
+#ovl { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 [hidden] { display: none !important; }
 canvas { display: block; position: fixed; inset: 0; }
 /* isolation keeps the idle videos' z-index swap inside #idle, so overlays later in the DOM stay on top */
@@ -14,10 +17,10 @@ video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover;
 #loaderPct { font-size: 1.6vw; opacity: .8; }
 #black { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 /* setup hint: a bouncing bubble pointing at the fullscreen button until fullscreen is on and sound unlocked */
-#fsHint { position: fixed; z-index: 15; top: 6.2vw; right: 1vw; padding: .7vw 1.2vw; border: 0; border-radius: 1vw; background: var(--accent);
-  color: #000; font: 700 1.6vw/1.2 system-ui, sans-serif; box-shadow: 0 .4vw 1.6vw rgba(0, 0, 0, .6); cursor: pointer;
+/* Figma: gold text with a soft shadow, top right */
+#fsHint { position: fixed; z-index: 15; top: 4.6vw; right: 3.3vw; padding: 0; border: 0; background: none;
+  color: var(--accent); font: 700 1.6vw/1.2 var(--narrow); text-shadow: 0 .2vw .6vw #000; cursor: pointer;
   animation: bob 1s ease-in-out infinite; }
-#fsHint::before { content: ''; position: absolute; right: 1.6vw; top: -1.4vw; border: .8vw solid transparent; border-bottom: .8vw solid var(--accent); border-top: 0; }
 @keyframes bob { 50% { transform: translateY(-.8vw); } }
 #msg { position: fixed; left: 10%; right: 10%; top: 38%; text-align: center; font-size: 3.6vw; text-shadow: 0 0 12px #000; pointer-events: none; }
 /* praise in the middle: tutorial steps done (duration set from tv.js) */
@@ -26,27 +29,31 @@ video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover;
 #congrats .big { font-size: 7vw; line-height: 1.1; font-weight: 800; color: #fff; }
 @keyframes congrats { 0% { opacity: 0; transform: translateY(-50%) scale(.6); } 12% { opacity: 1; transform: translateY(-50%) scale(1.06); }
   20% { transform: translateY(-50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
-/* tutorial phone: same look as the controller (Light | slider | CLICK); data-step animates the relevant part */
-#tutPhone { position: fixed; right: 3%; top: 50%; transform: translateY(-50%); display: flex; /* right edge: keeps the light's area free */ align-items: center; gap: 1.5vw; pointer-events: none; }
-#tutPhone .phone { width: 10vw; height: 18vw; padding: .6vw; border: .35vw solid #ddd; border-radius: 1.6vw; background: #111;
-  display: flex; flex-direction: column; justify-content: flex-end; box-shadow: 0 0 2vw rgba(0, 0, 0, .8); }
-#tutPhone .controls { display: flex; gap: .4vw; align-items: stretch; height: 6.5vw; }
-#tutPhone .lamp, #tutPhone .click { flex: 1; display: flex; align-items: center; justify-content: center; border-radius: .5vw; font-size: .8vw; font-weight: 700; }
-#tutPhone .lamp { background: var(--accent); color: #000; }
-#tutPhone .click { background: var(--accent); color: #000; }
-#tutPhone .slider { position: relative; width: 2.3vw; border-radius: 2vw; background: #222; border: .15vw solid #444; }
-#tutPhone .slider i { position: absolute; left: 50%; top: 50%; width: 1.6vw; height: 1.6vw; margin: -.8vw 0 0 -.8vw; border-radius: 50%; background: var(--accent); }
-#tutPhone .arrow { font-size: 3vw; color: #FFFFFF; text-shadow: 0 0 1vw #000; visibility: hidden; }
+/* tutorial phone: a small copy of the phone's controls screen (Figma); data-step animates the relevant part */
+#tutPhone { position: fixed; right: 3%; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 1.5vw; pointer-events: none; }
+#tutPhone .phone { position: relative; width: 11vw; aspect-ratio: 540 / 1170; box-sizing: border-box; padding: 2.2vw .8vw 1vw; border: .3vw solid #3a362f;
+  border-top: .3vw solid var(--accent); border-radius: 1.2vw; background: #0b0b0a; display: flex; flex-direction: column; gap: .55vw;
+  box-shadow: 0 0 2vw rgba(0, 0, 0, .8); font-family: var(--narrow); }
+#tutPhone .logo { width: 55%; align-self: center; margin-bottom: .6vw; }
+#tutPhone .h { margin: 0 0 auto; color: var(--cream); font-size: 1vw; }
+#tutPhone .walk, #tutPhone .sync { display: flex; border-radius: .35vw; padding: .5vw; color: #111110; background: #eae5da; font-size: .85vw; }
+#tutPhone .walk { justify-content: space-between; align-items: center; height: 2.4vw; box-sizing: border-box; }
+#tutPhone .walk small { color: #686256; font-size: .6vw; }
+#tutPhone .walk small::after { content: 'OFF'; }
+#tutPhone .sync { flex-direction: column; background: #26241f; color: #b0a899; border: .08vw solid #4a453b; }
+#tutPhone .sync small { font-size: .5vw; }
+#tutPhone .arrow { font-size: 3vw; color: var(--cream); text-shadow: 0 0 1vw #000; visibility: hidden; }
 /* 1: turn – swing the phone left/right like aiming the light at the screen edges */
 #tutPhone[data-step="1"] .arrow { visibility: visible; }
 #tutPhone[data-step="1"] .phone { animation: swing 2.4s ease-in-out infinite; }
 @keyframes swing { 0%, 100% { transform: rotate(-20deg); } 50% { transform: rotate(20deg); } }
-/* 2: walk – push the slider knob up */
-#tutPhone[data-step="2"] .slider { box-shadow: 0 0 1vw #FFFFFF; border-color: #FFFFFF; }
-#tutPhone[data-step="2"] .slider i { animation: push 2.8s ease-in-out infinite; }
-/* forward (up), back to the middle, back (down), middle – the step needs both directions */
-@keyframes push { 0%, 8% { transform: translateY(0); } 22%, 34% { transform: translateY(-2.2vw); } 46%, 54% { transform: translateY(0); }
-  68%, 80% { transform: translateY(2.2vw); } 92%, 100% { transform: translateY(0); } }
+/* 2: walk – WALK is held (gold, ON), let go, held again */
+#tutPhone[data-step="2"] .walk { animation: walkHold 2.4s ease-in-out infinite; }
+#tutPhone[data-step="2"] .walk small { animation: walkHoldLabel 2.4s step-end infinite; }
+@keyframes walkHold { 0%, 15%, 85%, 100% { background: #eae5da; box-shadow: none; } 25%, 75% { background: var(--accent); box-shadow: inset 0 .2vw .3vw rgba(0, 0, 0, .3), 0 0 1vw var(--accent); } }
+@keyframes walkHoldLabel { 0%, 80% { color: #111110; } 20% { color: #686256; } }
+#tutPhone[data-step="2"] .walk small::after { animation: walkOnOff 2.4s step-end infinite; }
+@keyframes walkOnOff { 0% { content: 'OFF'; } 20% { content: 'ON'; } 80% { content: 'OFF'; } }
 /* step 3: a small dark room; a golden spot glows and lights up the sofa in front of it; the cursor finds it */
 #tutGlow { position: fixed; right: 3%; top: 50%; transform: translateY(-50%); pointer-events: none; }
 #tutGlow .room { position: relative; width: 22vw; height: 15vw; overflow: hidden; border-radius: 1.2vw; border: .2vw solid #444;
@@ -66,10 +73,8 @@ video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover;
 @keyframes findIt { 0%, 25% { left: 18%; top: 30%; border-color: #fff; } 55%, 100% { left: 50%; top: 74%; } 55% { border-color: #fff; }
   62%, 100% { border-color: var(--accent); width: 3.6vw; height: 3.6vw; margin: -1.8vw 0 0 -1.8vw; } }
 @keyframes findItLabel { 0%, 60% { opacity: 0; } 66%, 100% { opacity: 1; } }
-/* 3: the blinking things – CLICK when the cursor turns red */
-#tutPhone[data-step="3"] .click { animation: tap 1s ease-in-out infinite; }
 @keyframes tap { 50% { transform: scale(1.12); box-shadow: 0 0 1.2vw var(--accent); } }
-body.tutorial #msg { top: 11%; font-size: 3vw; color: #FFFFFF; } /* keep the middle free for the flashlight */
+body.tutorial #msg { top: 11%; font-size: 3vw; color: var(--cream); } /* keep the middle free for the flashlight */
 #bottom { position: fixed; left: 5%; right: 5%; bottom: 4vh; display: flex; align-items: center; justify-content: center; gap: 1.5vw; pointer-events: none; }
 #sub { text-align: center; text-shadow: 0 0 8px #000; }
 #sub:empty { display: none; } /* a QR on its own stays centred too */
@@ -103,7 +108,7 @@ body.tutorial #msg { top: 11%; font-size: 3vw; color: #FFFFFF; } /* keep the mid
 :fullscreen #fullscreen .exit { display: block; }
 #status { position: fixed; top: 3%; right: 5vw; padding: .4em .8em; background: #a22; border-radius: .4em; }
 /* QR big in the middle of the idle video: 23 % of the screen height, plain black on white, nothing see-through */
-#qr { position: fixed; left: 50%; top: 44.8%; /* centred on the white square in the idle video (≈44.9 % of its height); the QR box (27vh) covers it */ transform: translate(-50%, -50%); height: 23vh; aspect-ratio: 1; padding: 2vh; background: var(--accent); opacity: 1;
+#qr { position: fixed; left: 50%; top: 49.8%; /* centred between the title and SCAN TO PLAY of the Figma overlay 03 */ transform: translate(-50%, -50%); height: min(26vh, 14.6vw); /* 26 % of the 16:9 overlay */ aspect-ratio: 1; padding: 2vh; background: var(--accent); opacity: 1;
   box-shadow: 0 0 2vh #bfeaffcc, 0 0 5vh #7fd0ff77; } /* bright sky-blue gradient with a soft glow, black modules stay scannable */
 #qrCode svg rect { fill: transparent; } /* the QR's own white background: let the gradient show */
 #qrCode, #qrCode svg { display: block; width: 100%; height: 100%; }
@@ -135,11 +140,9 @@ body.solo #audioOut { display: none; }
 }
 
 /* "Störer" top right, under the corner icons and the fullscreen bubble: first prototype, placeholder images and videos. Above films and overlays. */
-#proto { position: fixed; z-index: 17; top: 10.5vw; right: 1.2vw; width: 8.5vw; aspect-ratio: 1; border-radius: 50%; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; text-align: center; transform: rotate(12deg); pointer-events: none;
-  background: var(--accent); color: #000; border: .3vw dashed #000; box-shadow: 0 0 0 .3vw var(--accent), 0 .5vw 1.5vw #000a;
-  font: 700 .8vw/1.25 system-ui, sans-serif; }
-#proto b { font-size: 1.15vw; font-weight: 900; letter-spacing: .05em; margin-bottom: .3vw; }
-body.solo #proto { top: 2vh; right: 30vh; width: 18vh; font-size: 1.7vh; } /* phone-only game: sized by height */
+#proto { position: fixed; z-index: 17; top: 7.6vw; right: 3.3vw; text-align: right; pointer-events: none; /* Figma: small, top right */
+  color: var(--cream); text-shadow: 0 .15vw .5vw #000; font: 400 .85vw/1.25 var(--narrow); }
+#proto b { display: block; color: var(--accent); font-size: 1.15vw; font-weight: 700; }
+body.solo #proto { top: 2vh; right: 30vh; font-size: 1.7vh; } /* phone-only game: sized by height */
 body.solo #proto b { font-size: 2.4vh; }
 #qr { background: #fff; box-shadow: 0 0 3vh #fff8; } /* plain black-on-white QR */
