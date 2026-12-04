@@ -458,6 +458,7 @@ let playlist = null, playlistTimer = 0;
 const PLAYLIST_OPEN_MS = 60000;
 function onPlaylist() { // the TV's title/cover/tracks are ignored: the phone shows the Figma playlist
   clearTimeout(playlistTimer);
+  if (incoming) { silence(); incoming = null; } // the TV went on without the unanswered video message (it stays in the chat)
   const pl = playlist = { done: false };
   playlistTimer = setTimeout(() => { if (playlist === pl && !pl.done) { playlist = null; render(); } }, PLAYLIST_OPEN_MS);
 }
@@ -534,9 +535,10 @@ function render() {
   text('hint', calib ? 'POINT YOUR PHONE AT THE CROSS' : ok ? 'SUCCESS — SYNCHRONIZATION COMPLETED'
     : door ? (ready ? 'AT THE DOOR — TAP TO OPEN' : 'MOVE CLOSER TO THE DOOR') : ready ? 'SPEAKER IN RANGE — TAP TO SYNC' : 'MOVE CLOSER TO A SPEAKER TO SYNC');
   if (ok) setTimeout(render, 2600);
-  if (view !== 'play' && walking) walkUp();
+  if ((view !== 'play' || covered || playlist || showReward) && walking) walkUp(); // a screen on top: stop walking
 
   $('playlist').hidden = !playlist || covered;
+  if (covered || playlist || showReward) for (const v of ['idle', 'play', 'newGame']) $(v).hidden = true; // the screens are see-through (Figma frame behind)
   if (playlist) {
     const on = !!playlist.done, t = on ? Date.now() - playlist.from : 0;
     $('playlist').classList.toggle('on', on);

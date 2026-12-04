@@ -39,6 +39,16 @@ export function createScene(canvas, settings, layout) {
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.005;
   scene.add(floor);
+  // the front door on the wall behind the door zone: leaf, gold frame and handle
+  // ponytail: fixed spot on suite.glb's wall (x -4.04); a layout field if the door zone moves
+  const door = new THREE.Group();
+  const box = (w, h, d, color, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color)); b.position.set(x, y, z); door.add(b); };
+  box(0.05, 2.1, 1.0, 0x2a1d14, 0, 1.05, 0); // leaf
+  for (const z of [-0.54, 0.54]) box(0.08, 2.2, 0.08, ACCENT, 0, 1.1, z); // frame sides
+  box(0.08, 0.08, 1.16, ACCENT, 0, 2.18, 0); // frame top
+  box(0.06, 0.04, 0.16, ACCENT, 0.05, 1.0, 0.36); // handle
+  door.position.set(-4.0, 0, 1.8);
+  scene.add(door);
   for (const m of layout.models) {
     loadModel(m.file).then((obj) => { if (obj) { placeModel(obj, m); scene.add(obj); } });
   }
