@@ -244,6 +244,8 @@ fs.watch(PUBLIC, () => {
 });
 
 server.listen(PORT, () => {
-  console.log(`GTA6 Mission on ${publicUrl || lanUrl}`);
+  console.log(`Marshall Mission on ${publicUrl || lanUrl}`);
   console.log(ctx.adminPassword ? 'Admin password: set' : 'Admin password: NOT set (ADMIN_PASSWORD) – admin page and editor cannot save');
 });
+// Railway stops the old container with SIGTERM on every redeploy: exit 0 so it isn't reported as a crash
+process.on('SIGTERM', () => process.exit(0));
